@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue'
 import ComponentBox from './ComponentBox.vue'
 import DomainDiagram from './DomainDiagram.vue'
 import FileList from './FileList.vue'
+import logo from './logo.png?inline'
 import MapBox from './MapBox.vue'
 import ScenarioList from './ScenarioList.vue'
 import { changedFiles, count, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
@@ -47,6 +48,7 @@ function onlyComponent(domain: PageDomain) {
 <template>
   <main>
     <header>
+      <img :src="logo" alt="Gigogne" width="48" height="48" />
       <h1>Ce qui a changé</h1>
       <p>
         De <code>{{ data.before }}</code> à <code>{{ data.after }}</code>
@@ -121,6 +123,11 @@ main {
 }
 header {
   margin-bottom: 0.75rem;
+}
+img {
+  display: block;
+  margin-bottom: 0.75rem;
+  border-radius: 10px;
 }
 h1 {
   margin: 0 0 0.35rem;
