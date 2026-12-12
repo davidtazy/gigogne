@@ -1,14 +1,20 @@
 //! La ligne de commande, seule interface entre Gigogne et un agent.
 
 use std::error::Error;
+use std::fs;
 use std::path::Path;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
+use gigogne::extraction::inventory;
 use gigogne::extraction::map::Classification;
+use gigogne::rendering::page;
 use gigogne::rendering::page_data::PageData;
+
+/// Emplacement de la page, depuis la racine du projet.
+const PAGE_FILE: &str = ".gigogne/page.html";
 
 /// Au-delà, la liste des fichiers non rangés est abrégée.
 const MAX_UNMAPPED: usize = 20;
@@ -36,6 +42,14 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Écrit la page d'une évolution dans .gigogne/page.html.
+    Build {
+        /// Commit de départ.
+        before: String,
+        /// Commit d'arrivée.
+        #[arg(default_value = "HEAD")]
+        after: String,
+    },
 }
 
 pub fn run() -> ExitCode {
@@ -47,6 +61,7 @@ pub fn run() -> ExitCode {
             after,
             json,
         } => diff(&before, &after, json),
+        Command::Build { before, after } => build(&before, &after),
     };
     match result {
         Ok(text) => {
@@ -77,6 +92,22 @@ fn diff(before: &str, after: &str, json: bool) -> Result<String, Box<dyn Error>>
         return Ok(format!("Aucun changement entre {before} et {after}.\n"));
     }
     Ok(render_delta(&delta))
+}
+
+fn build(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
+    let root = inventory::project_root(Path::new("."))?;
+    let departure = extraction::snapshot(&root, before)?;
+    let arrival = extraction::snapshot(&root, after)?;
+    let delta = comparison::compare(&departure, &arrival);
+    let data = PageData::new(before, after, &delta, &arrival.classification);
+    let html = page::render(&data)?;
+    // L'écriture vient en dernier : une erreur laisse la page précédente intacte.
+    let file = root.join(PAGE_FILE);
+    file.parent()
+        .map_or(Ok(()), fs::create_dir_all)
+        .and_then(|()| fs::write(&file, html))
+        .map_err(|e| format!("{PAGE_FILE} : {e}"))?;
+    Ok(format!("Page écrite : {PAGE_FILE}\n"))
 }
 
 fn render_delta(delta: &Delta) -> String {
