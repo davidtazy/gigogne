@@ -1,0 +1,10 @@
+{
+  "goal": "Fabriquer un seul fichier HTML qui contient la page et les données d'une évolution",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-9", "RENDERING-10"],
+  "expected": ["rendering.page", "rendering.generation", "shared.project"],
+  "notes": [
+    "Pas encore de commande : gigogne build arrive avec l'évolution 3d, scénarios RENDERING-11 et RENDERING-12 déjà validés",
+    "La page compilée est commitée : installer Gigogne ne demande pas Node"
+  ]
+}
