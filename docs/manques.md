@@ -12,3 +12,5 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Vérifier qu'un scénario validé n'a pas changé | Évolution 1 | Étape 4 |
 | Lire les résultats des tests et les relier aux scénarios | Évolution 1 | Étape 1 |
 | Comparer depuis le point de départ de la branche, même si `main` a avancé | Évolution 2b | À planifier |
+| Signaler un comportement ajouté sans scénario | Étape S1 | A |
+| Donner aux agents des autres projets la consigne d'écrire les scénarios | Étape S1 | I, avant le premier essai |

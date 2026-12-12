@@ -1,0 +1,10 @@
+{
+  "goal": "Montrer l'avant et l'après d'un scénario modifié, avec gigogne scenarios",
+  "domain": "framing",
+  "scenarios": ["FRAMING-6", "FRAMING-7", "FRAMING-8"],
+  "expected": ["framing.scenarios", "shared.cli", "shared.project"],
+  "notes": [
+    "Les scénarios ajoutés et supprimés gardent une seule ligne dans le terminal ; la page les montrera en entier",
+    "Le test existant de la commande change : un scénario modifié affiche maintenant ses lignes"
+  ]
+}
