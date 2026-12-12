@@ -32,7 +32,8 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 2c | Nommer les composants retirés de la carte | `gigogne diff` les montre comme supprimés, au lieu de « Non rangé » |
 | 3a | Produire les données de la page | `gigogne diff --json` |
 | 3b | Afficher la page à partir d'un exemple | Boîtes colorées et zoom |
-| 3c | Réunir les deux | `gigogne build` produit un seul fichier HTML |
+| 3c | Réunir les deux dans un seul fichier HTML | Les scénarios, pas encore de commande |
+| 3d | Écrire la page depuis la ligne de commande (RENDERING-11 et 12) | `gigogne build` |
 | 4 | Lire l'intention, calculer les écarts | Changements non annoncés |
 | 5 | Afficher le budget mental | « 4 composants sur 3 » |
 

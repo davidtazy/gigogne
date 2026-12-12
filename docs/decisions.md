@@ -14,7 +14,7 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 8 | Moteur et CLI en Rust, un seul exécutable | Utilisable sur n'importe quel projet sans imposer d'environnement | validé |
 | 9 | Page en Vue 3, TypeScript et Vite, un seul HTML intégré à l'exécutable | S'ouvre sans serveur ; Node sert au développement, pas à l'usage | validé |
 | 10 | Le moteur et la page ne communiquent que par un JSON | Contrat testable, interface remplaçable | validé |
-| 11 | Le HTML généré n'est pas versionné ; la CI le régénère | Évite les conflits et les pages périmées | proposé |
+| 11 | Le HTML généré (`.gigogne/page.html`) n'est pas versionné ; la CI le régénère | Évite les conflits et les pages périmées | validé |
 | 12 | Gigogne est son propre projet pilote | Chaque manque se voit immédiatement | validé |
 | 13 | Chaque merge request est aussi contrôlée avec la dernière version mergée de Gigogne | Un bug pourrait se cacher lui-même | proposé |
 | 14 | Gigogne fonctionne avec n'importe quel agent et LLM | Voir `connaissances/independance-agent.md` | validé |
@@ -27,3 +27,4 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 21 | Pour un fichier disparu que la carte actuelle ne couvre plus, la carte de son époque s'applique ; la carte actuelle décide pour les fichiers qui existent encore | Nommer les composants supprimés sans signaler de faux changements quand seule la carte change | validé |
 | 22 | La page montre en gris les composants inchangés ; `gigogne diff` en texte ne les montre pas | La page donne le contexte, le texte reste court pour l'agent | validé |
 | 23 | Sur la page, le zoom ouvre les boîtes sur place, les unes dans les autres | L'ensemble reste visible | validé |
+| 24 | La page compilée, sans données, est commitée dans `src/rendering/page.html` | Installer Gigogne ne demande pas Node ; un test signale une page périmée | proposé |

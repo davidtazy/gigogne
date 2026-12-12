@@ -19,6 +19,9 @@ domains:
   rendering:
     name: Restitution
     components:
+      generation:
+        name: Génération
+        paths: [src/rendering/page.rs, src/rendering/page.html, features/page, tests/page.rs]
       page:
         name: Page
         paths: [web]
