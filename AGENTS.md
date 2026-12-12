@@ -36,6 +36,7 @@ marque-la « fait à la main » et ajoute le manque à `docs/manques.md`.
 ## Commandes
 
 - `cargo run -q -- map` : domaines, composants et fichiers non rangés
+- `cargo run -q -- diff main` : composants changés depuis `main`, travail commité seulement
 - `cargo test` : toutes les couches
 - `cargo fmt --check` et `cargo clippy --all-targets -- -D warnings` : avant chaque commit
 

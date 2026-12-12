@@ -5,7 +5,7 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 
 | Manque | Fait à la main depuis | Évolution prévue |
 |---|---|---|
-| Calculer le constat entre deux commits | Évolution 1 | 2 |
+| Nommer un composant retiré à la fois du code et de la carte | Évolution 2b | 2c |
 | Générer la page | Évolution 1 | 3 |
 | Comparer l'intention au constat | Évolution 1 | 4 |
 | Mesurer le budget mental | Évolution 1 | 5 |
