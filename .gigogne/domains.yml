@@ -21,6 +21,9 @@ domains:
       scenarios:
         name: Scénarios
         paths: [src/framing, features/framing, tests/framing.rs]
+      results:
+        name: Résultats de tests
+        paths: [src/framing/results.rs, features/results, tests/results.rs]
   rendering:
     name: Restitution
     components:
