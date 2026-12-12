@@ -1,0 +1,10 @@
+{
+  "goal": "Ranger les fichiers d'un projet par domaine et composant avec la commande gigogne map",
+  "domain": "extraction",
+  "scenarios": ["EXTRACTION-1", "EXTRACTION-2", "EXTRACTION-3", "EXTRACTION-4"],
+  "expected": ["extraction.map", "extraction.inventory", "shared.cli", "shared.project"],
+  "notes": [
+    "Les fichiers sont listés par Git : ceux que .gitignore exclut n'apparaissent pas",
+    "shared.project ne reçoit que des dépendances, de la documentation et de la configuration"
+  ]
+}

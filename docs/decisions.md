@@ -20,3 +20,5 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 14 | Gigogne fonctionne avec n'importe quel agent et LLM | Voir `connaissances/independance-agent.md` | validé |
 | 15 | GitLab pour les merge requests et la publication de la page | `glab` est installé ; à confirmer | proposé |
 | 16 | Forme de test de Gigogne : pyramide | Le cœur est de la logique pure (comparer, ranger, alerter) | proposé |
+| 17 | Le Socle ne compte pas dans la limite de domaines ; ses composants comptent dans celle des composants | Presque chaque évolution touche la ligne de commande | validé |
+| 18 | Sans carte, un projet forme un seul domaine qui porte le nom de son dossier | Un simple script doit donner une vue très simple | validé |
