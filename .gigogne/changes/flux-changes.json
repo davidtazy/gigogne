@@ -1,0 +1,11 @@
+{
+  "goal": "Voir les flux entre domaines qu'une évolution ajoute, modifie ou supprime, avec gigogne diff et sur le schéma de la page",
+  "domain": "comparison",
+  "scenarios": ["COMPARISON-6", "COMPARISON-7", "COMPARISON-8", "COMPARISON-9", "RENDERING-34", "RENDERING-35", "RENDERING-36", "RENDERING-37"],
+  "expected": ["comparison.delta", "rendering.generation", "rendering.page", "rendering.page_data", "shared.cli", "shared.project"],
+  "notes": [
+    "Budget mental dépassé par choix du développeur : 2 domaines sur 1, 6 composants sur 3, 8 scénarios sur 5. Un découpage en deux lui avait été proposé",
+    "Génération change seulement parce que la page compilée est commitée",
+    "On compare ce que déclarent les cartes des deux commits ; rien n'est vérifié dans le code"
+  ]
+}

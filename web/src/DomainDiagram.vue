@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { layoutDomains } from './domain-layout'
-import type { PageDomain, PageFlow } from './page-data'
+import { isChanged, type PageDomain, type PageFlow } from './page-data'
 import StatusTag from './StatusTag.vue'
 
 const props = defineProps<{ domains: PageDomain[]; flows: PageFlow[] }>()
@@ -45,8 +45,8 @@ const px = (rect: { x: number; y: number; width: number; height: number }) => ({
       <div class="canvas" :style="{ '--width': `${width}px`, '--height': `${height}px`, zoom: scale }">
         <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" aria-hidden="true">
           <template v-for="arrow in arrows" :key="`${arrow.flow.from} ${arrow.flow.to}`">
-            <path class="line" :d="arrow.path" />
-            <path class="head" :d="arrow.head" />
+            <path class="line" :class="arrow.flow.status" :d="arrow.path" data-line />
+            <path class="head" :class="arrow.flow.status" :d="arrow.head" />
           </template>
         </svg>
         <button
@@ -69,9 +69,15 @@ const px = (rect: { x: number; y: number; width: number; height: number }) => ({
           v-for="{ flow, label } in arrows"
           :key="`${flow.from} ${flow.to}`"
           class="flow"
+          :class="flow.status"
           :style="px(label)"
           data-flow
-        ><span class="ends">{{ names.get(flow.from) }} envoie à {{ names.get(flow.to) }} : </span>{{ flow.data }}</p>
+        ><span class="ends">{{ names.get(flow.from) }} envoie à {{ names.get(flow.to) }} : </span><template v-if="flow.former"><del>{{ flow.former }}</del>{{ ' ' }}</template><component
+            :is="flow.status === 'deleted' ? 'del' : 'span'"
+          >{{ flow.data }}</component><template v-if="isChanged(flow)">{{ ' ' }}<StatusTag
+            class="flow-status"
+            :status="flow.status!"
+          /></template></p>
       </div>
     </div>
   </section>
@@ -100,11 +106,18 @@ svg {
 }
 .line {
   fill: none;
-  stroke: var(--soft);
+  stroke: var(--status, var(--soft));
   stroke-width: 1.25;
 }
+.line.added,
+.line.modified {
+  stroke-width: 2;
+}
+.line.deleted {
+  stroke-dasharray: 5 4;
+}
 .head {
-  fill: var(--soft);
+  fill: var(--status, var(--soft));
 }
 .domain {
   all: unset;
@@ -150,6 +163,13 @@ svg {
   font-size: 0.8125rem;
   line-height: 18px;
   text-align: center;
+}
+del {
+  color: var(--soft);
+}
+.flow-status {
+  margin: 0;
+  font-size: inherit;
 }
 /* Lu par les lecteurs d'écran ; à l'écran, la flèche le dit déjà. */
 .ends {

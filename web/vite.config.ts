@@ -13,6 +13,9 @@ function singleFile(): Plugin {
       let html = String(page.source)
       for (const [name, output] of Object.entries(bundle)) {
         if (output === page) continue
+        if (output.type === 'asset' && !name.endsWith('.css')) {
+          throw new Error(`${name} : importe cette image avec « ?inline » pour l'écrire dans la page`)
+        }
         const inline =
           output.type === 'chunk'
             ? `<script type="module">${output.code.trim().replaceAll('</script', '<\\/script')}</script>`

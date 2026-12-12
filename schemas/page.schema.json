@@ -14,6 +14,10 @@
       "description": "Données qui circulent entre les domaines. Déclarées dans la carte, pas vérifiées dans le code. Absent s'il n'y en a pas",
       "items": { "$ref": "#/$defs/flow" }
     },
+    "unreadable_map": {
+      "type": "string",
+      "description": "Commit dont la carte est illisible : les flux n'ont pas pu être comparés"
+    },
     "unmapped": {
       "$ref": "#/$defs/files",
       "description": "Changements dans des fichiers qu'aucun composant ne couvre"
@@ -137,7 +141,9 @@
       "properties": {
         "from": { "type": "string", "description": "Identifiant du domaine qui envoie" },
         "to": { "type": "string", "description": "Identifiant du domaine qui reçoit" },
-        "data": { "type": "string" }
+        "data": { "type": "string" },
+        "status": { "$ref": "#/$defs/status" },
+        "former": { "type": "string", "description": "Données envoyées avant, si elles ont changé" }
       }
     },
     "domain": {

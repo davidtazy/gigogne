@@ -3,9 +3,10 @@ import { nextTick, ref } from 'vue'
 import ComponentBox from './ComponentBox.vue'
 import DomainDiagram from './DomainDiagram.vue'
 import FileList from './FileList.vue'
+import logo from './logo.png?inline'
 import MapBox from './MapBox.vue'
 import ScenarioList from './ScenarioList.vue'
-import { changedFiles, count, scenarioSummary, testSummary, type PageData, type PageDomain } from './page-data'
+import { changedFiles, count, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
 
 const props = defineProps<{ data: PageData }>()
 
@@ -14,6 +15,9 @@ const changed = components.filter((component) => component.status !== 'unchanged
 const unmapped = changedFiles(props.data.unmapped).length
 const scenarios = props.data.scenarios && scenarioSummary(props.data.scenarios)
 const tests = testSummary(props.data)
+const flows = props.data.unreadable_map
+  ? `non comparés, la carte de ${props.data.unreadable_map} est illisible`
+  : statusSummary((props.data.flows ?? []).map((flow) => flow.status))
 const alerts = props.data.results?.regressions.length || props.data.results?.outdated.length
 
 // Un schéma sans responsabilité ni flux répéterait les boîtes ; avec un seul domaine, il n'apprend rien.
@@ -44,6 +48,7 @@ function onlyComponent(domain: PageDomain) {
 <template>
   <main>
     <header>
+      <img :src="logo" alt="Gigogne" width="48" height="48" />
       <h1>Ce qui a changé</h1>
       <p>
         De <code>{{ data.before }}</code> à <code>{{ data.after }}</code>
@@ -53,6 +58,7 @@ function onlyComponent(domain: PageDomain) {
         {{ count(changed, 'composant') }} {{ changed > 1 ? 'changés' : 'changé' }} sur
         {{ components.length }}
       </p>
+      <p v-if="flows">Flux : {{ flows }}</p>
       <p v-if="scenarios">
         Scénarios : <a href="#scenarios">{{ scenarios }}</a>
       </p>
@@ -117,6 +123,11 @@ main {
 }
 header {
   margin-bottom: 0.75rem;
+}
+img {
+  display: block;
+  margin-bottom: 0.75rem;
+  border-radius: 10px;
 }
 h1 {
   margin: 0 0 0.35rem;

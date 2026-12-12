@@ -5,9 +5,10 @@
 use std::collections::BTreeMap;
 
 use cucumber::{World, given, then, when};
+use gigogne::comparison::flows::{self, FlowDelta};
 use gigogne::comparison::{ComponentDelta, Delta, Status, compare};
 use gigogne::extraction::Snapshot;
-use gigogne::extraction::map::ProjectMap;
+use gigogne::extraction::map::{Classification, ProjectMap};
 
 #[derive(Debug, Default, World)]
 struct Project {
@@ -17,6 +18,10 @@ struct Project {
     v1: BTreeMap<String, String>,
     v2: BTreeMap<String, String>,
     delta: Delta,
+    /// Expéditeur, destinataire et, s'il y a un flux, ses données.
+    flows_v1: Vec<(String, String, Option<String>)>,
+    flows_v2: Vec<(String, String, Option<String>)>,
+    changes: Vec<FlowDelta>,
 }
 
 impl Project {
@@ -112,6 +117,68 @@ fn only_component(p: &mut Project, name: String) {
     assert_eq!(names, [name]);
 }
 
+#[given(
+    regex = r"^(?:que )?« ([^»]+) » (?:n'envoie rien|envoie « ([^»]+) ») à « ([^»]+) » dans « (v1|v2) »$"
+)]
+fn domain_sends(p: &mut Project, from: String, data: String, to: String, version: String) {
+    let flows = if version == "v1" {
+        &mut p.flows_v1
+    } else {
+        &mut p.flows_v2
+    };
+    flows.push((from, to, (!data.is_empty()).then_some(data)));
+}
+
+/// Une carte sans fichier, dont les identifiants sont les noms.
+fn map_with(flows: &[(String, String, Option<String>)]) -> Classification {
+    let mut yaml = String::from("domains:\n");
+    for (from, to, data) in flows {
+        let sends = data
+            .as_ref()
+            .map(|data| format!("sends: {{ {to}: {data} }}, "));
+        let sends = sends.unwrap_or_default();
+        yaml += &format!("  {from}: {{ name: {from}, {sends}components: {{}} }}\n");
+        yaml += &format!("  {to}: {{ name: {to}, components: {{}} }}\n");
+    }
+    ProjectMap::parse(&yaml).unwrap().classify(&[])
+}
+
+#[when("je compare les flux de « v1 » et « v2 »")]
+fn compare_flows(p: &mut Project) {
+    p.changes = flows::compare(&map_with(&p.flows_v1), &map_with(&p.flows_v2));
+}
+
+#[then(
+    regex = r"^le flux de « ([^»]+) » à « ([^»]+) » est (ajouté|supprimé|modifié)(?:, de « ([^»]+) » à « ([^»]+) »)?$"
+)]
+fn flow_changed(
+    p: &mut Project,
+    from: String,
+    to: String,
+    status: String,
+    former: String,
+    data: String,
+) {
+    let [flow] = p.changes.as_slice() else {
+        panic!("un seul flux changé attendu : {:?}", p.changes);
+    };
+    let expected = match status.as_str() {
+        "ajouté" => Status::Added,
+        "supprimé" => Status::Deleted,
+        _ => Status::Modified,
+    };
+    assert_eq!((&flow.from.name, &flow.to.name), (&from, &to));
+    assert_eq!(flow.status, expected);
+    assert_eq!(flow.former.clone().unwrap_or_default(), former);
+    if !data.is_empty() {
+        assert_eq!(flow.data, data);
+    }
+}
+
+#[then("aucun flux n'a changé")]
+fn no_flow_changed(p: &mut Project) {
+    assert!(p.changes.is_empty(), "{:?}", p.changes);
+}
 #[tokio::main]
 async fn main() {
     Project::cucumber()

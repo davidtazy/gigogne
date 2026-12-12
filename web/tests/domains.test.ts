@@ -119,3 +119,18 @@ test('un flux qui saute un niveau contourne les boîtes', () => {
   const center = label.x + label.width / 2
   expect(center < middle.x || center > middle.x + middle.width).toBe(true)
 })
+
+test('le trait arrive droit dans la pointe, dans les deux sens', () => {
+  const { arrows } = layout('ABC', 'AB', 'BC', 'CA')
+  for (const { path, head, upward } of arrows) {
+    const [, x, tip] = head.match(/^M(\S+) (\S+?)l/)!.map(Number)
+    // Le bout droit : du côté de la pointe, le tracé finit ou commence par une verticale.
+    const [, curveX, curveY, end] = upward
+      ? path.match(/^M(\S+) (\S+?)V([\d.]+)/)!.map(Number)
+      : path.match(/(\S+) (\S+?)V([\d.]+)$/)!.map(Number)
+
+    expect(curveX).toBe(x)
+    expect(Math.abs(end! - curveY!)).toBeGreaterThanOrEqual(8)
+    expect(Math.min(Math.abs(tip! - end!), Math.abs(tip! - curveY!))).toBe(8)
+  }
+})

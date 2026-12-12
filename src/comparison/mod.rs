@@ -1,5 +1,7 @@
 //! Domaine Comparaison : ce qui a changé entre deux instantanés.
 
+pub mod flows;
+
 use std::collections::BTreeMap;
 
 use crate::extraction::Snapshot;
