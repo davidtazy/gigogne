@@ -1,0 +1,11 @@
+{
+  "goal": "Installer dans un autre projet le guide qui dit à son agent comment travailler avec Gigogne",
+  "domain": "framing",
+  "scenarios": ["FRAMING-14", "FRAMING-15", "FRAMING-16", "FRAMING-17", "FRAMING-18"],
+  "expected": ["framing.guide", "shared.cli", "shared.project"],
+  "notes": [
+    "framing.guide est un nouveau composant",
+    "Le guide ne parle pas du budget mental : Gigogne ne le mesure pas encore",
+    "CLAUDE.md est complété s'il existe, jamais créé"
+  ]
+}
