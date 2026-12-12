@@ -1,0 +1,10 @@
+{
+  "goal": "Ranger les fichiers d'un commit passé, pour pouvoir ensuite comparer deux commits",
+  "domain": "extraction",
+  "scenarios": ["EXTRACTION-5", "EXTRACTION-6", "EXTRACTION-7"],
+  "expected": ["extraction.map", "extraction.inventory", "shared.project"],
+  "notes": [
+    "Aucune commande visible : elle arrive avec l'évolution 2b",
+    "L'instantané garde l'empreinte Git de chaque fichier, nécessaire pour repérer les modifications"
+  ]
+}
