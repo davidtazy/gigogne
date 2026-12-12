@@ -1,0 +1,10 @@
+{
+  "goal": "Produire en JSON les données que la page affichera, avec gigogne diff --json",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-1", "RENDERING-2", "RENDERING-3"],
+  "expected": ["rendering.page_data", "shared.cli", "shared.project"],
+  "notes": [
+    "Le format est décrit par un schéma, vérifié par un test de contrat",
+    "gigogne diff sans --json garde le même affichage"
+  ]
+}
