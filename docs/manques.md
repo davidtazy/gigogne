@@ -14,3 +14,4 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Comparer depuis le point de départ de la branche, même si `main` a avancé | Évolution 2b | À planifier |
 | Signaler un comportement ajouté sans scénario | Étape S1 | A |
 | Donner aux agents des autres projets la consigne d'écrire les scénarios | Étape S1 | I, avant le premier essai |
+| Signaler des tests lancés sur du code non commité : leur résultat est attribué au dernier commit | Étape S3a | À planifier |

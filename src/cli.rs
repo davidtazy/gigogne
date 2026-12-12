@@ -2,7 +2,7 @@
 
 use std::error::Error;
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
@@ -10,6 +10,7 @@ use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
 use gigogne::extraction::map::Classification;
+use gigogne::framing::results::{self, Outcome, Results};
 use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
 use gigogne::rendering::page;
 use gigogne::rendering::page_data::PageData;
@@ -50,6 +51,9 @@ enum Command {
         /// Commit d'arrivée.
         #[arg(default_value = "HEAD")]
         after: String,
+        /// Rapport JUnit des tests, pour dire si les scénarios réussissent. Peut être répété.
+        #[arg(long, value_name = "RAPPORT")]
+        tests: Vec<PathBuf>,
     },
     /// Écrit la page d'une évolution dans .gigogne/page.html.
     Build {
@@ -70,7 +74,11 @@ pub fn run() -> ExitCode {
             after,
             json,
         } => diff(&before, &after, json),
-        Command::Scenarios { before, after } => scenarios(&before, &after),
+        Command::Scenarios {
+            before,
+            after,
+            tests,
+        } => scenarios(&before, &after, &tests),
         Command::Build { before, after } => build(&before, &after),
     };
     match result {
@@ -112,18 +120,60 @@ fn page_data(path: &Path, before: &str, after: &str) -> Result<PageData, Box<dyn
     Ok(PageData::new(before, after, &delta, &arrival.classification).with_scenarios(&scenarios))
 }
 
-fn scenarios(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
-    let changes = scenarios::read_changes(Path::new("."), before, after)?;
+fn scenarios(before: &str, after: &str, tests: &[PathBuf]) -> Result<String, Box<dyn Error>> {
+    let path = Path::new(".");
+    let changes = scenarios::read_changes(path, before, after)?;
+    let results = match tests {
+        [] => None,
+        reports => Some(results::read(path, after, reports)?),
+    };
+
+    let mut blocks = Vec::new();
+    if let Some(results) = &results {
+        blocks.push(render_outdated(results));
+    }
     if changes == ScenarioChanges::default() {
-        return Ok(format!(
+        blocks.push(format!(
             "Aucun scénario n'a changé entre {before} et {after}.\n"
         ));
+    } else {
+        blocks.push(render_scenarios(&changes, results.as_ref()));
     }
-    Ok(render_scenarios(&changes))
+    if let Some(results) = &results {
+        blocks.push(render_regressions(results, &changes));
+    }
+    blocks.retain(|block| !block.is_empty());
+    Ok(blocks.join("\n"))
+}
+
+fn render_outdated(results: &Results) -> String {
+    let outdated = results.reports.iter().filter_map(|report| {
+        let file = report.outdated_by.as_ref()?;
+        Some(format!(
+            "Rapport périmé : {} ({file} a changé depuis). Relance les tests.\n",
+            report.name
+        ))
+    });
+    outdated.collect()
+}
+
+fn render_regressions(results: &Results, changes: &ScenarioChanges) -> String {
+    let regressions = results.regressions(changes);
+    if regressions.is_empty() {
+        return String::new();
+    }
+    let rows = regressions.iter().map(|scenario| {
+        let id = scenario.id.clone().unwrap_or_default();
+        vec![id, scenario.title.clone()]
+    });
+    format!(
+        "Inchangés, mais en échec\n{}",
+        align(&rows.collect::<Vec<_>>()).concat()
+    )
 }
 
 /// Les fichiers illisibles, puis les scénarios changés, par fonctionnalité.
-fn render_scenarios(changes: &ScenarioChanges) -> String {
+fn render_scenarios(changes: &ScenarioChanges, results: Option<&Results>) -> String {
     let mut blocks = Vec::new();
     if !changes.unreadable.is_empty() {
         let lines = changes.unreadable.iter();
@@ -139,23 +189,21 @@ fn render_scenarios(changes: &ScenarioChanges) -> String {
             features.push(&delta.scenario.feature);
         }
     }
-    let id = |s: &scenarios::Scenario| s.id.clone().unwrap_or_default();
-    let ids = changes.scenarios.iter().map(|d| id(&d.scenario));
-    // Sans aucun identifiant, pas de colonne vide.
-    let width = ids.map(|id| id.chars().count()).max().unwrap_or(0);
-    let width = if width == 0 { 0 } else { width + 2 };
-    let labels = changes.scenarios.iter().map(|d| label(d.status));
-    let status = labels.map(|l| l.chars().count()).max().unwrap_or(0);
+    let rows = changes.scenarios.iter().map(|delta| {
+        let outcome = results.and_then(|results| results.outcome(&delta.scenario));
+        vec![
+            delta.scenario.id.clone().unwrap_or_default(),
+            label(delta.status).to_owned(),
+            outcome.map_or(String::new(), |o| outcome_label(o).to_owned()),
+            delta.scenario.title.clone(),
+        ]
+    });
+    let rows = align(&rows.collect::<Vec<_>>());
     for feature in features {
         let mut block = format!("{feature}\n");
-        for delta in &changes.scenarios {
+        for (delta, row) in changes.scenarios.iter().zip(&rows) {
             if delta.scenario.feature == feature {
-                block += &format!(
-                    "  {:width$}{:status$}  {}\n",
-                    id(&delta.scenario),
-                    label(delta.status),
-                    delta.scenario.title
-                );
+                block += row;
                 for line in &delta.lines {
                     let sign = match line.status {
                         LineStatus::Added => '+',
@@ -171,6 +219,29 @@ fn render_scenarios(changes: &ScenarioChanges) -> String {
     blocks.join("\n")
 }
 
+/// Des lignes en colonnes alignées. Une colonne vide partout n'apparaît pas.
+fn align(rows: &[Vec<String>]) -> Vec<String> {
+    let columns = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let widths: Vec<_> = (0..columns)
+        .map(|i| rows.iter().map(|row| row[i].chars().count()).max())
+        .map(Option::unwrap_or_default)
+        .collect();
+    let line = |row: &Vec<String>| {
+        let cells = row.iter().zip(&widths).filter(|(_, width)| **width > 0);
+        let cells = cells.map(|(cell, &width)| format!("  {cell:width$}"));
+        format!("{}\n", cells.collect::<String>().trim_end())
+    };
+    rows.iter().map(line).collect()
+}
+
+fn outcome_label(outcome: Outcome) -> &'static str {
+    match outcome {
+        Outcome::Passed => "réussi",
+        Outcome::Failed => "échoué",
+        Outcome::Untested => "non testé",
+        Outcome::Outdated => "à relancer",
+    }
+}
 fn build(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
     let root = inventory::project_root(Path::new("."))?;
     let html = page::render(&page_data(&root, before, after)?)?;
