@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gigogne : la page générée</title>
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#fafaf8, #17181a); --box: light-dark(#fff, #202225);
+    --text: light-dark(#1d1f21, #e8e8e6); --soft: light-dark(#5c6166, #a3a8ad);
+    --line: light-dark(#d9dad6, #3a3d41);
+    --add: light-dark(#1a7f45, #5cc98a); --mod: light-dark(#a85b00, #f0a64b); --alert: light-dark(#b3261e, #ff8a80); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2.25rem 0 .75rem; }
+  p { margin: .4rem 0; } .soft { color: var(--soft); }
+  code { font-size: .9em; overflow-wrap: anywhere; }
+  .box { background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .6rem 0; }
+  .add { border-color: var(--add); } .mod { border-color: var(--mod); } .alert { border-color: var(--alert); }
+  summary { cursor: pointer; font-weight: 600; }
+  .tag { font-size: .8rem; font-weight: 600; margin-left: .4rem; }
+  .add > summary .tag { color: var(--add); } .mod > summary .tag { color: var(--mod); } .alert strong { color: var(--alert); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem; align-items: start; }
+  .grid .box { margin: .6rem 0 0; }
+  ul { margin: .4rem 0; padding-left: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .35rem .75rem .35rem 0; border-bottom: 1px solid var(--line); }
+  pre { margin: 0; overflow-x: auto; font-size: .85rem; }
+  blockquote { margin: .4rem 0; padding-left: .8rem; border-left: 3px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Fabriquer la page en un seul fichier HTML</h1>
+  <p class="soft">Évolution 3c · domaine Restitution · branche <code>feat/page-generee</code></p>
+  <p class="box"><strong>Page faite à la main par l'agent.</strong> Le constat est calculé par Gigogne. La comparaison avec l'intention et la mesure du budget restent manuelles.</p>
+
+  <h2>À regarder</h2>
+  <p>Aucun écart : les 3 composants annoncés ont changé, et aucun autre. Budget mental respecté.</p>
+  <p><strong>Un changement de carte y contribue :</strong> <code>src/rendering/mod.rs</code>, qui ne fait que déclarer les modules, passe de « Données de la page » à « Projet », comme <code>src/lib.rs</code>. Sans cela, « Données de la page » apparaîtrait modifié, et le budget serait de 4 sur 3.</p>
+  <p>Pas encore de commande : <code>gigogne build</code> arrive avec l'évolution 3d.</p>
+
+  <h2>Constat calculé par Gigogne</h2>
+  <div class="box"><pre>Restitution   modifié
+  Génération  ajouté   4 ajoutés
+  Page        modifié  1 ajouté, 3 modifiés
+Socle         modifié
+  Projet      modifié  2 ajoutés, 6 modifiés</pre></div>
+
+  <h2>Le besoin est-il couvert ?</h2>
+  <details class="box"><summary>RENDERING-9 · La page contient l'évolution · réussi</summary>
+    <blockquote>Étant donné une carte où « Facture » couvre « src/billing »<br>Et « src/billing/total.rs » modifié entre « v1 » et « v2 »<br>Quand je génère la page entre « v1 » et « v2 »<br>Alors la page contient « Facture », modifié</blockquote></details>
+  <details class="box"><summary>RENDERING-10 · Un seul fichier suffit · réussi</summary>
+    <blockquote>Étant donné une évolution entre « v1 » et « v2 »<br>Quand je génère la page entre « v1 » et « v2 »<br>Alors elle ne dépend d'aucun autre fichier ni d'Internet</blockquote></details>
+
+  <h2>Architecture</h2>
+  <details class="box mod" open><summary>Restitution <span class="tag">modifié</span></summary>
+    <div class="grid">
+      <details class="box add"><summary>Génération <span class="tag">ajouté</span></summary>
+        <p>Écrit les données d'une évolution dans la page compilée.</p>
+        <ul><li><code>src/rendering/page.rs</code></li><li><code>src/rendering/page.html</code> : la page compilée, 73 Ko, à ne pas relire</li><li><code>features/page/</code>, <code>tests/page.rs</code></li></ul></details>
+      <details class="box mod"><summary>Page <span class="tag">modifié</span></summary>
+        <p>Se compile en un seul fichier, avec un emplacement pour les données.</p>
+        <ul><li><code>web/vite.config.ts</code>, <code>web/package.json</code></li><li><code>web/index.html</code></li><li><code>web/tests/embedded.test.ts</code></li></ul></details>
+    </div></details>
+  <details class="box mod" open><summary>Socle <span class="tag">modifié</span></summary>
+    <div class="grid">
+      <details class="box mod"><summary>Projet <span class="tag">modifié</span></summary>
+        <p>Intention, page, carte, décisions 11 et 24, plan, commandes.</p>
+        <ul><li><code>.gigogne/</code></li><li><code>docs/decisions.md</code>, <code>docs/plan.md</code></li><li><code>AGENTS.md</code>, <code>Cargo.toml</code>, <code>src/rendering/mod.rs</code></li></ul></details>
+    </div></details>
+
+  <h2>Nouveaux tests</h2>
+  <table>
+    <tr><th>Couche</th><th>Réussis</th><th>Ce qui est vérifié</th></tr>
+    <tr><td>Acceptation</td><td>2 sur 2</td><td>Les scénarios ci-dessus</td></tr>
+    <tr><td>Intégration</td><td>1 sur 1</td><td>La page compilée commitée est à jour</td></tr>
+    <tr><td>Unitaire</td><td>1 sur 1</td><td>Un nom de fichier piégé ne peut pas exécuter de code</td></tr>
+  </table>
+  <p>L'agent a aussi ouvert une page générée dans un vrai navigateur : elle s'affiche sans charger aucun autre fichier. Ce contrôle n'est pas automatisé.</p>
+
+  <h2>Budget mental</h2>
+  <table>
+    <tr><th>Limite</th><th>Mesuré</th></tr>
+    <tr><td>Domaines</td><td>1 sur 1 (le Socle ne compte pas)</td></tr>
+    <tr><td>Composants</td><td>3 sur 3</td></tr>
+    <tr><td>Scénarios</td><td>2 sur 5</td></tr>
+    <tr><td>Évolutions du modèle de données</td><td>0 sur 1</td></tr>
+  </table>
+</main>
+</body>
+</html>
