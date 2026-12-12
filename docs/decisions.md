@@ -28,3 +28,5 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 22 | La page montre en gris les composants inchangés ; `gigogne diff` en texte ne les montre pas | La page donne le contexte, le texte reste court pour l'agent | validé |
 | 23 | Sur la page, le zoom ouvre les boîtes sur place, les unes dans les autres | L'ensemble reste visible | validé |
 | 24 | La page compilée, sans données, est commitée dans `src/rendering/page.html` | Installer Gigogne ne demande pas Node ; un test signale une page périmée | proposé |
+| 25 | Les scénarios et leurs résultats passent avant les écarts | Savoir si l'évolution fonctionne rassure plus que savoir si l'agent a débordé | validé |
+| 26 | Un scénario est reconnu par son identifiant (`@PANIER-1`), sinon par le titre de sa fonctionnalité et le sien | Il reste le même s'il change de fichier ; les projets sans identifiant fonctionnent aussi | proposé |
