@@ -1,0 +1,12 @@
+{
+  "goal": "Voir le premier niveau de l'architecture : les domaines, leur responsabilité et les données qui circulent entre eux",
+  "domain": "rendering",
+  "scenarios": ["EXTRACTION-11", "EXTRACTION-12", "EXTRACTION-13", "EXTRACTION-14", "RENDERING-30", "RENDERING-31", "RENDERING-32", "RENDERING-33"],
+  "expected": ["extraction.map", "rendering.generation", "rendering.page", "rendering.page_data", "shared.cli", "shared.project"],
+  "notes": [
+    "Budget mental dépassé par choix du développeur : 2 domaines sur 1, 6 composants sur 3, 8 scénarios sur 5. Un découpage en trois lui avait été proposé",
+    "Génération change seulement parce que la page compilée est commitée",
+    "Responsabilités et flux sont déclarés dans la carte, pas vérifiés dans le code ; la page le dit",
+    "Les deux informations sont facultatives : les cartes existantes restent valables"
+  ]
+}

@@ -34,3 +34,4 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 28 | Les résultats de tests sont lus dans un rapport JUnit | La plupart des outils de test savent le produire, quel que soit le langage | validé |
 | 29 | Si un fichier a changé depuis le rapport, ses résultats sont remplacés par « à relancer » ; `.gigogne` et les fichiers `.md` ne comptent pas | Un « réussi » périmé ne prouve rien ; écrire la documentation ne change pas le code | validé, sauf les exceptions : proposé |
 | 30 | Sur la page, les régressions sont au début des scénarios, pas avant l'architecture | Choix du développeur ; tout ce qui concerne les tests est au même endroit | validé |
+| 31 | Les responsabilités et les flux entre domaines sont déclarés dans la carte (`responsibility`, `sends`) ; la page dit qu'ils ne sont pas vérifiés | Aucun outil ne les déduit pour tous les langages ; les vérifier d'après le code viendra si c'est utile | validé |
