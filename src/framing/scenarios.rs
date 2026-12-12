@@ -25,6 +25,21 @@ pub struct ScenarioDelta {
     pub status: Status,
     /// Sa dernière version connue.
     pub scenario: Scenario,
+    /// L'avant et l'après, ligne par ligne. Vide si le scénario n'est pas modifié.
+    pub lines: Vec<Line>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Line {
+    pub status: LineStatus,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LineStatus {
+    Added,
+    Removed,
+    Unchanged,
 }
 
 /// Un fichier de scénarios que Gigogne n'a pas su lire.
@@ -55,9 +70,13 @@ pub fn compare(before: &[FeatureFile], after: &[FeatureFile]) -> ScenarioChanges
 
     let mut scenarios = Vec::new();
     for (key, (file, scenario)) in &current {
+        let mut lines = Vec::new();
         let status = match former.iter().find(|(k, _)| k == key) {
             Some((_, (_, old))) if old.same_meaning(scenario) => continue,
-            Some(_) => Status::Modified,
+            Some((_, (_, old))) => {
+                lines = before_and_after(old, scenario);
+                Status::Modified
+            }
             // Illisible au départ : on ne sait pas si le scénario est nouveau.
             None if before.unreadable.contains_key(*file) => continue,
             None => Status::Added,
@@ -65,6 +84,7 @@ pub fn compare(before: &[FeatureFile], after: &[FeatureFile]) -> ScenarioChanges
         scenarios.push(ScenarioDelta {
             status,
             scenario: (*scenario).clone(),
+            lines,
         });
     }
     for (key, (file, scenario)) in &former {
@@ -74,6 +94,7 @@ pub fn compare(before: &[FeatureFile], after: &[FeatureFile]) -> ScenarioChanges
             scenarios.push(ScenarioDelta {
                 status: Status::Deleted,
                 scenario: (*scenario).clone(),
+                lines: Vec::new(),
             });
         }
     }
@@ -87,6 +108,53 @@ pub fn compare(before: &[FeatureFile], after: &[FeatureFile]) -> ScenarioChanges
             .map(|(file, reason)| Unreadable { file, reason })
             .collect(),
     }
+}
+
+/// Les lignes de deux versions d'un scénario, celles qui sont retirées avant celles qui les
+/// remplacent.
+fn before_and_after(old: &Scenario, new: &Scenario) -> Vec<Line> {
+    let line = |status, text: &str| Line {
+        status,
+        text: text.to_owned(),
+    };
+    let mut lines = Vec::new();
+    if old.title != new.title {
+        for (status, title) in [
+            (LineStatus::Removed, &old.title),
+            (LineStatus::Added, &new.title),
+        ] {
+            lines.push(line(status, &format!("Titre : {title}")));
+        }
+    }
+
+    let (old, new) = (old.text.join("\n"), new.text.join("\n"));
+    let (old, new): (Vec<_>, Vec<_>) = (old.lines().collect(), new.lines().collect());
+    // common[i][j] : nombre de lignes que old[i..] et new[j..] ont en commun, dans l'ordre.
+    let mut common = vec![vec![0; new.len() + 1]; old.len() + 1];
+    for i in (0..old.len()).rev() {
+        for j in (0..new.len()).rev() {
+            common[i][j] = if old[i] == new[j] {
+                common[i + 1][j + 1] + 1
+            } else {
+                common[i + 1][j].max(common[i][j + 1])
+            };
+        }
+    }
+    let (mut i, mut j) = (0, 0);
+    while i < old.len() || j < new.len() {
+        if i < old.len() && j < new.len() && old[i] == new[j] {
+            lines.push(line(LineStatus::Unchanged, new[j]));
+            i += 1;
+            j += 1;
+        } else if i < old.len() && (j == new.len() || common[i + 1][j] >= common[i][j + 1]) {
+            lines.push(line(LineStatus::Removed, old[i]));
+            i += 1;
+        } else {
+            lines.push(line(LineStatus::Added, new[j]));
+            j += 1;
+        }
+    }
+    lines
 }
 
 /// Les scénarios changés entre deux commits du projet qui contient `path`.
@@ -312,6 +380,45 @@ mod tests {
         assert_eq!(changes(&table("4"), &table("5")), modified);
         let text = |value: &str| format!("{TOTAL}    \"\"\"\n    {value}\n    \"\"\"\n");
         assert_eq!(changes(&text("a"), &text("b")), modified);
+    }
+
+    #[test]
+    fn unchanged_lines_keep_their_place_around_the_changes() {
+        use LineStatus::{Added, Removed, Unchanged};
+        let before = "@PANIER-1\nScénario: T\n  Étant donné a\n  Quand b\n  Alors c\n  Et d\n";
+        let after =
+            "@PANIER-1\nScénario: T\n  Étant donné a\n  Et e\n  Quand b\n  Alors f\n  Et d\n";
+
+        let changed = compare(&[file("a", before)], &[file("a", after)]);
+
+        let lines: Vec<_> = changed.scenarios[0]
+            .lines
+            .iter()
+            .map(|line| (line.status, line.text.as_str()))
+            .collect();
+        assert_eq!(
+            lines,
+            [
+                (Unchanged, "Étant donné a"),
+                (Added, "Et e"),
+                (Unchanged, "Quand b"),
+                (Removed, "Alors c"),
+                (Added, "Alors f"),
+                (Unchanged, "Et d"),
+            ]
+        );
+    }
+
+    #[test]
+    fn only_the_changed_line_of_a_long_text_is_shown() {
+        let text = |value: &str| format!("{TOTAL}    \"\"\"\n    début\n    {value}\n    \"\"\"\n");
+        let changed = compare(&[file("a", &text("x"))], &[file("a", &text("y"))]);
+        let lines = changed.scenarios[0].lines.iter();
+        let removed: Vec<_> = lines
+            .filter(|line| line.status == LineStatus::Removed)
+            .map(|line| line.text.trim())
+            .collect();
+        assert_eq!(removed, ["x"]);
     }
 
     #[test]
