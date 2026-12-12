@@ -24,3 +24,4 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 18 | Sans carte, un projet forme un seul domaine qui porte le nom de son dossier | Un simple script doit donner une vue très simple | validé |
 | 19 | Le composant Projet (documentation, configuration, dépendances) compte dans le budget mental | Choix du développeur ; chaque évolution y écrit son intention, il reste donc deux composants pour le code | validé |
 | 20 | La carte actuelle s'applique aux commits passés | Sinon, réorganiser la carte ferait croire que le code a changé | validé |
+| 21 | Pour un fichier disparu que la carte actuelle ne couvre plus, la carte de son époque s'applique ; la carte actuelle décide pour les fichiers qui existent encore | Nommer les composants supprimés sans signaler de faux changements quand seule la carte change | validé |

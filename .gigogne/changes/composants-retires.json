@@ -1,0 +1,10 @@
+{
+  "goal": "Nommer dans les anciens commits les composants retirés depuis du code et de la carte",
+  "domain": "extraction",
+  "scenarios": ["EXTRACTION-8", "EXTRACTION-9", "EXTRACTION-10"],
+  "expected": ["extraction.map", "extraction.inventory", "shared.project"],
+  "notes": [
+    "gigogne diff en profite sans être modifié",
+    "Une ancienne carte illisible est ignorée : ses fichiers restent non rangés"
+  ]
+}
