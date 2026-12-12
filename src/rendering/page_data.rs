@@ -9,6 +9,7 @@ use serde::Serialize;
 
 use crate::comparison::{ComponentDelta, Delta, FileChanges, Status};
 use crate::extraction::map::Classification;
+use crate::framing::scenarios::{Line, LineStatus, ScenarioChanges, ScenarioDelta};
 
 pub const VERSION: u32 = 1;
 
@@ -21,6 +22,49 @@ pub struct PageData {
     pub domains: Vec<PageDomain>,
     /// Changements dans des fichiers qu'aucun composant ne couvre.
     pub unmapped: PageFiles,
+    pub scenarios: PageScenarios,
+}
+
+/// Les scénarios changés, et les fichiers que Gigogne n'a pas su lire.
+#[derive(Debug, Default, Serialize)]
+pub struct PageScenarios {
+    pub features: Vec<PageFeature>,
+    pub unreadable: Vec<PageUnreadable>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PageFeature {
+    pub name: String,
+    pub scenarios: Vec<PageScenario>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PageScenario {
+    pub id: Option<String>,
+    pub title: String,
+    pub status: PageStatus,
+    /// Le scénario en entier ; l'avant et l'après s'il est modifié.
+    pub lines: Vec<PageLine>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct PageLine {
+    pub status: PageLineStatus,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PageLineStatus {
+    Added,
+    Removed,
+    Unchanged,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PageUnreadable {
+    pub file: String,
+    pub reason: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -104,7 +148,34 @@ impl PageData {
             after: after.to_owned(),
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
+            scenarios: PageScenarios::default(),
         }
+    }
+
+    /// Ajoute les scénarios changés, regroupés par fonctionnalité.
+    #[must_use]
+    pub fn with_scenarios(mut self, changes: &ScenarioChanges) -> Self {
+        let mut features: Vec<PageFeature> = Vec::new();
+        for delta in &changes.scenarios {
+            let name = &delta.scenario.feature;
+            let scenario = PageScenario::from(delta);
+            match features.iter_mut().find(|feature| feature.name == *name) {
+                Some(feature) => feature.scenarios.push(scenario),
+                None => features.push(PageFeature {
+                    name: name.clone(),
+                    scenarios: vec![scenario],
+                }),
+            }
+        }
+        let unreadable = changes.unreadable.iter().map(|u| PageUnreadable {
+            file: u.file.clone(),
+            reason: u.reason.clone(),
+        });
+        self.scenarios = PageScenarios {
+            features,
+            unreadable: unreadable.collect(),
+        };
+        self
     }
 }
 
@@ -129,6 +200,53 @@ impl PageDomain {
                     files,
                 },
             ),
+        }
+    }
+}
+
+impl From<&ScenarioDelta> for PageScenario {
+    fn from(delta: &ScenarioDelta) -> Self {
+        let whole = |status| {
+            let text = delta.scenario.text.iter().flat_map(|text| text.lines());
+            let text = text.filter(|text| !text.trim().is_empty());
+            text.map(|text| PageLine {
+                status,
+                text: text.to_owned(),
+            })
+            .collect()
+        };
+        let lines = match delta.status {
+            Status::Added => whole(PageLineStatus::Added),
+            Status::Deleted => whole(PageLineStatus::Removed),
+            Status::Modified => {
+                // Une ligne vide ne dit rien, sauf si c'est elle qui a changé.
+                let lines = delta.lines.iter().map(PageLine::from);
+                lines
+                    .filter(|line| {
+                        line.status != PageLineStatus::Unchanged || !line.text.trim().is_empty()
+                    })
+                    .collect()
+            }
+        };
+        Self {
+            id: delta.scenario.id.clone(),
+            title: delta.scenario.title.clone(),
+            status: delta.status.into(),
+            lines,
+        }
+    }
+}
+
+impl From<&Line> for PageLine {
+    fn from(line: &Line) -> Self {
+        let status = match line.status {
+            LineStatus::Added => PageLineStatus::Added,
+            LineStatus::Removed => PageLineStatus::Removed,
+            LineStatus::Unchanged => PageLineStatus::Unchanged,
+        };
+        Self {
+            status,
+            text: line.text.clone(),
         }
     }
 }
@@ -159,6 +277,7 @@ mod tests {
     use crate::comparison::compare;
     use crate::extraction::Snapshot;
     use crate::extraction::map::ProjectMap;
+    use crate::framing::scenarios::{self, FeatureFile};
 
     const MAP: &str = "\
 domains:
@@ -247,6 +366,79 @@ domains:
         );
     }
 
+    fn feature(name: &str, scenarios: &str) -> FeatureFile {
+        FeatureFile {
+            path: format!("{name}.feature"),
+            content: format!("Feature: {name}\n{scenarios}"),
+        }
+    }
+
+    const PAY: &str = "@BASKET-1\nScenario: Pay\n  When I pay\n";
+
+    #[test]
+    fn scenarios_are_grouped_by_feature_with_their_whole_text() {
+        use PageLineStatus::Removed;
+        let text = "Scenario: Note\n  Then I read\n    \"\"\"\n    one\n    two\n    \"\"\"\n";
+        let before = [feature("Basket", &format!("{PAY}{text}"))];
+        let after = [feature("Mail", PAY)];
+        let page = PageData::default().with_scenarios(&scenarios::compare(&before, &after));
+
+        let outline: Vec<_> = page
+            .scenarios
+            .features
+            .iter()
+            .map(|f| (f.name.as_str(), f.scenarios.len()))
+            .collect();
+        assert_eq!(outline, [("Basket", 1)]);
+        let note = &page.scenarios.features[0].scenarios[0];
+        assert_eq!(
+            (note.id.as_deref(), note.status),
+            (None, PageStatus::Deleted)
+        );
+        // Un texte de plusieurs lignes donne plusieurs lignes.
+        assert_eq!(note.lines.len(), 3, "{:?}", note.lines);
+        assert!(note.lines.iter().all(|line| line.status == Removed));
+    }
+
+    #[test]
+    fn scenarios_follow_the_published_schema() {
+        let before = [feature("Basket", PAY)];
+        let after = [
+            feature(
+                "Basket",
+                &format!(
+                    "{}Scenario: New\n  When I go\n",
+                    PAY.replace("I pay", "I leave")
+                ),
+            ),
+            FeatureFile {
+                path: "broken.feature".into(),
+                content: "oops".into(),
+            },
+        ];
+        let page = PageData {
+            version: VERSION,
+            ..PageData::default()
+        };
+        let page = page.with_scenarios(&scenarios::compare(&before, &after));
+
+        assert_eq!(page.scenarios.features[0].scenarios.len(), 2);
+        assert_eq!(page.scenarios.unreadable.len(), 1);
+        assert_follows_schema(&page);
+    }
+
+    fn assert_follows_schema(page: &PageData) {
+        let schema = include_str!("../../schemas/page.schema.json");
+        let schema: serde_json::Value = serde_json::from_str(schema).unwrap();
+        let validator = jsonschema::validator_for(&schema).unwrap();
+        let json = serde_json::to_value(page).unwrap();
+        let errors: Vec<_> = validator
+            .iter_errors(&json)
+            .map(|e| e.to_string())
+            .collect();
+        assert!(errors.is_empty(), "{errors:?}\n{json:#}");
+    }
+
     #[test]
     fn the_json_follows_the_published_schema() {
         let before = snapshot(
@@ -258,17 +450,9 @@ domains:
             ],
         );
         let after = snapshot(MAP, &[("src/mail/a.rs", "1"), ("src/invoice/a.rs", "1")]);
-        let schema = include_str!("../../schemas/page.schema.json");
-        let schema: serde_json::Value = serde_json::from_str(schema).unwrap();
-        let validator = jsonschema::validator_for(&schema).unwrap();
 
         for page in [page(&before, &after), page(&after, &after)] {
-            let json = serde_json::to_value(&page).unwrap();
-            let errors: Vec<_> = validator
-                .iter_errors(&json)
-                .map(|e| e.to_string())
-                .collect();
-            assert!(errors.is_empty(), "{errors:?}\n{json:#}");
+            assert_follows_schema(&page);
         }
     }
 }

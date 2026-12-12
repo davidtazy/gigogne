@@ -91,17 +91,25 @@ fn map() -> Result<String, Box<dyn Error>> {
 
 fn diff(before: &str, after: &str, json: bool) -> Result<String, Box<dyn Error>> {
     let path = Path::new(".");
+    if json {
+        return Ok(serde_json::to_string(&page_data(path, before, after)?)? + "\n");
+    }
     let departure = extraction::snapshot(path, before)?;
     let arrival = extraction::snapshot(path, after)?;
     let delta = comparison::compare(&departure, &arrival);
-    if json {
-        let page = PageData::new(before, after, &delta, &arrival.classification);
-        return Ok(serde_json::to_string(&page)? + "\n");
-    }
     if delta == Delta::default() {
         return Ok(format!("Aucun changement entre {before} et {after}.\n"));
     }
     Ok(render_delta(&delta))
+}
+
+/// Tout ce que la page affiche : composants et scénarios.
+fn page_data(path: &Path, before: &str, after: &str) -> Result<PageData, Box<dyn Error>> {
+    let departure = extraction::snapshot(path, before)?;
+    let arrival = extraction::snapshot(path, after)?;
+    let delta = comparison::compare(&departure, &arrival);
+    let scenarios = scenarios::read_changes(path, before, after)?;
+    Ok(PageData::new(before, after, &delta, &arrival.classification).with_scenarios(&scenarios))
 }
 
 fn scenarios(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
@@ -165,11 +173,7 @@ fn render_scenarios(changes: &ScenarioChanges) -> String {
 
 fn build(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
     let root = inventory::project_root(Path::new("."))?;
-    let departure = extraction::snapshot(&root, before)?;
-    let arrival = extraction::snapshot(&root, after)?;
-    let delta = comparison::compare(&departure, &arrival);
-    let data = PageData::new(before, after, &delta, &arrival.classification);
-    let html = page::render(&data)?;
+    let html = page::render(&page_data(&root, before, after)?)?;
     // L'écriture vient en dernier : une erreur laisse la page précédente intacte.
     let file = root.join(PAGE_FILE);
     file.parent()

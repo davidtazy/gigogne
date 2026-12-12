@@ -1,0 +1,10 @@
+{
+  "goal": "Mettre les scénarios changés dans les données de la page",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-13", "RENDERING-14", "RENDERING-15"],
+  "expected": ["rendering.page_data", "shared.cli", "shared.project"],
+  "notes": [
+    "Rien de visible sur la page avant la S2c",
+    "Dans le schéma, les scénarios sont facultatifs : la page actuelle continue de fonctionner, la version reste 1"
+  ]
+}

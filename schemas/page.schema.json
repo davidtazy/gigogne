@@ -12,9 +12,65 @@
     "unmapped": {
       "$ref": "#/$defs/files",
       "description": "Changements dans des fichiers qu'aucun composant ne couvre"
+    },
+    "scenarios": {
+      "type": "object",
+      "description": "Scénarios changés. Absent des données produites avant l'étape S2b",
+      "additionalProperties": false,
+      "required": ["features", "unreadable"],
+      "properties": {
+        "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } },
+        "unreadable": { "type": "array", "items": { "$ref": "#/$defs/unreadable" } }
+      }
     }
   },
   "$defs": {
+    "feature": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "scenarios"],
+      "properties": {
+        "name": { "type": "string" },
+        "scenarios": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/scenario" }
+        }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "status", "lines"],
+      "properties": {
+        "id": { "type": ["string", "null"] },
+        "title": { "type": "string" },
+        "status": { "enum": ["added", "modified", "deleted"] },
+        "lines": {
+          "type": "array",
+          "description": "Le scénario en entier ; l'avant et l'après s'il est modifié",
+          "items": { "$ref": "#/$defs/line" }
+        }
+      }
+    },
+    "line": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "text"],
+      "properties": {
+        "status": { "enum": ["added", "removed", "unchanged"] },
+        "text": { "type": "string" }
+      }
+    },
+    "unreadable": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "reason"],
+      "properties": {
+        "file": { "type": "string" },
+        "reason": { "type": "string" }
+      }
+    },
     "status": { "enum": ["added", "modified", "deleted", "unchanged"] },
     "paths": { "type": "array", "items": { "type": "string" } },
     "files": {
