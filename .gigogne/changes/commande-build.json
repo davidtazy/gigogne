@@ -1,0 +1,10 @@
+{
+  "goal": "Écrire la page d'une évolution avec gigogne build",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-11", "RENDERING-12"],
+  "expected": ["shared.cli", "shared.project"],
+  "notes": [
+    "La page est écrite dans .gigogne/page.html, hors de Git (décision 11)",
+    "La page ne montre pas encore les scénarios, les tests, les écarts ni le budget"
+  ]
+}
