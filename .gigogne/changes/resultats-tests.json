@@ -1,0 +1,11 @@
+{
+  "goal": "Savoir si les scénarios réussissent, d'après un rapport JUnit, avec gigogne scenarios --tests",
+  "domain": "framing",
+  "scenarios": ["FRAMING-9", "FRAMING-10", "FRAMING-11", "FRAMING-12", "FRAMING-13"],
+  "expected": ["framing.results", "shared.cli", "shared.project"],
+  "notes": [
+    "Un test est relié à son scénario par l'identifiant, sinon par le titre",
+    "Sans --tests, gigogne scenarios garde le même affichage",
+    "Les tests Rust de Gigogne ne produisent pas encore de rapport JUnit ; ses tests web le font déjà"
+  ]
+}

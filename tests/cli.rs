@@ -279,3 +279,70 @@ fn the_page_data_and_the_page_carry_the_changed_scenarios() {
     let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
     assert!(page.contains(json.trim_end()));
 }
+
+/// Deux scénarios : `BASKET-1`, dans `v1` et `v2`, et `BASKET-2`, ajouté par `v2`.
+fn project_with_report(report: &str) -> (TempDir, PathBuf) {
+    let first = "Feature: Basket\n  @BASKET-1\n  Scenario: Pay\n    Then I pay\n";
+    let second = "  @BASKET-2\n  Scenario: Refund\n    Then I get it back\n";
+    let (dir, root) = project(&[("basket.feature", first), (".gitignore", "*.xml")]);
+    commit_all(&root, "v1");
+    write(&root, "basket.feature", &format!("{first}{second}"));
+    commit_all(&root, "v2");
+    write(&root, "report.xml", report);
+    (dir, root)
+}
+
+const REPORT: &str = "<testsuite><testcase name='BASKET-1'><failure/></testcase>\
+    <testcase name='BASKET-2'/></testsuite>";
+
+#[test]
+fn test_results_are_shown_next_to_the_scenarios() {
+    let (_dir, root) = project_with_report(REPORT);
+
+    let output = gigogne(&root, &["scenarios", "v1", "--tests", "report.xml"]);
+
+    assert_eq!(
+        stdout(&output),
+        "Basket\n  BASKET-2  ajouté  réussi  Refund\n\nInchangés, mais en échec\n  BASKET-1  Pay\n"
+    );
+    assert!(output.status.success());
+}
+
+#[test]
+fn an_outdated_report_gives_no_result() {
+    let (_dir, root) = project_with_report(REPORT);
+    let later = std::time::SystemTime::now() + std::time::Duration::from_secs(60);
+    write(&root, "pay.sh", "");
+    let file = fs::File::options().write(true).open(root.join("pay.sh"));
+    file.unwrap().set_modified(later).unwrap();
+
+    let output = gigogne(&root, &["scenarios", "v1", "--tests", "report.xml"]);
+
+    assert_eq!(
+        stdout(&output),
+        "Rapport périmé : report.xml (pay.sh a changé depuis). Relance les tests.\n\n\
+         Basket\n  BASKET-2  ajouté  à relancer  Refund\n"
+    );
+}
+
+#[test]
+fn test_results_only_apply_to_the_current_commit() {
+    let (_dir, root) = project_with_report(REPORT);
+
+    let output = gigogne(&root, &["scenarios", "v1", "v1", "--tests", "report.xml"]);
+
+    let error = String::from_utf8(output.stderr).unwrap();
+    assert!(error.contains("HEAD"), "{error}");
+    assert!(!output.status.success());
+}
+
+#[test]
+fn a_missing_report_is_named() {
+    let (_dir, root) = project_with_report(REPORT);
+
+    let output = gigogne(&root, &["scenarios", "v1", "--tests", "nowhere.xml"]);
+
+    let error = String::from_utf8(output.stderr).unwrap();
+    assert!(error.contains("nowhere.xml"), "{error}");
+    assert!(error.contains("JUnit"), "{error}");
+}

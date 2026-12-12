@@ -38,7 +38,10 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | S2a | Voir l'avant et l'après d'un scénario modifié | `gigogne scenarios main` |
 | S2b | Mettre les scénarios dans les données de la page | Les scénarios, rien de visible |
 | S2c | Les lire en entier sur la page | Étant donné, Quand, Alors dans la page |
-| S3 | Y ajouter le résultat donné par l'outil de test | Réussi, échoué ou non testé |
+| S3a | Dire si les scénarios réussissent, d'après l'outil de test | `gigogne scenarios main --tests rapport.xml` |
+| S3b | Mettre les résultats dans les données de la page | Les scénarios, rien de visible |
+| S3c | Les afficher sur la page | Réussi, échoué, non testé ou à relancer |
+| J | Faire produire un rapport JUnit aux tests Rust de Gigogne | Gigogne affiche ses propres résultats |
 | A | Alerter quand un composant change sans qu'aucun scénario ne change | « Facture a été modifié, mais aucun scénario n'a changé » |
 | I | Installer les consignes pour les agents d'un autre projet | `gigogne init` |
 | 4 | Lire l'intention, calculer les écarts | Changements non annoncés |

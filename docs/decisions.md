@@ -31,3 +31,5 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 25 | Les scénarios et leurs résultats passent avant les écarts | Savoir si l'évolution fonctionne rassure plus que savoir si l'agent a débordé | validé |
 | 26 | Un scénario est reconnu par son identifiant (`@PANIER-1`), sinon par le titre de sa fonctionnalité et le sien | Il reste le même s'il change de fichier ; les projets sans identifiant fonctionnent aussi | proposé |
 | 27 | Sur la page, les scénarios viennent après l'architecture ; ceux qui sont modifiés ou supprimés sont ouverts | Choix du développeur ; ce qu'il avait validé et qui a changé se voit sans cliquer | validé |
+| 28 | Les résultats de tests sont lus dans un rapport JUnit | La plupart des outils de test savent le produire, quel que soit le langage | validé |
+| 29 | Si un fichier a changé depuis le rapport, ses résultats sont remplacés par « à relancer » ; `.gigogne` et les fichiers `.md` ne comptent pas | Un « réussi » périmé ne prouve rien ; écrire la documentation ne change pas le code | validé, sauf les exceptions : proposé |
