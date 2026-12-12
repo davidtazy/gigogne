@@ -1,0 +1,22 @@
+# Décisions
+
+Statut : **validé** par le développeur, ou **proposé** par l'agent et encore discutable.
+
+| # | Décision | Pourquoi | Statut |
+|---|---|---|---|
+| 1 | L'agent ne dessine rien ; les outils extraient les faits | Économie de tokens, et l'agent n'est pas juge de son propre travail | validé |
+| 2 | Une évolution = un domaine = une merge request | Limiter la charge mentale | validé |
+| 3 | Domaine = bounded context | Simplicité | validé |
+| 4 | Un composant appartient à un seul domaine ; le partagé va dans Socle | Pas d'ambiguïté sur la carte | validé |
+| 5 | « Critère » disparaît au profit de règle et scénario | Un seul mot par concept | validé |
+| 6 | Le budget mental monte ou descend ; l'agent propose, le développeur décide | Un budget qui ne fait que baisser produirait trop de petites merge requests | validé |
+| 7 | Le budget personnel n'est ni publié ni comparé | Il fausserait la calibration s'il servait d'indicateur | proposé |
+| 8 | Moteur et CLI en Rust, un seul exécutable | Utilisable sur n'importe quel projet sans imposer d'environnement | validé |
+| 9 | Page en Vue 3, TypeScript et Vite, un seul HTML intégré à l'exécutable | S'ouvre sans serveur ; Node sert au développement, pas à l'usage | validé |
+| 10 | Le moteur et la page ne communiquent que par un JSON | Contrat testable, interface remplaçable | validé |
+| 11 | Le HTML généré n'est pas versionné ; la CI le régénère | Évite les conflits et les pages périmées | proposé |
+| 12 | Gigogne est son propre projet pilote | Chaque manque se voit immédiatement | validé |
+| 13 | Chaque merge request est aussi contrôlée avec la dernière version mergée de Gigogne | Un bug pourrait se cacher lui-même | proposé |
+| 14 | Gigogne fonctionne avec n'importe quel agent et LLM | Voir `connaissances/independance-agent.md` | validé |
+| 15 | GitLab pour les merge requests et la publication de la page | `glab` est installé ; à confirmer | proposé |
+| 16 | Forme de test de Gigogne : pyramide | Le cœur est de la logique pure (comparer, ranger, alerter) | proposé |

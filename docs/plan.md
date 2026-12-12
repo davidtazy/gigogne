@@ -1,0 +1,38 @@
+# Plan
+
+## Étapes
+
+| Étape | Contenu | Validée si |
+|---|---|---|
+| 0. Prototype | Carte, constat, page, intention et écarts, affichage du budget | La page aide à comprendre une évolution plus vite que le diff Git |
+| 1. MVP | Scénarios et résultats de tests, lien dans la merge request | Une vraie merge request est mergée sans ouvrir le code |
+| 2. Découpage | Négociation, redécoupage vérifié, calibration | Une grosse demande devient plusieurs évolutions indépendantes |
+| 3. Poupées russes | Tests par zoom, forme pyramide ou diamant | Un déséquilibre est détecté |
+| 4. Données et confiance | Constat de schéma, scénarios verrouillés, mutation testing | Une migration risquée et un test creux sont repérés |
+| 5. Extension | Autres langages, contract testing | Selon l'usage |
+
+Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un simple script.
+
+## Domaines de Gigogne
+
+| Domaine | Responsabilité |
+|---|---|
+| Cadrage (`framing`) | Intention, scénarios, budget mental |
+| Extraction (`extraction`) | Carte et instantanés |
+| Comparaison (`comparison`) | Constat, écarts, alertes |
+| Restitution (`rendering`) | Page et zoom |
+
+## Séquence de l'étape 0
+
+| # | Évolution | Vérifiable par le développeur |
+|---|---|---|
+| 1 | Lire la carte, ranger les fichiers par domaine | `gigogne map` affiche les domaines de Gigogne |
+| 2 | Comparer deux commits | Composants ajoutés, modifiés, supprimés |
+| 3 | Générer la page | Boîtes colorées et zoom |
+| 4 | Lire l'intention, calculer les écarts | Changements non annoncés |
+| 5 | Afficher le budget mental | « 4 composants sur 3 » |
+
+## Mesures
+
+Temps de revue, part des évolutions acceptées sans lire le code, défauts découverts après
+acceptation, tokens par évolution, part des évolutions jugées trop grosses à la revue.
