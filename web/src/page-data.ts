@@ -5,6 +5,25 @@ export interface PageData {
   after: string
   domains: PageDomain[]
   unmapped: PageFiles
+  scenarios?: PageScenarios
+}
+
+export interface PageScenarios {
+  features: { name: string; scenarios: PageScenario[] }[]
+  unreadable: { file: string; reason: string }[]
+}
+
+export interface PageScenario {
+  id: string | null
+  title: string
+  status: Exclude<Status, 'unchanged'>
+  /** Le scénario en entier ; l'avant et l'après s'il est modifié. */
+  lines: PageLine[]
+}
+
+export interface PageLine {
+  status: 'added' | 'removed' | 'unchanged'
+  text: string
 }
 
 export interface PageDomain {
@@ -48,4 +67,21 @@ export function changedFiles(files: PageFiles): ChangedFile[] {
 /** « 3 fichiers », « 1 composant » : le nom prend un s au pluriel. */
 export function count(quantity: number, noun: string): string {
   return `${quantity} ${noun}${quantity > 1 ? 's' : ''}`
+}
+
+/** « 1 modifié, 2 ajoutés » : d'abord ce que le développeur avait validé. Vide s'il n'y a rien. */
+export function scenarioSummary({ features, unreadable }: PageScenarios): string {
+  const scenarios = features.flatMap((feature) => feature.scenarios)
+  const words = { modified: 'modifié', deleted: 'supprimé', added: 'ajouté' }
+  const parts = (['modified', 'deleted', 'added'] as const)
+    .map((status) => ({
+      quantity: scenarios.filter((scenario) => scenario.status === status).length,
+      word: words[status],
+    }))
+    .filter(({ quantity }) => quantity > 0)
+    .map(({ quantity, word }) => count(quantity, word))
+  if (unreadable.length) {
+    parts.push(`${count(unreadable.length, 'fichier')} ${unreadable.length > 1 ? 'illisibles' : 'illisible'}`)
+  }
+  return parts.join(', ')
 }

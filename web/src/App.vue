@@ -2,13 +2,15 @@
 import ComponentBox from './ComponentBox.vue'
 import FileList from './FileList.vue'
 import MapBox from './MapBox.vue'
-import { changedFiles, count, type PageData, type PageDomain } from './page-data'
+import ScenarioList from './ScenarioList.vue'
+import { changedFiles, count, scenarioSummary, type PageData, type PageDomain } from './page-data'
 
 const props = defineProps<{ data: PageData }>()
 
 const components = props.data.domains.flatMap((domain) => domain.components)
 const changed = components.filter((component) => component.status !== 'unchanged').length
 const unmapped = changedFiles(props.data.unmapped).length
+const scenarios = props.data.scenarios && scenarioSummary(props.data.scenarios)
 
 /** Sans carte, le domaine et son composant sont une même chose : une boîte suffit. */
 function onlyComponent(domain: PageDomain) {
@@ -29,6 +31,9 @@ function onlyComponent(domain: PageDomain) {
         {{ count(changed, 'composant') }} {{ changed > 1 ? 'changés' : 'changé' }} sur
         {{ components.length }}
       </p>
+      <p v-if="scenarios">
+        Scénarios : <a href="#scenarios">{{ scenarios }}</a>
+      </p>
     </header>
 
     <section v-if="unmapped" class="unmapped" data-unmapped>
@@ -37,6 +42,7 @@ function onlyComponent(domain: PageDomain) {
       <FileList :files="data.unmapped" />
     </section>
 
+    <h2 v-if="scenarios">L'architecture</h2>
     <template v-for="domain in data.domains" :key="domain.id">
       <ComponentBox v-if="onlyComponent(domain)" :component="onlyComponent(domain)!" />
       <MapBox
@@ -56,6 +62,8 @@ function onlyComponent(domain: PageDomain) {
         </div>
       </MapBox>
     </template>
+
+    <ScenarioList v-if="scenarios" :scenarios="data.scenarios!" />
   </main>
 </template>
 
@@ -74,6 +82,13 @@ h1 {
   margin: 0 0 0.35rem;
   font-size: 1.6rem;
   line-height: 1.25;
+}
+main > h2 {
+  margin: 0.25rem 0 0;
+  font-size: 1.2rem;
+}
+a {
+  color: inherit;
 }
 p {
   margin: 0.15rem 0;
