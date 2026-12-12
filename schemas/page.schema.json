@@ -9,6 +9,11 @@
     "before": { "type": "string", "description": "Commit de départ, tel que demandé" },
     "after": { "type": "string", "description": "Commit d'arrivée, tel que demandé" },
     "domains": { "type": "array", "items": { "$ref": "#/$defs/domain" } },
+    "flows": {
+      "type": "array",
+      "description": "Données qui circulent entre les domaines. Déclarées dans la carte, pas vérifiées dans le code. Absent s'il n'y en a pas",
+      "items": { "$ref": "#/$defs/flow" }
+    },
     "unmapped": {
       "$ref": "#/$defs/files",
       "description": "Changements dans des fichiers qu'aucun composant ne couvre"
@@ -125,6 +130,16 @@
         "deleted": { "$ref": "#/$defs/paths" }
       }
     },
+    "flow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "data"],
+      "properties": {
+        "from": { "type": "string", "description": "Identifiant du domaine qui envoie" },
+        "to": { "type": "string", "description": "Identifiant du domaine qui reçoit" },
+        "data": { "type": "string" }
+      }
+    },
     "domain": {
       "type": "object",
       "additionalProperties": false,
@@ -132,6 +147,10 @@
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string" },
+        "responsibility": {
+          "type": "string",
+          "description": "Ce que fait le domaine. Absent si la carte ne le dit pas"
+        },
         "status": { "$ref": "#/$defs/status" },
         "components": {
           "type": "array",

@@ -98,11 +98,65 @@ Facturation      3 fichiers
 
 NON RANGÉ  1 fichier
   .gigogne/domains.yml
+
+NON DÉCRIT  Facturation
 "
     );
     assert!(output.status.success());
 }
 
+const DESCRIBED_MAP: &str = "\
+domains:
+  billing:
+    name: Facturation
+    responsibility: Établir les factures
+    components: { invoice: { name: Facture, paths: [billing] } }
+  order:
+    name: Commande
+    sends: { billing: commandes payées }
+    components: { cart: { name: Panier, paths: [order, .gigogne] } }
+";
+
+#[test]
+fn the_map_shows_responsibilities_and_flows() {
+    let (_dir, root) = project(&[
+        (".gigogne/domains.yml", DESCRIBED_MAP),
+        ("billing/a", ""),
+        ("order/a", ""),
+    ]);
+
+    let output = gigogne_map(&root);
+
+    assert_eq!(
+        stdout(&output),
+        "\
+Facturation  1 fichier   Établir les factures
+Commande     2 fichiers
+
+FLUX DÉCLARÉS
+  Commande → Facturation : commandes payées
+
+NON DÉCRIT  Commande
+"
+    );
+}
+
+#[test]
+fn the_page_carries_responsibilities_and_flows() {
+    let (_dir, root) = project(&[
+        (".gigogne/domains.yml", DESCRIBED_MAP),
+        ("billing/a", ""),
+        ("order/a", ""),
+    ]);
+    commit_all(&root, "v1");
+
+    let output = gigogne(&root, &["diff", "v1", "--json"]);
+
+    let data: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let billing = &data["domains"][0];
+    assert_eq!(billing["responsibility"], "Établir les factures");
+    assert_eq!(data["flows"][0]["data"], "commandes payées");
+}
 #[test]
 fn an_invalid_map_names_the_file_and_fails() {
     let (_dir, root) = project(&[(".gigogne/domains.yml", "domains: {}")]);

@@ -41,6 +41,8 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | S3a | Dire si les scénarios réussissent, d'après l'outil de test | `gigogne scenarios main --tests rapport.xml` |
 | S3b | Mettre les résultats dans les données de la page | Les scénarios, rien de visible |
 | S3c | Les afficher sur la page | Réussi, échoué, non testé ou à relancer |
+| V1 | Voir les domaines, leur responsabilité et leurs flux | Un schéma en haut de l'architecture |
+| V2 | Signaler un flux ajouté, modifié ou supprimé | « Nouveau flux : Cadrage → Comparaison » |
 | J | Faire produire un rapport JUnit aux tests Rust de Gigogne | Gigogne affiche ses propres résultats |
 | A | Alerter quand un composant change sans qu'aucun scénario ne change | « Facture a été modifié, mais aucun scénario n'a changé » |
 | I | Installer les consignes pour les agents d'un autre projet | `gigogne init` |

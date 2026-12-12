@@ -9,12 +9,20 @@ use serde::Deserialize;
 #[serde(deny_unknown_fields)]
 pub struct ProjectMap {
     domains: BTreeMap<String, Domain>,
+    /// Vrai si le projet n'a pas de carte : il n'y a rien à lui reprocher.
+    #[serde(skip)]
+    automatic: bool,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Domain {
     name: String,
+    /// Ce que fait le domaine, en une phrase.
+    responsibility: Option<String>,
+    /// Données envoyées à d'autres domaines, par identifiant du destinataire.
+    #[serde(default)]
+    sends: BTreeMap<String, String>,
     components: BTreeMap<String, Component>,
 }
 
@@ -31,12 +39,25 @@ pub struct Classification {
     pub domains: Vec<DomainFiles>,
     /// Fichiers qu'aucun composant ne couvre.
     pub unmapped: Vec<String>,
+    /// Données qui circulent entre les domaines, telles que la carte les déclare.
+    pub flows: Vec<Flow>,
+    /// Noms des domaines dont la carte ne dit pas la responsabilité.
+    pub undescribed: Vec<String>,
+}
+
+/// Des données envoyées par un domaine à un autre, désignés par leur identifiant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Flow {
+    pub from: String,
+    pub to: String,
+    pub data: String,
 }
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct DomainFiles {
     pub id: String,
     pub name: String,
+    pub responsibility: Option<String>,
     pub components: Vec<ComponentFiles>,
 }
 
@@ -67,6 +88,7 @@ impl ProjectMap {
             ));
         }
         map.normalize_paths()?;
+        map.check_flows()?;
         Ok(map)
     }
 
@@ -92,6 +114,52 @@ impl ProjectMap {
         Ok(())
     }
 
+    /// Refuse un flux qui ne relie pas deux domaines de la carte.
+    fn check_flows(&self) -> Result<(), MapError> {
+        for (from, domain) in &self.domains {
+            for (to, data) in &domain.sends {
+                let problem = if to == from {
+                    "lui-même. Retire ce flux".to_owned()
+                } else if !self.domains.contains_key(to) {
+                    let known: Vec<_> = self.domains.keys().map(String::as_str).collect();
+                    format!(
+                        "« {to} », absent de la carte. Domaines connus : {}",
+                        known.join(", ")
+                    )
+                } else {
+                    continue;
+                };
+                return Err(MapError(format!(
+                    "« {from} » envoie « {data} » à {problem}."
+                )));
+            }
+        }
+        Ok(())
+    }
+
+    fn flows(&self) -> Vec<Flow> {
+        let flows = self.domains.iter().flat_map(|(from, domain)| {
+            domain.sends.iter().map(|(to, data)| Flow {
+                from: from.clone(),
+                to: to.clone(),
+                data: data.clone(),
+            })
+        });
+        flows.collect()
+    }
+
+    fn undescribed(&self) -> Vec<String> {
+        let mut domains = Vec::new();
+        if !self.automatic {
+            let undescribed = self
+                .domains
+                .values()
+                .filter(|d| d.responsibility().is_none());
+            domains.extend(undescribed.map(|d| d.name.clone()));
+        }
+        domains
+    }
+
     /// Carte d'un projet qui n'en a pas : un seul domaine, au nom du projet.
     pub fn single_domain(project: &str) -> Self {
         let component = Component {
@@ -100,10 +168,13 @@ impl ProjectMap {
         };
         let domain = Domain {
             name: project.to_owned(),
+            responsibility: None,
+            sends: BTreeMap::new(),
             components: BTreeMap::from([(project.to_owned(), component)]),
         };
         Self {
             domains: BTreeMap::from([(project.to_owned(), domain)]),
+            automatic: true,
         }
     }
 
@@ -112,6 +183,8 @@ impl ProjectMap {
         let mut result = Classification {
             domains: self.domains.iter().map(empty_domain).collect(),
             unmapped: Vec::new(),
+            flows: self.flows(),
+            undescribed: self.undescribed(),
         };
         for file in files {
             match self.owner(file) {
@@ -152,6 +225,13 @@ impl ProjectMap {
                 name: &component.name,
             },
         ))
+    }
+}
+
+impl Domain {
+    fn responsibility(&self) -> Option<String> {
+        let text = self.responsibility.as_deref()?.trim();
+        (!text.is_empty()).then(|| text.to_owned())
     }
 }
 
@@ -205,6 +285,7 @@ impl Classification {
                     DomainFiles {
                         id,
                         name,
+                        responsibility: None,
                         components,
                     },
                 );
@@ -242,6 +323,7 @@ fn empty_domain((id, domain): (&String, &Domain)) -> DomainFiles {
     DomainFiles {
         id: id.clone(),
         name: domain.name.clone(),
+        responsibility: domain.responsibility(),
         components: domain
             .components
             .iter()
@@ -383,6 +465,38 @@ mod tests {
     #[test]
     fn a_map_without_domain_is_refused() {
         assert!(error_of("domains: {}").contains("aucun domaine"));
+    }
+
+    #[test]
+    fn a_flow_needs_two_known_domains() {
+        let map = |sends: &str| {
+            error_of(&format!(
+                "domains: {{ a: {{ name: A, sends: {sends}, components: {{}} }}, \
+                 b: {{ name: B, components: {{}} }} }}"
+            ))
+        };
+        let unknown = map("{ c: mails }");
+        assert!(unknown.contains("« c »"), "{unknown}");
+        assert!(
+            unknown.contains("a, b"),
+            "les identifiants connus : {unknown}"
+        );
+        let itself = map("{ a: mails }");
+        assert!(itself.contains("lui-même"), "{itself}");
+    }
+
+    #[test]
+    fn a_blank_responsibility_describes_nothing() {
+        let yaml = "domains: { a: { name: A, responsibility: ' ', components: {} } }";
+        let result = ProjectMap::parse(yaml).unwrap().classify(&[]);
+        assert_eq!(result.domains[0].responsibility, None);
+        assert_eq!(result.undescribed, ["A"]);
+    }
+
+    #[test]
+    fn a_project_without_map_is_not_blamed() {
+        let result = ProjectMap::single_domain("script").classify(&[]);
+        assert!(result.undescribed.is_empty());
     }
 
     #[test]

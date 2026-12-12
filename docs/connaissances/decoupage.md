@@ -9,7 +9,8 @@ Procédures détaillées : skills `domain-analysis` (frontières), `coupling-ana
 2. Regrouper ce qui partage le même vocabulaire **et** change ensemble.
 3. Chercher où un mot change de sens : c'est une frontière.
 4. Vérifier chaque domaine : une phrase suffit à dire sa responsabilité, sans « et ».
-5. Faire valider la carte par le développeur.
+5. L'écrire dans la carte (`responsibility`), avec les données envoyées aux autres domaines (`sends`).
+6. Faire valider la carte par le développeur.
 
 Signaux d'un mauvais découpage :
 - un domaine porte un nom de couche technique (`utils`, `api`, `models`) ;

@@ -368,28 +368,47 @@ fn render(result: &Classification) -> String {
     let mut rows = Vec::new();
     for domain in &result.domains {
         let total = domain.components.iter().map(|c| c.files.len()).sum();
-        rows.push((domain.name.clone(), total));
+        let responsibility = domain.responsibility.clone().unwrap_or_default();
+        rows.push((domain.name.clone(), files(total), responsibility));
         // Un niveau qui ne contient qu'un élément n'apprend rien.
         if domain.components.len() > 1 {
             for component in &domain.components {
-                rows.push((format!("  {}", component.name), component.files.len()));
+                let name = format!("  {}", component.name);
+                rows.push((name, files(component.files.len()), String::new()));
             }
         }
     }
-    let width = rows.iter().map(|(name, _)| name.chars().count()).max();
+    let width = rows.iter().map(|(name, ..)| name.chars().count()).max();
     let width = width.unwrap_or_default();
-    let mut text: String = rows
-        .iter()
-        .map(|(name, count)| format!("{name:width$}  {}\n", files(*count)))
-        .collect();
+    let counts = rows.iter().map(|(_, count, _)| count.chars().count()).max();
+    let counts = counts.unwrap_or_default();
+    let mut text = String::new();
+    for (name, count, responsibility) in &rows {
+        let row = format!("{name:width$}  {count:counts$}  {responsibility}");
+        text += row.trim_end();
+        text.push('\n');
+    }
 
     let unmapped = &result.unmapped;
     if !unmapped.is_empty() {
         text += &format!("\nNON RANGÉ  {}\n{}", files(unmapped.len()), list(unmapped));
     }
+    if !result.flows.is_empty() {
+        let name = |id: &String| {
+            let domain = result.domains.iter().find(|domain| domain.id == *id);
+            domain.map_or(id.clone(), |domain| domain.name.clone())
+        };
+        text += "\nFLUX DÉCLARÉS\n";
+        for flow in &result.flows {
+            let (from, to) = (name(&flow.from), name(&flow.to));
+            text += &format!("  {from} → {to} : {}\n", flow.data);
+        }
+    }
+    if !result.undescribed.is_empty() {
+        text += &format!("\nNON DÉCRIT  {}\n", result.undescribed.join(", "));
+    }
     text
 }
-
 /// Liste en retrait, abrégée si elle est longue.
 fn list(files: &[String]) -> String {
     let shown = files.iter().take(MAX_UNMAPPED);
@@ -418,6 +437,7 @@ mod tests {
         let result = Classification {
             domains: Vec::new(),
             unmapped: (1..=25).map(|i| format!("f{i}")).collect(),
+            ..Classification::default()
         };
 
         let text = render(&result);

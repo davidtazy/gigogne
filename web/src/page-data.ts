@@ -4,6 +4,8 @@ export interface PageData {
   before: string
   after: string
   domains: PageDomain[]
+  /** Déclarés dans la carte, pas vérifiés dans le code. */
+  flows?: PageFlow[]
   unmapped: PageFiles
   scenarios?: PageScenarios
   /** Absent sans rapport de tests. */
@@ -38,9 +40,18 @@ export interface PageLine {
   text: string
 }
 
+/** Des données envoyées par un domaine à un autre, désignés par leur identifiant. */
+export interface PageFlow {
+  from: string
+  to: string
+  data: string
+}
+
 export interface PageDomain {
   id: string
   name: string
+  /** Ce que fait le domaine. Absent si la carte ne le dit pas. */
+  responsibility?: string
   status: Status
   components: PageComponent[]
 }

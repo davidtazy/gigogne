@@ -19,6 +19,9 @@ const props = defineProps<{
 
 const isOpen = ref(props.openable && props.open)
 const contentId = useId()
+
+/** Permet au schéma d'ouvrir la boîte, même si le lecteur l'avait refermée. */
+defineExpose({ open: () => (isOpen.value = props.openable) })
 </script>
 
 <template>
