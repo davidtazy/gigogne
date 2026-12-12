@@ -6,7 +6,18 @@ export interface PageData {
   domains: PageDomain[]
   unmapped: PageFiles
   scenarios?: PageScenarios
+  /** Absent sans rapport de tests. */
+  results?: PageResults
 }
+
+export interface PageResults {
+  /** Scénarios en échec que l'évolution n'a pas changés. */
+  regressions: { id: string | null; title: string; feature: string; lines: string[] }[]
+  /** Rapports plus anciens que le code, avec le fichier changé depuis. */
+  outdated: { report: string; file: string }[]
+}
+
+export type Outcome = 'passed' | 'failed' | 'untested' | 'outdated'
 
 export interface PageScenarios {
   features: { name: string; scenarios: PageScenario[] }[]
@@ -17,6 +28,7 @@ export interface PageScenario {
   id: string | null
   title: string
   status: Exclude<Status, 'unchanged'>
+  outcome?: Outcome
   /** Le scénario en entier ; l'avant et l'après s'il est modifié. */
   lines: PageLine[]
 }
@@ -84,4 +96,21 @@ export function scenarioSummary({ features, unreadable }: PageScenarios): string
     parts.push(`${count(unreadable.length, 'fichier')} ${unreadable.length > 1 ? 'illisibles' : 'illisible'}`)
   }
   return parts.join(', ')
+}
+
+/** Ce que disent les tests, en commençant par ce qui doit alerter. */
+export function testSummary({ scenarios, results }: PageData): string {
+  if (!results) return ''
+  const changed = scenarios?.features.flatMap((feature) => feature.scenarios) ?? []
+  const having = (outcome: Outcome) => changed.filter((s) => s.outcome === outcome).length
+  const outdated = having('outdated')
+  const parts = [
+    having('failed') && count(having('failed'), 'échoué'),
+    results.regressions.length && count(results.regressions.length, 'régression'),
+    outdated && `${outdated} à relancer`,
+    having('untested') && count(having('untested'), 'non testé'),
+    having('passed') && count(having('passed'), 'réussi'),
+  ].filter(Boolean)
+  if (parts.length) return parts.join(', ')
+  return results.outdated.length ? 'à relancer' : 'aucun scénario en échec'
 }

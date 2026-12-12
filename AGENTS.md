@@ -39,7 +39,8 @@ marque-la « fait à la main » et ajoute le manque à `docs/manques.md`.
 - `cargo run -q -- diff main` : composants changés depuis `main`, travail commité seulement
 - `cargo run -q -- scenarios main` : scénarios ajoutés, modifiés ou supprimés depuis `main` ;
   avec `--tests rapport.xml` (JUnit), dit aussi s'ils réussissent
-- `cargo run -q -- build main` : écrit la page de la branche dans `.gigogne/page.html`
+- `cargo run -q -- build main` : écrit la page de la branche dans `.gigogne/page.html` ;
+  avec `--tests rapport.xml`, elle affiche les résultats
 - `cargo test` : toutes les couches
 - Dans `web/`, avec Node 22 ou plus : `npm ci --ignore-scripts`, puis `npm test`, `npm run check` et `npm run dev`
 - Après un changement de la page : `npm run build`, qui met à jour `src/rendering/page.html`

@@ -3,7 +3,7 @@ import ComponentBox from './ComponentBox.vue'
 import FileList from './FileList.vue'
 import MapBox from './MapBox.vue'
 import ScenarioList from './ScenarioList.vue'
-import { changedFiles, count, scenarioSummary, type PageData, type PageDomain } from './page-data'
+import { changedFiles, count, scenarioSummary, testSummary, type PageData, type PageDomain } from './page-data'
 
 const props = defineProps<{ data: PageData }>()
 
@@ -11,6 +11,8 @@ const components = props.data.domains.flatMap((domain) => domain.components)
 const changed = components.filter((component) => component.status !== 'unchanged').length
 const unmapped = changedFiles(props.data.unmapped).length
 const scenarios = props.data.scenarios && scenarioSummary(props.data.scenarios)
+const tests = testSummary(props.data)
+const alerts = props.data.results?.regressions.length || props.data.results?.outdated.length
 
 /** Sans carte, le domaine et son composant sont une même chose : une boîte suffit. */
 function onlyComponent(domain: PageDomain) {
@@ -34,6 +36,11 @@ function onlyComponent(domain: PageDomain) {
       <p v-if="scenarios">
         Scénarios : <a href="#scenarios">{{ scenarios }}</a>
       </p>
+      <p v-if="tests">
+        Tests : <a v-if="scenarios || alerts" href="#scenarios">{{ tests }}</a>
+        <template v-else>{{ tests }}</template>
+      </p>
+      <p v-else-if="scenarios">Tests : aucun résultat fourni</p>
     </header>
 
     <section v-if="unmapped" class="unmapped" data-unmapped>
@@ -42,7 +49,7 @@ function onlyComponent(domain: PageDomain) {
       <FileList :files="data.unmapped" />
     </section>
 
-    <h2 v-if="scenarios">L'architecture</h2>
+    <h2 v-if="scenarios || alerts">L'architecture</h2>
     <template v-for="domain in data.domains" :key="domain.id">
       <ComponentBox v-if="onlyComponent(domain)" :component="onlyComponent(domain)!" />
       <MapBox
@@ -63,7 +70,11 @@ function onlyComponent(domain: PageDomain) {
       </MapBox>
     </template>
 
-    <ScenarioList v-if="scenarios" :scenarios="data.scenarios!" />
+    <ScenarioList
+      v-if="scenarios || alerts"
+      :scenarios="data.scenarios"
+      :results="data.results"
+    />
   </main>
 </template>
 

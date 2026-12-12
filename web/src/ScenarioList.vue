@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import MapBox from './MapBox.vue'
-import type { PageScenario, PageScenarios } from './page-data'
+import type { PageResults, PageScenario, PageScenarios } from './page-data'
 
-defineProps<{ scenarios: PageScenarios }>()
+defineProps<{ scenarios?: PageScenarios; results?: PageResults }>()
 
 // Les signes n'ont de sens que pour l'avant et l'après d'un scénario modifié.
 function tagOf(scenario: PageScenario, line: PageScenario['lines'][number]) {
@@ -15,7 +15,38 @@ function tagOf(scenario: PageScenario, line: PageScenario['lines'][number]) {
   <section id="scenarios">
     <h2>Les scénarios</h2>
 
-    <div v-if="scenarios.unreadable.length" class="unreadable" data-unreadable>
+    <div v-if="results?.outdated.length" class="alert" data-outdated>
+      <h3>Tests à relancer</h3>
+      <p>Le code a changé depuis ces rapports. Leurs résultats ne prouvent plus rien.</p>
+      <ul>
+        <li v-for="{ report, file } in results.outdated" :key="report">
+          <code>{{ report }}</code> : <code>{{ file }}</code> a changé depuis
+        </li>
+      </ul>
+    </div>
+
+    <div v-if="results?.regressions.length" class="alert" data-regressions>
+      <h3>{{ results.regressions.length > 1 ? 'Régressions' : 'Régression' }}</h3>
+      <p>Scénarios que l'évolution n'a pas changés, mais qui échouent.</p>
+      <div class="feature">
+        <MapBox
+          v-for="(scenario, rank) in results.regressions"
+          :key="rank"
+          :name="scenario.title"
+          :prefix="scenario.id ?? undefined"
+          status="unchanged"
+          outcome="failed"
+          :detail="scenario.feature"
+          :openable="scenario.lines.length > 0"
+        >
+          <div class="lines">
+            <span v-for="(line, i) in scenario.lines" :key="i">{{ line }}</span>
+          </div>
+        </MapBox>
+      </div>
+    </div>
+
+    <div v-if="scenarios?.unreadable.length" class="alert" data-unreadable>
       <h3>Illisible</h3>
       <p>Gigogne n'a pas pu lire ces fichiers. Leurs scénarios ne sont pas affichés.</p>
       <ul>
@@ -25,7 +56,7 @@ function tagOf(scenario: PageScenario, line: PageScenario['lines'][number]) {
       </ul>
     </div>
 
-    <div v-for="feature in scenarios.features" :key="feature.name" class="feature">
+    <div v-for="feature in scenarios?.features" :key="feature.name" class="feature">
       <h3>{{ feature.name }}</h3>
       <MapBox
         v-for="(scenario, rank) in feature.scenarios"
@@ -33,8 +64,9 @@ function tagOf(scenario: PageScenario, line: PageScenario['lines'][number]) {
         :name="scenario.title"
         :prefix="scenario.id ?? undefined"
         :status="scenario.status"
+        :outcome="scenario.outcome"
         detail=""
-        :open="scenario.status !== 'added'"
+        :open="scenario.status !== 'added' || scenario.outcome === 'failed'"
         :openable="scenario.lines.length > 0"
       >
         <div class="lines">
@@ -100,22 +132,25 @@ h3 {
 .lines > del::before {
   content: '−';
 }
-.unreadable {
+.alert {
   padding: 0.75rem 0.9rem;
   border: 1px solid var(--alert);
   border-radius: 8px;
 }
-.unreadable h3 {
+.alert h3 {
   color: var(--alert);
 }
-.unreadable p {
+.alert p {
   color: var(--soft);
 }
-.unreadable ul {
+.alert .feature {
+  margin-top: 0.6rem;
+}
+.alert ul {
   margin: 0.5rem 0 0;
   padding-left: 1.2rem;
 }
-.unreadable code {
+.alert code {
   overflow-wrap: anywhere;
 }
 </style>

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, useId } from 'vue'
-import type { Status } from './page-data'
+import OutcomeTag from './OutcomeTag.vue'
+import type { Outcome, Status } from './page-data'
 import StatusTag from './StatusTag.vue'
 
 const props = defineProps<{
@@ -8,6 +9,8 @@ const props = defineProps<{
   /** Identifiant affiché avant le nom. */
   prefix?: string
   status: Status
+  /** Ce qu'en disent les tests. */
+  outcome?: Outcome
   detail: string
   /** Faux quand il n'y a rien à voir à l'intérieur. */
   openable: boolean
@@ -32,7 +35,10 @@ const contentId = useId()
       <span v-if="prefix" class="prefix">{{ prefix }}</span>
       <span class="name">{{ name }}</span>
       <span v-if="detail" class="detail">{{ detail }}</span>
-      <StatusTag :status="status" />
+      <span class="tags">
+        <OutcomeTag v-if="outcome" :outcome="outcome" />
+        <StatusTag :status="status" />
+      </span>
     </component>
     <div v-if="isOpen" :id="contentId" class="content"><slot /></div>
   </section>
@@ -91,6 +97,11 @@ button.header:focus-visible {
   flex: 1;
   color: var(--soft);
   font-size: 0.875rem;
+}
+.tags {
+  display: flex;
+  gap: 1rem;
+  margin-left: auto;
 }
 .content {
   padding: 0.15rem 0.9rem 0.9rem;
