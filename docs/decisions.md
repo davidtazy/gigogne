@@ -33,3 +33,4 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 27 | Sur la page, les scénarios viennent après l'architecture ; ceux qui sont modifiés ou supprimés sont ouverts | Choix du développeur ; ce qu'il avait validé et qui a changé se voit sans cliquer | validé |
 | 28 | Les résultats de tests sont lus dans un rapport JUnit | La plupart des outils de test savent le produire, quel que soit le langage | validé |
 | 29 | Si un fichier a changé depuis le rapport, ses résultats sont remplacés par « à relancer » ; `.gigogne` et les fichiers `.md` ne comptent pas | Un « réussi » périmé ne prouve rien ; écrire la documentation ne change pas le code | validé, sauf les exceptions : proposé |
+| 30 | Sur la page, les régressions sont au début des scénarios, pas avant l'architecture | Choix du développeur ; tout ce qui concerne les tests est au même endroit | validé |

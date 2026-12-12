@@ -1,0 +1,10 @@
+{
+  "goal": "Lire sur la page si les scénarios réussissent, et voir les régressions",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-25", "RENDERING-26", "RENDERING-27", "RENDERING-28", "RENDERING-29"],
+  "expected": ["rendering.page", "rendering.generation", "shared.project"],
+  "notes": [
+    "Génération change seulement parce que la page compilée est commitée",
+    "Les régressions sont au début de la partie scénarios ; une ligne en haut de la page les compte"
+  ]
+}
