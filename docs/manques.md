@@ -11,3 +11,4 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Mesurer le budget mental | Évolution 1 | 5 |
 | Vérifier qu'un scénario validé n'a pas changé | Évolution 1 | Étape 4 |
 | Lire les résultats des tests et les relier aux scénarios | Évolution 1 | Étape 1 |
+| Comparer depuis le point de départ de la branche, même si `main` a avancé | Évolution 2b | À planifier |
