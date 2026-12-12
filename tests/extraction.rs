@@ -7,7 +7,7 @@ use std::fs;
 use std::process::Command;
 
 use cucumber::{World, given, then, when};
-use gigogne::extraction::map::{Classification, ComponentFiles, DomainFiles, ProjectMap};
+use gigogne::extraction::map::{Classification, ComponentFiles, DomainFiles, Flow, ProjectMap};
 use gigogne::extraction::{self, MAP_FILE};
 use tempfile::TempDir;
 
@@ -17,6 +17,8 @@ struct Project {
     without_map: Option<String>,
     /// Domaine, composant, dossier couvert.
     covered: Vec<(String, String, String)>,
+    /// Carte écrite en entier, pour les scénarios qui décrivent des domaines.
+    written_map: Option<String>,
     files: Vec<String>,
     result: Classification,
     /// Dépôt Git réel, pour les scénarios qui parlent de commits.
@@ -33,6 +35,9 @@ impl Project {
     }
 
     fn map_file(&self) -> String {
+        if let Some(map) = &self.written_map {
+            return map.clone();
+        }
         let mut yaml = String::from("domains:\n");
         let mut current = None;
         for (domain, component, path) in &self.covered {
@@ -73,6 +78,11 @@ impl Project {
     }
 }
 
+/// Un domaine sans fichier, dont l'identifiant est le nom en minuscules.
+fn written_domain(name: &str, extra: &str) -> String {
+    let id = name.to_lowercase();
+    format!("  {id}: {{ name: {name}, {extra} components: {{}} }}\n")
+}
 fn new_repository() -> TempDir {
     let root = TempDir::new().unwrap();
     git(&root, &["init", "-q"]);
@@ -199,6 +209,13 @@ fn only_component(p: &mut Project, name: String, count: usize) {
 
 #[when("je demande la carte du projet")]
 fn ask_for_map(p: &mut Project) {
+    if let Some(map) = &p.written_map {
+        match ProjectMap::parse(map) {
+            Ok(map) => p.result = map.classify(&p.files),
+            Err(error) => p.error = Some(error.to_string()),
+        }
+        return;
+    }
     p.result = p.map().classify(&p.files);
 }
 
@@ -242,6 +259,51 @@ fn only_domain(p: &mut Project, name: String, count: usize) {
     assert_eq!(file_count(&p.result.domains[0]), count);
 }
 
+#[given(regex = r"^une carte où « ([^»]+) » a pour responsabilité « ([^»]+) »$")]
+fn described_domain(p: &mut Project, name: String, responsibility: String) {
+    let domain = written_domain(&name, &format!("responsibility: {responsibility},"));
+    p.written_map = Some(format!("domains:\n{domain}"));
+}
+
+#[given(regex = r"^une carte où « ([^»]+) » n'a pas de responsabilité$")]
+fn undescribed_domain(p: &mut Project, name: String) {
+    p.written_map = Some(format!("domains:\n{}", written_domain(&name, "")));
+}
+
+#[given(
+    regex = r"^une carte où « ([^»]+) » envoie « ([^»]+) » à « ([^»]+) »(, absent de la carte)?$"
+)]
+fn domain_sends(p: &mut Project, from: String, data: String, to: String, absent: String) {
+    let sends = format!("sends: {{ {}: {data} }},", to.to_lowercase());
+    let mut map = format!("domains:\n{}", written_domain(&from, &sends));
+    if absent.is_empty() {
+        map += &written_domain(&to, "");
+    }
+    p.written_map = Some(map);
+}
+
+#[then(regex = r"^la responsabilité de « ([^»]+) » est « ([^»]+) »$")]
+fn domain_responsibility(p: &mut Project, name: String, responsibility: String) {
+    let domain = p.result.domains.iter().find(|d| d.name == name).unwrap();
+    assert_eq!(domain.responsibility, Some(responsibility));
+}
+
+#[then(regex = r"^« ([^»]+) » est signalé comme non décrit$")]
+fn domain_is_undescribed(p: &mut Project, name: String) {
+    assert_eq!(p.result.undescribed, [name]);
+}
+
+#[then(regex = r"^un flux « ([^»]+) » va de « ([^»]+) » à « ([^»]+) »$")]
+fn flow_between(p: &mut Project, data: String, from: String, to: String) {
+    let (from, to) = (from.to_lowercase(), to.to_lowercase());
+    assert_eq!(p.result.flows, [Flow { from, to, data }]);
+}
+
+#[then(regex = r"^la carte est refusée, en citant « ([^»]+) »$")]
+fn map_is_refused(p: &mut Project, domain: String) {
+    let error = p.error.as_deref().expect("une erreur est attendue");
+    assert!(error.contains(&format!("« {domain} »")), "{error}");
+}
 #[tokio::main]
 async fn main() {
     Project::cucumber()

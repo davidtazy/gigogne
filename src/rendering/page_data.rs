@@ -21,6 +21,9 @@ pub struct PageData {
     pub before: String,
     pub after: String,
     pub domains: Vec<PageDomain>,
+    /// Déclarés dans la carte, pas vérifiés dans le code.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub flows: Vec<PageFlow>,
     /// Changements dans des fichiers qu'aucun composant ne couvre.
     pub unmapped: PageFiles,
     pub scenarios: PageScenarios,
@@ -107,10 +110,21 @@ pub struct PageUnreadable {
     pub reason: String,
 }
 
+/// Des données envoyées par un domaine à un autre, désignés par leur identifiant.
+#[derive(Debug, Serialize)]
+pub struct PageFlow {
+    pub from: String,
+    pub to: String,
+    pub data: String,
+}
+
 #[derive(Debug, Serialize)]
 pub struct PageDomain {
     pub id: String,
     pub name: String,
+    /// Ce que fait le domaine. Absent si la carte ne le dit pas.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub responsibility: Option<String>,
     pub status: PageStatus,
     pub components: Vec<PageComponent>,
 }
@@ -164,16 +178,23 @@ impl PageData {
                 let page = PageDomain {
                     id: domain.id.clone(),
                     name: domain.name.clone(),
+                    responsibility: domain.responsibility.clone(),
                     status: PageStatus::Unchanged,
                     components,
                 };
                 domains.insert(&domain.id, page);
             }
         }
+        // Un domaine vidé de ses fichiers reste décrit par la carte.
+        let described = |id: &str| {
+            let domain = arrival.domains.iter().find(|domain| domain.id == id);
+            domain.and_then(|domain| domain.responsibility.clone())
+        };
         for domain in &delta.domains {
             let page = domains.entry(&domain.id).or_insert_with(|| PageDomain {
                 id: domain.id.clone(),
                 name: domain.name.clone(),
+                responsibility: described(&domain.id),
                 status: PageStatus::Unchanged,
                 components: Vec::new(),
             });
@@ -182,10 +203,23 @@ impl PageData {
                 page.apply(component);
             }
         }
+        // La page ne montre pas les domaines sans fichier : leurs flux ne mèneraient nulle part.
+        let shown = |id: &String| domains.contains_key(id.as_str());
+        let flows = arrival
+            .flows
+            .iter()
+            .filter(|f| shown(&f.from) && shown(&f.to));
+        let flows = flows.map(|flow| PageFlow {
+            from: flow.from.clone(),
+            to: flow.to.clone(),
+            data: flow.data.clone(),
+        });
+        let flows = flows.collect();
         Self {
             version: VERSION,
             before: before.to_owned(),
             after: after.to_owned(),
+            flows,
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
             scenarios: PageScenarios::default(),
@@ -513,6 +547,25 @@ domains:
         assert_follows_schema(&page);
     }
 
+    #[test]
+    fn domains_and_flows_follow_the_published_schema() {
+        let map = "\
+domains:
+  a: { name: A, responsibility: Trier, sends: { b: tri, c: rien }, components: { x: { name: X, paths: [a] } } }
+  b: { name: B, components: { y: { name: Y, paths: [b] } } }
+  c: { name: C, components: { z: { name: Z, paths: [c] } } }
+";
+        let before = snapshot(map, &[("a/1", "1"), ("b/1", "1")]);
+        // « a » a perdu tous ses fichiers ; « c » n'en a jamais eu.
+        let after = snapshot(map, &[("b/1", "1")]);
+
+        let page = PageData::new("v1", "v2", &compare(&before, &after), &after.classification);
+
+        assert_eq!(page.domains[0].responsibility.as_deref(), Some("Trier"));
+        let flows: Vec<_> = page.flows.iter().map(|f| f.data.as_str()).collect();
+        assert_eq!(flows, ["tri"]);
+        assert_follows_schema(&page);
+    }
     #[test]
     fn results_follow_the_published_schema() {
         let files = [feature(

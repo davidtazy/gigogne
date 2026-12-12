@@ -35,7 +35,7 @@ marque-la « fait à la main » et ajoute le manque à `docs/manques.md`.
 
 ## Commandes
 
-- `cargo run -q -- map` : domaines, composants et fichiers non rangés
+- `cargo run -q -- map` : domaines, composants, flux déclarés, et ce que la carte oublie
 - `cargo run -q -- diff main` : composants changés depuis `main`, travail commité seulement
 - `cargo run -q -- scenarios main` : scénarios ajoutés, modifiés ou supprimés depuis `main` ;
   avec `--tests rapport.xml` (JUnit), dit aussi s'ils réussissent

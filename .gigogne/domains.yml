@@ -2,12 +2,20 @@
 domains:
   comparison:
     name: Comparaison
+    responsibility: Trouver ce qui a changé
+    sends:
+      rendering: constat
     components:
       delta:
         name: Constat
         paths: [src/comparison, features/comparison, tests/comparison.rs]
   extraction:
     name: Extraction
+    responsibility: Lire l'état du projet à un commit
+    sends:
+      comparison: instantanés
+      framing: fichiers de scénarios
+      rendering: fichiers rangés
     components:
       map:
         name: Carte
@@ -17,6 +25,9 @@ domains:
         paths: [src/extraction/inventory.rs, tests/inventory.rs]
   framing:
     name: Cadrage
+    responsibility: Suivre ce que le développeur attend
+    sends:
+      rendering: scénarios et résultats
     components:
       scenarios:
         name: Scénarios
@@ -26,6 +37,7 @@ domains:
         paths: [src/framing/results.rs, features/results, tests/results.rs]
   rendering:
     name: Restitution
+    responsibility: Rendre l'évolution lisible sans lire le code
     components:
       generation:
         name: Génération
@@ -38,6 +50,7 @@ domains:
         paths: [src/rendering, features/rendering, tests/rendering.rs, schemas]
   shared:
     name: Socle
+    responsibility: Lancer les autres domaines
     components:
       cli:
         name: Ligne de commande

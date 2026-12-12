@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { nextTick, ref } from 'vue'
 import ComponentBox from './ComponentBox.vue'
+import DomainDiagram from './DomainDiagram.vue'
 import FileList from './FileList.vue'
 import MapBox from './MapBox.vue'
 import ScenarioList from './ScenarioList.vue'
@@ -13,6 +15,24 @@ const unmapped = changedFiles(props.data.unmapped).length
 const scenarios = props.data.scenarios && scenarioSummary(props.data.scenarios)
 const tests = testSummary(props.data)
 const alerts = props.data.results?.regressions.length || props.data.results?.outdated.length
+
+// Un schéma sans responsabilité ni flux répéterait les boîtes ; avec un seul domaine, il n'apprend rien.
+const diagram =
+  props.data.domains.length > 1 &&
+  (props.data.flows?.length || props.data.domains.some((domain) => domain.responsibility))
+
+const details = ref<HTMLElement>()
+const boxes = new Map<string, { open: () => void }>()
+
+/** Ouvre le domaine choisi dans le schéma, même s'il n'a pas changé, et y emmène le lecteur. */
+async function showDetails(id: string) {
+  boxes.get(id)?.open()
+  await nextTick()
+  const rank = props.data.domains.findIndex((domain) => domain.id === id)
+  const box = details.value?.children[rank]
+  box?.scrollIntoView?.({ block: 'start' })
+  box?.querySelector('button')?.focus({ preventScroll: true })
+}
 
 /** Sans carte, le domaine et son composant sont une même chose : une boîte suffit. */
 function onlyComponent(domain: PageDomain) {
@@ -49,27 +69,36 @@ function onlyComponent(domain: PageDomain) {
       <FileList :files="data.unmapped" />
     </section>
 
-    <h2 v-if="scenarios || alerts">L'architecture</h2>
-    <template v-for="domain in data.domains" :key="domain.id">
-      <ComponentBox v-if="onlyComponent(domain)" :component="onlyComponent(domain)!" />
-      <MapBox
-        v-else
-        :name="domain.name"
-        :status="domain.status"
-        :detail="count(domain.components.length, 'composant')"
-        :open="domain.status !== 'unchanged'"
-        openable
-      >
-        <div class="components">
-          <ComponentBox
-            v-for="component in domain.components"
-            :key="component.id"
-            :component="component"
-          />
-        </div>
-      </MapBox>
-    </template>
-
+    <h2 v-if="scenarios || alerts || diagram">L'architecture</h2>
+    <DomainDiagram
+      v-if="diagram"
+      :domains="data.domains"
+      :flows="data.flows ?? []"
+      @select="showDetails"
+    />
+    <h3 v-if="diagram">Dans chaque domaine</h3>
+    <div ref="details" class="domains">
+      <template v-for="domain in data.domains" :key="domain.id">
+        <ComponentBox v-if="onlyComponent(domain)" :component="onlyComponent(domain)!" />
+        <MapBox
+          v-else
+          :ref="(box) => box && boxes.set(domain.id, box as InstanceType<typeof MapBox>)"
+          :name="domain.name"
+          :status="domain.status"
+          :detail="count(domain.components.length, 'composant')"
+          :open="domain.status !== 'unchanged'"
+          openable
+        >
+          <div class="components">
+            <ComponentBox
+              v-for="component in domain.components"
+              :key="component.id"
+              :component="component"
+            />
+          </div>
+        </MapBox>
+      </template>
+    </div>
     <ScenarioList
       v-if="scenarios || alerts"
       :scenarios="data.scenarios"
@@ -108,6 +137,15 @@ p {
 code {
   color: var(--text);
   overflow-wrap: anywhere;
+}
+.domains {
+  display: grid;
+  gap: 0.75rem;
+}
+h3 {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+  font-weight: 600;
 }
 .components {
   display: grid;

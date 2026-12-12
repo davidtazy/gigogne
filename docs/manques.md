@@ -15,3 +15,5 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Signaler un comportement ajouté sans scénario | Étape S1 | A |
 | Donner aux agents des autres projets la consigne d'écrire les scénarios | Étape S1 | I, avant le premier essai |
 | Signaler des tests lancés sur du code non commité : leur résultat est attribué au dernier commit | Étape S3a | À planifier |
+| Signaler un flux ajouté, modifié ou supprimé entre deux domaines | Étape V1 | V2 |
+| Vérifier dans le code les flux que la carte déclare | Étape V1 | Plus tard, si utile |
