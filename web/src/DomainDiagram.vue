@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { onMounted, onUnmounted, ref } from 'vue'
 import { layoutDomains } from './domain-layout'
 import type { PageDomain, PageFlow } from './page-data'
 import StatusTag from './StatusTag.vue'
@@ -7,6 +8,25 @@ const props = defineProps<{ domains: PageDomain[]; flows: PageFlow[] }>()
 defineEmits<{ select: [id: string] }>()
 
 const { width, height, boxes, arrows } = layoutDomains(props.domains, props.flows)
+
+// Le schéma se réduit un peu pour tenir. En dessous, il devient une liste sur un petit écran,
+// et défile s'il est simplement très large.
+const SMALLEST_SCALE = 0.8
+const SMALL_SCREEN = 600
+const frame = ref<HTMLElement>()
+const scale = ref(1)
+const compact = ref(false)
+const observer = window.ResizeObserver && new ResizeObserver(fit)
+
+function fit() {
+  // 8 : les marges intérieures du cadre.
+  const available = (frame.value?.clientWidth ?? Infinity) - 8
+  compact.value = available < Math.min(width * SMALLEST_SCALE, SMALL_SCREEN)
+  scale.value = compact.value ? 1 : Math.min(1, Math.max(SMALLEST_SCALE, available / width))
+}
+onMounted(() => observer?.observe(frame.value!))
+onUnmounted(() => observer?.disconnect())
+
 const names = new Map(props.domains.map((domain) => [domain.id, domain.name]))
 const px = (rect: { x: number; y: number; width: number; height: number }) => ({
   left: `${rect.x}px`,
@@ -17,12 +37,12 @@ const px = (rect: { x: number; y: number; width: number; height: number }) => ({
 </script>
 
 <template>
-  <section class="diagram" data-diagram>
+  <section class="diagram" :class="{ compact }" data-diagram>
     <p class="note">
       Responsabilités et flux déclarés dans la carte, pas vérifiés dans le code.
     </p>
-    <div class="scroll">
-      <div class="canvas" :style="{ '--width': `${width}px`, '--height': `${height}px` }">
+    <div ref="frame" class="scroll">
+      <div class="canvas" :style="{ '--width': `${width}px`, '--height': `${height}px`, zoom: scale }">
         <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" aria-hidden="true">
           <template v-for="arrow in arrows" :key="`${arrow.flow.from} ${arrow.flow.to}`">
             <path class="line" :d="arrow.path" />
@@ -141,31 +161,31 @@ svg {
   white-space: nowrap;
 }
 /* Sur un petit écran, les flèches laissent la place à deux listes : les domaines, puis les flux. */
-@media (max-width: 44rem) {
-  svg {
-    display: none;
-  }
-  .canvas {
-    display: grid;
-    gap: 0.5rem;
-    width: auto;
-    height: auto;
-  }
-  .domain,
-  .flow {
-    position: static;
-    width: auto !important;
-    height: auto !important;
-  }
-  .flow {
-    display: block;
-    text-align: left;
-  }
-  .ends {
-    position: static;
-    clip-path: none;
-    white-space: normal;
-    color: var(--soft);
-  }
+.compact svg {
+  display: none;
+}
+.compact .canvas {
+  display: grid;
+  gap: 0.5rem;
+  width: auto;
+  height: auto;
+}
+.compact .domain,
+.compact .flow {
+  position: static;
+  width: auto !important;
+  height: auto !important;
+}
+.compact .flow {
+  display: block;
+  text-align: left;
+}
+.compact .ends {
+  position: static;
+  width: auto;
+  height: auto;
+  clip-path: none;
+  white-space: normal;
+  color: var(--soft);
 }
 </style>
