@@ -33,7 +33,10 @@ interface Edge {
 const BOX_WIDTH = 220
 const LABEL_WIDTH = 150
 const COLUMN_GAP = 24
-const ROW_GAP = 24
+const ROW_GAP = 40
+/** Hauteur de la pointe, et du bout droit qui y mène : il montre où va la flèche. */
+const HEAD = 8
+const STRAIGHT = 10
 const ISOLATED_PER_ROW = 3
 
 /** Nombre de lignes d'un texte, estimé large : mieux vaut un peu de vide qu'un débordement. */
@@ -96,7 +99,7 @@ export function layoutDomains(domains: PageDomain[], flows: PageFlow[]): Layout 
     arrows: chains.map(({ edge, chain, label }) => ({
       flow: edge.flow,
       label: rect(label),
-      path: trace(chain),
+      path: trace(chain, edge.upward),
       head: head(chain, edge.upward),
       upward: edge.upward,
     })),
@@ -241,16 +244,27 @@ function settle(rows: Node[][]): { width: number; height: number } {
   return { width: Math.max(...all.map((node) => node.x + node.width)), height: y - ROW_GAP }
 }
 
-/** Le tracé d'un flux, de haut en bas, interrompu par son étiquette. */
-function trace(chain: Node[]): string {
+/** Le tracé d'un flux, de haut en bas, interrompu par son étiquette et droit près de la pointe. */
+function trace(chain: Node[], upward: boolean): string {
+  const last = chain.length - 2
   const parts = chain.slice(1).map((to, i) => {
     const from = chain[i]!
     const x1 = port(from, from.down, to)
     const x2 = port(to, to.up, from)
-    const y1 = from.y + from.height
-    const middle = (y1 + to.y) / 2
-    const start = i === 0 || from.height > 0 ? `M${x1} ${y1}` : ''
-    return `${start}C${x1} ${middle} ${x2} ${middle} ${x2} ${to.y}`
+    let y1 = from.y + from.height
+    let y2 = to.y
+    let start = i === 0 || from.height > 0 ? `M${x1} ${y1}` : ''
+    let end = ''
+    if (upward && i === 0) {
+      start = `M${x1} ${y1 + HEAD}V${y1 + HEAD + STRAIGHT}`
+      y1 += HEAD + STRAIGHT
+    }
+    if (!upward && i === last) {
+      end = `V${y2 - HEAD}`
+      y2 -= HEAD + STRAIGHT
+    }
+    const middle = (y1 + y2) / 2
+    return `${start}C${x1} ${middle} ${x2} ${middle} ${x2} ${y2}${end}`
   })
   return parts.join('')
 }
@@ -259,9 +273,10 @@ function trace(chain: Node[]): string {
 function head(chain: Node[], upward: boolean): string {
   const [box, next] = upward ? [chain[0]!, chain[1]!] : [chain.at(-1)!, chain.at(-2)!]
   const x = port(box, upward ? box.down : box.up, next)
-  return upward ? `M${x} ${box.y + box.height}l-4 8h8z` : `M${x} ${box.y}l-4 -8h8z`
+  return upward
+    ? `M${x} ${box.y + box.height}l-5 ${HEAD}h10z`
+    : `M${x} ${box.y}l-5 -${HEAD}h10z`
 }
-
 /** Répartit les arrivées et les départs le long d'une boîte, dans l'ordre des autres bouts. */
 function port(node: Node, ends: Node[], end: Node): number {
   const sorted = [...ends].sort((a, b) => center(a) - center(b))
