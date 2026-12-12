@@ -26,3 +26,4 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 20 | La carte actuelle s'applique aux commits passés | Sinon, réorganiser la carte ferait croire que le code a changé | validé |
 | 21 | Pour un fichier disparu que la carte actuelle ne couvre plus, la carte de son époque s'applique ; la carte actuelle décide pour les fichiers qui existent encore | Nommer les composants supprimés sans signaler de faux changements quand seule la carte change | validé |
 | 22 | La page montre en gris les composants inchangés ; `gigogne diff` en texte ne les montre pas | La page donne le contexte, le texte reste court pour l'agent | validé |
+| 23 | Sur la page, le zoom ouvre les boîtes sur place, les unes dans les autres | L'ensemble reste visible | validé |

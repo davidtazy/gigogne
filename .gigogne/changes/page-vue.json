@@ -1,0 +1,10 @@
+{
+  "goal": "Afficher une évolution sur une page web, avec des boîtes colorées que l'on ouvre sur place",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-4", "RENDERING-5", "RENDERING-6", "RENDERING-7", "RENDERING-8"],
+  "expected": ["rendering.page", "shared.project"],
+  "notes": [
+    "La page s'ouvre avec un exemple réel ; les données de chaque évolution arrivent avec gigogne build (3c)",
+    "Node sert seulement à développer la page"
+  ]
+}
