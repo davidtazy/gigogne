@@ -22,6 +22,24 @@
         "features": { "type": "array", "items": { "$ref": "#/$defs/feature" } },
         "unreadable": { "type": "array", "items": { "$ref": "#/$defs/unreadable" } }
       }
+    },
+    "results": {
+      "type": "object",
+      "description": "Ce que disent les rapports de tests. Absent sans rapport",
+      "additionalProperties": false,
+      "required": ["regressions", "outdated"],
+      "properties": {
+        "regressions": {
+          "type": "array",
+          "description": "Scénarios en échec que l'évolution n'a pas changés",
+          "items": { "$ref": "#/$defs/regression" }
+        },
+        "outdated": {
+          "type": "array",
+          "description": "Rapports plus anciens que le code",
+          "items": { "$ref": "#/$defs/outdated" }
+        }
+      }
     }
   },
   "$defs": {
@@ -46,11 +64,35 @@
         "id": { "type": ["string", "null"] },
         "title": { "type": "string" },
         "status": { "enum": ["added", "modified", "deleted"] },
+        "outcome": {
+          "enum": ["passed", "failed", "untested", "outdated"],
+          "description": "Absent sans rapport de tests, et pour un scénario supprimé"
+        },
         "lines": {
           "type": "array",
           "description": "Le scénario en entier ; l'avant et l'après s'il est modifié",
           "items": { "$ref": "#/$defs/line" }
         }
+      }
+    },
+    "regression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "feature", "lines"],
+      "properties": {
+        "id": { "type": ["string", "null"] },
+        "title": { "type": "string" },
+        "feature": { "type": "string" },
+        "lines": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "outdated": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["report", "file"],
+      "properties": {
+        "report": { "type": "string" },
+        "file": { "type": "string", "description": "Fichier changé depuis le rapport" }
       }
     },
     "line": {

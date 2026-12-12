@@ -43,6 +43,9 @@ enum Command {
         /// Écrit les données de la page en JSON (voir schemas/page.schema.json).
         #[arg(long)]
         json: bool,
+        /// Rapport JUnit des tests, à joindre aux données de la page. Peut être répété.
+        #[arg(long, value_name = "RAPPORT", requires = "json")]
+        tests: Vec<PathBuf>,
     },
     /// Affiche les scénarios ajoutés, modifiés ou supprimés entre deux commits.
     Scenarios {
@@ -62,6 +65,9 @@ enum Command {
         /// Commit d'arrivée.
         #[arg(default_value = "HEAD")]
         after: String,
+        /// Rapport JUnit des tests, pour dire si les scénarios réussissent. Peut être répété.
+        #[arg(long, value_name = "RAPPORT")]
+        tests: Vec<PathBuf>,
     },
 }
 
@@ -73,13 +79,18 @@ pub fn run() -> ExitCode {
             before,
             after,
             json,
-        } => diff(&before, &after, json),
+            tests,
+        } => diff(&before, &after, json, &tests),
         Command::Scenarios {
             before,
             after,
             tests,
         } => scenarios(&before, &after, &tests),
-        Command::Build { before, after } => build(&before, &after),
+        Command::Build {
+            before,
+            after,
+            tests,
+        } => build(&before, &after, &tests),
     };
     match result {
         Ok(text) => {
@@ -97,10 +108,15 @@ fn map() -> Result<String, Box<dyn Error>> {
     Ok(render(&extraction::read_project(Path::new("."))?))
 }
 
-fn diff(before: &str, after: &str, json: bool) -> Result<String, Box<dyn Error>> {
+fn diff(
+    before: &str,
+    after: &str,
+    json: bool,
+    tests: &[PathBuf],
+) -> Result<String, Box<dyn Error>> {
     let path = Path::new(".");
     if json {
-        return Ok(serde_json::to_string(&page_data(path, before, after)?)? + "\n");
+        return Ok(serde_json::to_string(&page_data(path, before, after, tests)?)? + "\n");
     }
     let departure = extraction::snapshot(path, before)?;
     let arrival = extraction::snapshot(path, after)?;
@@ -111,22 +127,28 @@ fn diff(before: &str, after: &str, json: bool) -> Result<String, Box<dyn Error>>
     Ok(render_delta(&delta))
 }
 
-/// Tout ce que la page affiche : composants et scénarios.
-fn page_data(path: &Path, before: &str, after: &str) -> Result<PageData, Box<dyn Error>> {
+/// Tout ce que la page affiche : composants, scénarios et résultats de tests.
+fn page_data(
+    path: &Path,
+    before: &str,
+    after: &str,
+    tests: &[PathBuf],
+) -> Result<PageData, Box<dyn Error>> {
     let departure = extraction::snapshot(path, before)?;
     let arrival = extraction::snapshot(path, after)?;
     let delta = comparison::compare(&departure, &arrival);
     let scenarios = scenarios::read_changes(path, before, after)?;
-    Ok(PageData::new(before, after, &delta, &arrival.classification).with_scenarios(&scenarios))
+    let results = read_results(path, after, tests)?;
+    Ok(
+        PageData::new(before, after, &delta, &arrival.classification)
+            .with_scenarios(&scenarios, results.as_ref()),
+    )
 }
 
 fn scenarios(before: &str, after: &str, tests: &[PathBuf]) -> Result<String, Box<dyn Error>> {
     let path = Path::new(".");
     let changes = scenarios::read_changes(path, before, after)?;
-    let results = match tests {
-        [] => None,
-        reports => Some(results::read(path, after, reports)?),
-    };
+    let results = read_results(path, after, tests)?;
 
     let mut blocks = Vec::new();
     if let Some(results) = &results {
@@ -144,6 +166,18 @@ fn scenarios(before: &str, after: &str, tests: &[PathBuf]) -> Result<String, Box
     }
     blocks.retain(|block| !block.is_empty());
     Ok(blocks.join("\n"))
+}
+
+/// Les résultats des tests, si un rapport est donné.
+fn read_results(
+    path: &Path,
+    after: &str,
+    tests: &[PathBuf],
+) -> Result<Option<Results>, Box<dyn Error>> {
+    if tests.is_empty() {
+        return Ok(None);
+    }
+    results::read(path, after, tests).map(Some)
 }
 
 fn render_outdated(results: &Results) -> String {
@@ -242,9 +276,9 @@ fn outcome_label(outcome: Outcome) -> &'static str {
         Outcome::Outdated => "à relancer",
     }
 }
-fn build(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
+fn build(before: &str, after: &str, tests: &[PathBuf]) -> Result<String, Box<dyn Error>> {
     let root = inventory::project_root(Path::new("."))?;
-    let html = page::render(&page_data(&root, before, after)?)?;
+    let html = page::render(&page_data(&root, before, after, tests)?)?;
     // L'écriture vient en dernier : une erreur laisse la page précédente intacte.
     let file = root.join(PAGE_FILE);
     file.parent()

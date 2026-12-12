@@ -1,0 +1,10 @@
+{
+  "goal": "Mettre les résultats de tests dans les données de la page, avec gigogne build --tests",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-21", "RENDERING-22", "RENDERING-23", "RENDERING-24"],
+  "expected": ["rendering.page_data", "shared.cli", "shared.project"],
+  "notes": [
+    "Rien de visible sur la page avant la S3c",
+    "Les nouveaux champs du schéma sont facultatifs : la version reste 1"
+  ]
+}
