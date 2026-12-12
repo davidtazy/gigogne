@@ -6,7 +6,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use gigogne::extraction::{inventory, snapshot};
+use gigogne::extraction::{MAP_FILE, inventory, snapshot};
 use tempfile::TempDir;
 
 fn git(root: &Path, args: &[&str]) {
@@ -135,4 +135,21 @@ fn a_snapshot_outside_a_repository_explains_what_to_do() {
     let error = snapshot(dir.path(), "v1").unwrap_err().to_string();
 
     assert!(error.contains("git init"), "{error}");
+}
+
+#[test]
+fn an_unreadable_former_map_is_ignored() {
+    let repo = repository(&["fax/send.rs"]);
+    let map = repo.path().join(MAP_FILE);
+    fs::create_dir_all(map.parent().unwrap()).unwrap();
+    fs::write(&map, "domains: illisible").unwrap();
+    commit_all(repo.path(), "v1");
+    fs::remove_file(&map).unwrap();
+    write(repo.path(), "src/main.rs");
+    let current = "domains: { d: { name: D, components: { c: { name: C, paths: [src] } } } }";
+    fs::write(&map, current).unwrap();
+
+    let snapshot = snapshot(repo.path(), "v1").unwrap();
+
+    assert_eq!(snapshot.classification.unmapped, [MAP_FILE, "fax/send.rs"]);
 }
