@@ -30,3 +30,4 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 24 | La page compilée, sans données, est commitée dans `src/rendering/page.html` | Installer Gigogne ne demande pas Node ; un test signale une page périmée | proposé |
 | 25 | Les scénarios et leurs résultats passent avant les écarts | Savoir si l'évolution fonctionne rassure plus que savoir si l'agent a débordé | validé |
 | 26 | Un scénario est reconnu par son identifiant (`@PANIER-1`), sinon par le titre de sa fonctionnalité et le sien | Il reste le même s'il change de fichier ; les projets sans identifiant fonctionnent aussi | proposé |
+| 27 | Sur la page, les scénarios viennent après l'architecture ; ceux qui sont modifiés ou supprimés sont ouverts | Choix du développeur ; ce qu'il avait validé et qui a changé se voit sans cliquer | validé |
