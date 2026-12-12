@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Données de la page Gigogne",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "before", "after", "domains", "unmapped"],
+  "properties": {
+    "version": { "const": 1 },
+    "before": { "type": "string", "description": "Commit de départ, tel que demandé" },
+    "after": { "type": "string", "description": "Commit d'arrivée, tel que demandé" },
+    "domains": { "type": "array", "items": { "$ref": "#/$defs/domain" } },
+    "unmapped": {
+      "$ref": "#/$defs/files",
+      "description": "Changements dans des fichiers qu'aucun composant ne couvre"
+    }
+  },
+  "$defs": {
+    "status": { "enum": ["added", "modified", "deleted", "unchanged"] },
+    "paths": { "type": "array", "items": { "type": "string" } },
+    "files": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "modified", "deleted"],
+      "properties": {
+        "added": { "$ref": "#/$defs/paths" },
+        "modified": { "$ref": "#/$defs/paths" },
+        "deleted": { "$ref": "#/$defs/paths" }
+      }
+    },
+    "domain": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "status", "components"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "$ref": "#/$defs/status" },
+        "components": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/component" }
+        }
+      }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "status", "file_count", "files"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "status": { "$ref": "#/$defs/status" },
+        "file_count": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Nombre de fichiers au commit d'arrivée"
+        },
+        "files": { "$ref": "#/$defs/files" }
+      }
+    }
+  }
+}

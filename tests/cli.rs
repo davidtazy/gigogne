@@ -183,3 +183,19 @@ fn a_diff_with_an_unknown_commit_fails() {
     assert!(error.contains("« v9 » est introuvable"), "{error}");
     assert_eq!(output.status.code(), Some(1));
 }
+
+#[test]
+fn a_diff_can_be_read_by_a_program() {
+    let (_dir, root) = project(&[("backup.sh", "1")]);
+    commit_all(&root, "v1");
+
+    let output = gigogne(&root, &["diff", "v1", "--json"]);
+
+    let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(json["version"], 1);
+    assert_eq!(json["before"], "v1");
+    assert_eq!(json["after"], "HEAD");
+    assert_eq!(json["domains"][0]["name"], "sauvegarde");
+    assert_eq!(json["domains"][0]["status"], "unchanged");
+    assert!(output.status.success());
+}

@@ -8,6 +8,7 @@ use clap::{Parser, Subcommand};
 use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::map::Classification;
+use gigogne::rendering::page_data::PageData;
 
 /// Au-delà, la liste des fichiers non rangés est abrégée.
 const MAX_UNMAPPED: usize = 20;
@@ -31,6 +32,9 @@ enum Command {
         /// Commit d'arrivée.
         #[arg(default_value = "HEAD")]
         after: String,
+        /// Écrit les données de la page en JSON (voir schemas/page.schema.json).
+        #[arg(long)]
+        json: bool,
     },
 }
 
@@ -38,7 +42,11 @@ pub fn run() -> ExitCode {
     let Cli { command } = Cli::parse();
     let result = match command {
         Command::Map => map(),
-        Command::Diff { before, after } => diff(&before, &after),
+        Command::Diff {
+            before,
+            after,
+            json,
+        } => diff(&before, &after, json),
     };
     match result {
         Ok(text) => {
@@ -56,12 +64,15 @@ fn map() -> Result<String, Box<dyn Error>> {
     Ok(render(&extraction::read_project(Path::new("."))?))
 }
 
-fn diff(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
+fn diff(before: &str, after: &str, json: bool) -> Result<String, Box<dyn Error>> {
     let path = Path::new(".");
-    let delta = comparison::compare(
-        &extraction::snapshot(path, before)?,
-        &extraction::snapshot(path, after)?,
-    );
+    let departure = extraction::snapshot(path, before)?;
+    let arrival = extraction::snapshot(path, after)?;
+    let delta = comparison::compare(&departure, &arrival);
+    if json {
+        let page = PageData::new(before, after, &delta, &arrival.classification);
+        return Ok(serde_json::to_string(&page)? + "\n");
+    }
     if delta == Delta::default() {
         return Ok(format!("Aucun changement entre {before} et {after}.\n"));
     }
