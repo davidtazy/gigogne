@@ -214,3 +214,46 @@ fn a_script_gets_its_page_at_the_root_even_from_a_subfolder() {
     assert!(page.contains(r#""modified":["backup.sh"]"#));
     assert!(output.status.success());
 }
+
+#[test]
+fn changed_scenarios_are_listed_by_feature() {
+    let feature = |steps: &str| format!("Feature: Basket\n{steps}");
+    let first = "  @BASKET-1\n  Scenario: Pay\n    Then I see 10\n";
+    let second = "  Scenario: Refund\n    Then I see 0\n";
+    let (_dir, root) = project(&[("specs/basket.feature", &feature(first))]);
+    commit_all(&root, "v1");
+    write(
+        &root,
+        "specs/basket.feature",
+        &feature(&(first.replace("10", "12") + second)),
+    );
+    write(&root, "broken.feature", "oops");
+    commit_all(&root, "v2");
+
+    let output = gigogne(&root, &["scenarios", "v1"]);
+
+    let text = stdout(&output);
+    let (unreadable, changes) = text.split_once("\n\n").unwrap();
+    assert_eq!(
+        unreadable,
+        "Illisible : broken.feature (erreur de syntaxe Gherkin vers la ligne 2)"
+    );
+    assert_eq!(
+        changes,
+        "Basket\n  BASKET-1  modifié  Pay\n            ajouté   Refund\n"
+    );
+    assert!(output.status.success());
+}
+
+#[test]
+fn a_script_without_scenarios_says_so() {
+    let (_dir, root) = project(&[("backup.sh", "1")]);
+    commit_all(&root, "v1");
+
+    let output = gigogne(&root, &["scenarios", "v1"]);
+
+    assert_eq!(
+        stdout(&output),
+        "Aucun scénario n'a changé entre v1 et HEAD.\n"
+    );
+}

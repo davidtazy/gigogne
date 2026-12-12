@@ -2,4 +2,5 @@
 
 pub mod comparison;
 pub mod extraction;
+pub mod framing;
 pub mod rendering;

@@ -1,5 +1,4 @@
 # Carte de Gigogne : relie les dossiers aux domaines et composants.
-# Le domaine à venir (framing) sera ajouté avec son premier composant.
 domains:
   comparison:
     name: Comparaison
@@ -16,6 +15,12 @@ domains:
       inventory:
         name: Inventaire
         paths: [src/extraction/inventory.rs, tests/inventory.rs]
+  framing:
+    name: Cadrage
+    components:
+      scenarios:
+        name: Scénarios
+        paths: [src/framing, features/framing, tests/framing.rs]
   rendering:
     name: Restitution
     components:
@@ -47,6 +52,7 @@ domains:
           - Cargo.toml
           - clippy.toml
           - docs
-          # Ces deux fichiers ne font que déclarer les modules.
+          # Ces fichiers ne font que déclarer les modules.
+          - src/framing/mod.rs
           - src/lib.rs
           - src/rendering/mod.rs

@@ -1,0 +1,10 @@
+{
+  "goal": "Voir les scénarios ajoutés, modifiés ou supprimés par une évolution, avec gigogne scenarios",
+  "domain": "framing",
+  "scenarios": ["FRAMING-1", "FRAMING-2", "FRAMING-3", "FRAMING-4", "FRAMING-5"],
+  "expected": ["framing.scenarios", "shared.cli", "shared.project"],
+  "notes": [
+    "Les scénarios sont lus dans les fichiers .feature des deux commits, avec la bibliothèque gherkin",
+    "Le résultat des tests arrive à l'étape 3 ; ici, on voit seulement ce que l'évolution promet"
+  ]
+}

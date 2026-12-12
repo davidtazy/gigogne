@@ -34,6 +34,9 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 3b | Afficher la page à partir d'un exemple | Boîtes colorées et zoom |
 | 3c | Réunir les deux dans un seul fichier HTML | Les scénarios, pas encore de commande |
 | 3d | Écrire la page depuis la ligne de commande (RENDERING-11 et 12) | `gigogne build` |
+| S1 | Voir les scénarios changés | `gigogne scenarios main` |
+| S2 | Les lire en entier sur la page | Étant donné, Quand, Alors dans la page |
+| S3 | Y ajouter le résultat donné par l'outil de test | Réussi, échoué ou non testé |
 | 4 | Lire l'intention, calculer les écarts | Changements non annoncés |
 | 5 | Afficher le budget mental | « 4 composants sur 3 » |
 

@@ -10,6 +10,7 @@ use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
 use gigogne::extraction::map::Classification;
+use gigogne::framing::scenarios::{self, ScenarioChanges};
 use gigogne::rendering::page;
 use gigogne::rendering::page_data::PageData;
 
@@ -42,6 +43,14 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// Affiche les scénarios ajoutés, modifiés ou supprimés entre deux commits.
+    Scenarios {
+        /// Commit de départ.
+        before: String,
+        /// Commit d'arrivée.
+        #[arg(default_value = "HEAD")]
+        after: String,
+    },
     /// Écrit la page d'une évolution dans .gigogne/page.html.
     Build {
         /// Commit de départ.
@@ -61,6 +70,7 @@ pub fn run() -> ExitCode {
             after,
             json,
         } => diff(&before, &after, json),
+        Command::Scenarios { before, after } => scenarios(&before, &after),
         Command::Build { before, after } => build(&before, &after),
     };
     match result {
@@ -92,6 +102,57 @@ fn diff(before: &str, after: &str, json: bool) -> Result<String, Box<dyn Error>>
         return Ok(format!("Aucun changement entre {before} et {after}.\n"));
     }
     Ok(render_delta(&delta))
+}
+
+fn scenarios(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
+    let changes = scenarios::read_changes(Path::new("."), before, after)?;
+    if changes == ScenarioChanges::default() {
+        return Ok(format!(
+            "Aucun scénario n'a changé entre {before} et {after}.\n"
+        ));
+    }
+    Ok(render_scenarios(&changes))
+}
+
+/// Les fichiers illisibles, puis les scénarios changés, par fonctionnalité.
+fn render_scenarios(changes: &ScenarioChanges) -> String {
+    let mut blocks = Vec::new();
+    if !changes.unreadable.is_empty() {
+        let lines = changes.unreadable.iter();
+        blocks.push(
+            lines
+                .map(|u| format!("Illisible : {} ({})\n", u.file, u.reason))
+                .collect(),
+        );
+    }
+    let mut features: Vec<&str> = Vec::new();
+    for delta in &changes.scenarios {
+        if !features.contains(&delta.scenario.feature.as_str()) {
+            features.push(&delta.scenario.feature);
+        }
+    }
+    let id = |s: &scenarios::Scenario| s.id.clone().unwrap_or_default();
+    let ids = changes.scenarios.iter().map(|d| id(&d.scenario));
+    // Sans aucun identifiant, pas de colonne vide.
+    let width = ids.map(|id| id.chars().count()).max().unwrap_or(0);
+    let width = if width == 0 { 0 } else { width + 2 };
+    let labels = changes.scenarios.iter().map(|d| label(d.status));
+    let status = labels.map(|l| l.chars().count()).max().unwrap_or(0);
+    for feature in features {
+        let mut block = format!("{feature}\n");
+        for delta in &changes.scenarios {
+            if delta.scenario.feature == feature {
+                block += &format!(
+                    "  {:width$}{:status$}  {}\n",
+                    id(&delta.scenario),
+                    label(delta.status),
+                    delta.scenario.title
+                );
+            }
+        }
+        blocks.push(block);
+    }
+    blocks.join("\n")
 }
 
 fn build(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
