@@ -1,3 +1,7 @@
-fn main() {
-    println!("gigogne {}", env!("CARGO_PKG_VERSION"));
+mod cli;
+
+use std::process::ExitCode;
+
+fn main() -> ExitCode {
+    cli::run()
 }

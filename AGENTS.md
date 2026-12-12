@@ -33,6 +33,12 @@ outil ne les charge pas seul. **En cas de conflit, les documents de `docs/` l'em
 Tant que Gigogne ne sait pas faire une étape, fais-la à la main dans le format prévu,
 marque-la « fait à la main » et ajoute le manque à `docs/manques.md`.
 
+## Commandes
+
+- `cargo run -q -- map` : domaines, composants et fichiers non rangés
+- `cargo test` : toutes les couches
+- `cargo fmt --check` et `cargo clippy --all-targets -- -D warnings` : avant chaque commit
+
 ## Interdits
 
 - Verrouiller un scénario, ou modifier un scénario verrouillé sans le demander.
