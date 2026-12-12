@@ -5,7 +5,7 @@
   "engines": { "node": "^22.22.2 || ^24.15.0 || >=26.0.0" },
   "scripts": {
     "dev": "vite",
-    "build": "vue-tsc --noEmit && vite build",
+    "build": "vue-tsc --noEmit && vite build && cp dist/index.html ../src/rendering/page.html",
     "test": "vitest run",
     "check": "vue-tsc --noEmit"
   },

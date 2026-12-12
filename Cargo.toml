@@ -36,3 +36,7 @@ harness = false
 [[test]]
 name = "rendering"
 harness = false
+
+[[test]]
+name = "page"
+harness = false

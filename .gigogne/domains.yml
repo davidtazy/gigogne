@@ -47,4 +47,6 @@ domains:
           - Cargo.toml
           - clippy.toml
           - docs
+          # Ces deux fichiers ne font que déclarer les modules.
           - src/lib.rs
+          - src/rendering/mod.rs
