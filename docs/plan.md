@@ -35,8 +35,12 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 3c | Réunir les deux dans un seul fichier HTML | Les scénarios, pas encore de commande |
 | 3d | Écrire la page depuis la ligne de commande (RENDERING-11 et 12) | `gigogne build` |
 | S1 | Voir les scénarios changés | `gigogne scenarios main` |
-| S2 | Les lire en entier sur la page | Étant donné, Quand, Alors dans la page |
+| S2a | Voir l'avant et l'après d'un scénario modifié | `gigogne scenarios main` |
+| S2b | Mettre les scénarios dans les données de la page | Les scénarios, rien de visible |
+| S2c | Les lire en entier sur la page | Étant donné, Quand, Alors dans la page |
 | S3 | Y ajouter le résultat donné par l'outil de test | Réussi, échoué ou non testé |
+| A | Alerter quand un composant change sans qu'aucun scénario ne change | « Facture a été modifié, mais aucun scénario n'a changé » |
+| I | Installer les consignes pour les agents d'un autre projet | `gigogne init` |
 | 4 | Lire l'intention, calculer les écarts | Changements non annoncés |
 | 5 | Afficher le budget mental | « 4 composants sur 3 » |
 

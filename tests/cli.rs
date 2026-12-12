@@ -240,7 +240,7 @@ fn changed_scenarios_are_listed_by_feature() {
     );
     assert_eq!(
         changes,
-        "Basket\n  BASKET-1  modifié  Pay\n            ajouté   Refund\n"
+        "Basket\n  BASKET-1  modifié  Pay\n      - Then I see 10\n      + Then I see 12\n            ajouté   Refund\n"
     );
     assert!(output.status.success());
 }

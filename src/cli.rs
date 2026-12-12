@@ -10,7 +10,7 @@ use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
 use gigogne::extraction::map::Classification;
-use gigogne::framing::scenarios::{self, ScenarioChanges};
+use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
 use gigogne::rendering::page;
 use gigogne::rendering::page_data::PageData;
 
@@ -148,6 +148,14 @@ fn render_scenarios(changes: &ScenarioChanges) -> String {
                     label(delta.status),
                     delta.scenario.title
                 );
+                for line in &delta.lines {
+                    let sign = match line.status {
+                        LineStatus::Added => '+',
+                        LineStatus::Removed => '-',
+                        LineStatus::Unchanged => ' ',
+                    };
+                    block += &format!("      {sign} {}\n", line.text);
+                }
             }
         }
         blocks.push(block);
