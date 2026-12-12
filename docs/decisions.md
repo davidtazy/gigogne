@@ -22,3 +22,5 @@ Statut : **validé** par le développeur, ou **proposé** par l'agent et encore 
 | 16 | Forme de test de Gigogne : pyramide | Le cœur est de la logique pure (comparer, ranger, alerter) | proposé |
 | 17 | Le Socle ne compte pas dans la limite de domaines ; ses composants comptent dans celle des composants | Presque chaque évolution touche la ligne de commande | validé |
 | 18 | Sans carte, un projet forme un seul domaine qui porte le nom de son dossier | Un simple script doit donner une vue très simple | validé |
+| 19 | Le composant Projet (documentation, configuration, dépendances) compte dans le budget mental | Choix du développeur ; chaque évolution y écrit son intention, il reste donc deux composants pour le code | validé |
+| 20 | La carte actuelle s'applique aux commits passés | Sinon, réorganiser la carte ferait croire que le code a changé | validé |
