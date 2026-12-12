@@ -11,6 +11,7 @@ use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
 use gigogne::extraction::map::Classification;
+use gigogne::framing::guide;
 use gigogne::framing::results::{self, Outcome, Results};
 use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
 use gigogne::rendering::page;
@@ -32,6 +33,8 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Command {
+    /// Installe dans le projet le guide qui dit à son agent comment travailler avec Gigogne.
+    Init,
     /// Affiche les domaines et composants du projet, et les fichiers non rangés.
     Map,
     /// Affiche les composants ajoutés, modifiés ou supprimés entre deux commits.
@@ -75,6 +78,7 @@ enum Command {
 pub fn run() -> ExitCode {
     let Cli { command } = Cli::parse();
     let result = match command {
+        Command::Init => init(),
         Command::Map => map(),
         Command::Diff {
             before,
@@ -103,6 +107,28 @@ pub fn run() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn init() -> Result<String, Box<dyn Error>> {
+    let written = guide::install(Path::new("."))?;
+    if written.is_empty() {
+        return Ok("Gigogne est déjà installé, et son guide est à jour.\n".to_owned());
+    }
+    let rows = written.iter().map(|w| {
+        let action = if w.created { "créé" } else { "complété" };
+        // Le guide est remplacé, les autres fichiers gardent leur texte.
+        let action = match w.file {
+            guide::GUIDE_FILE if !w.created => "mis à jour",
+            _ => action,
+        };
+        vec![w.file.to_owned(), action.to_owned()]
+    });
+    let rows = align(&rows.collect::<Vec<_>>()).concat();
+    Ok(format!(
+        "Gigogne est installé.\n{rows}\n\
+         Relis ces fichiers et commite-les, puis demande à ton agent :\n  \
+         « Lis AGENTS.md et propose la carte du projet. »\n"
+    ))
 }
 
 fn map() -> Result<String, Box<dyn Error>> {
