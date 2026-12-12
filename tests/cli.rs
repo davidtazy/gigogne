@@ -518,3 +518,61 @@ fn flows_are_new_when_the_map_is_new() {
 
     assert!(text.contains("Commande → Facturation  ajouté"), "{text}");
 }
+
+#[test]
+fn init_says_what_it_wrote_and_what_to_do_next() {
+    let (_dir, root) = project(&[("CLAUDE.md", "Répondre court\n"), ("src/a.rs", "")]);
+
+    // Depuis un sous-dossier, l'installation se fait à la racine.
+    let output = gigogne(&root.join("src"), &["init"]);
+
+    assert_eq!(
+        stdout(&output),
+        "\
+Gigogne est installé.
+  .gigogne/guide.md  créé
+  AGENTS.md          créé
+  CLAUDE.md          complété
+  .gitignore         créé
+
+Relis ces fichiers et commite-les, puis demande à ton agent :
+  « Lis AGENTS.md et propose la carte du projet. »
+"
+    );
+    let again = gigogne(&root, &["init"]);
+    assert_eq!(
+        stdout(&again),
+        "Gigogne est déjà installé, et son guide est à jour.\n"
+    );
+}
+
+#[test]
+fn init_updates_an_old_guide() {
+    let (_dir, root) = project(&[(".gigogne/guide.md", "vieux")]);
+    let text = stdout(&gigogne(&root, &["init"]));
+    assert!(text.contains(".gigogne/guide.md  mis à jour"), "{text}");
+    assert_ne!(
+        fs::read_to_string(root.join(".gigogne/guide.md")).unwrap(),
+        "vieux"
+    );
+}
+
+#[test]
+fn init_does_not_create_the_file_of_a_tool() {
+    let (_dir, root) = project(&[]);
+    assert!(gigogne(&root, &["init"]).status.success());
+    assert!(!root.join("CLAUDE.md").exists());
+}
+
+#[cfg(unix)]
+#[test]
+fn init_writes_once_in_a_file_with_two_names() {
+    let (_dir, root) = project(&[("AGENTS.md", "Parler français\n")]);
+    std::os::unix::fs::symlink("AGENTS.md", root.join("CLAUDE.md")).unwrap();
+
+    assert!(gigogne(&root, &["init"]).status.success());
+
+    let text = fs::read_to_string(root.join("AGENTS.md")).unwrap();
+    assert!(text.starts_with("Parler français\n\n## Gigogne"), "{text}");
+    assert!(!text.contains("@AGENTS.md"), "{text}");
+}

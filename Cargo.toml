@@ -54,3 +54,7 @@ harness = false
 [[test]]
 name = "results"
 harness = false
+
+[[test]]
+name = "guide"
+harness = false
