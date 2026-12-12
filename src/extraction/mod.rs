@@ -20,7 +20,8 @@ pub fn read_project(path: &Path) -> Result<Classification, Box<dyn Error>> {
     Ok(read_map(&inventory.root)?.classify(&inventory.files))
 }
 
-/// Les fichiers d'un commit, rangés selon la carte actuelle du projet.
+/// Les fichiers d'un commit, rangés selon la carte actuelle du projet. Un fichier disparu
+/// qu'elle ne couvre plus garde le composant que lui donnait la carte de ce commit.
 #[derive(Debug)]
 pub struct Snapshot {
     pub classification: Classification,
@@ -33,8 +34,15 @@ pub fn snapshot(path: &Path, revision: &str) -> Result<Snapshot, Box<dyn Error>>
     let root = inventory::project_root(path)?;
     let hashes = inventory::read_commit(&root, revision)?;
     let files: Vec<_> = hashes.keys().cloned().collect();
+    let mut classification = read_map(&root)?.classify(&files);
+    if let Some(hash) = hashes.get(MAP_FILE) {
+        // Une ancienne carte illisible est ignorée : ses fichiers restent visibles, non rangés.
+        if let Ok(former) = ProjectMap::parse(&inventory::read_blob(&root, hash)?) {
+            classification.recover(&former, &inventory::read(&root)?.files);
+        }
+    }
     Ok(Snapshot {
-        classification: read_map(&root)?.classify(&files),
+        classification,
         hashes,
     })
 }

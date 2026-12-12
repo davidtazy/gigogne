@@ -159,6 +159,44 @@ fn error_says_not_found(p: &mut Project, revision: String) {
     );
 }
 
+#[given(regex = r"^un commit « ([^»]+) » dont la carte place « ([^»]+) » dans « ([^»]+) »$")]
+fn commit_with_map(p: &mut Project, tag: String, file: String, component: String) {
+    let folder = file.rsplit_once('/').unwrap().0.to_owned();
+    component_covers(p, component, folder);
+    p.write(MAP_FILE, &p.map_file());
+    p.write(&file, "v1");
+    p.commit(&tag);
+}
+
+#[given(
+    regex = r"^« ([^»]+) » retiré depuis (du code et de la carte|de la carte, mais pas du code)$"
+)]
+fn component_removed_since(p: &mut Project, component: String, from: String) {
+    let (_, name, folder) = p.covered.pop().unwrap();
+    assert_eq!(name, component);
+    if from == "du code et de la carte" {
+        fs::remove_dir_all(p.repository.as_ref().unwrap().path().join(folder)).unwrap();
+    }
+    // Une carte a toujours au moins un composant.
+    component_covers(p, "Noyau".into(), "src/core".into());
+}
+
+#[given(regex = r"^« ([^»]+) » déplacé depuis vers « ([^»]+) »$")]
+fn component_moved_since(p: &mut Project, component: String, folder: String) {
+    let (_, name, old_folder) = p.covered.pop().unwrap();
+    assert_eq!(name, component);
+    let root = p.repository.as_ref().unwrap().path();
+    fs::rename(root.join(old_folder), root.join(&folder)).unwrap();
+    component_covers(p, component, folder);
+}
+
+#[then(regex = r"^le seul composant est « ([^»]+) », avec (\d+) fichiers?$")]
+fn only_component(p: &mut Project, name: String, count: usize) {
+    let components = p.result.domains.iter().flat_map(|d| &d.components);
+    let found: Vec<_> = components.map(|c| (&c.name, c.files.len())).collect();
+    assert_eq!(found, [(&name, count)]);
+}
+
 #[when("je demande la carte du projet")]
 fn ask_for_map(p: &mut Project) {
     p.result = p.map().classify(&p.files);
@@ -187,7 +225,14 @@ fn component_contains(p: &mut Project, component: String, count: usize) {
 
 #[then(regex = r"^« (.+) » apparaît comme non rangé$")]
 fn file_is_unmapped(p: &mut Project, file: String) {
-    assert_eq!(p.result.unmapped, [file]);
+    // Le fichier de la carte n'est lui-même rangé nulle part dans ces projets.
+    let unmapped: Vec<_> = p
+        .result
+        .unmapped
+        .iter()
+        .filter(|f| *f != MAP_FILE)
+        .collect();
+    assert_eq!(unmapped, [&file]);
 }
 
 #[then(regex = r"^le seul domaine est « (.+) », avec (\d+) fichiers?$")]

@@ -1,6 +1,6 @@
 //! La carte : relie les dossiers d'un projet à ses domaines et composants.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::fmt;
 
 use serde::Deserialize;
@@ -136,6 +136,23 @@ impl ProjectMap {
         }
         best.map(|(_, owner)| owner)
     }
+
+    /// Domaine et composant qui couvrent ce fichier.
+    fn owner_ids(&self, file: &str) -> Option<(Named<'_>, Named<'_>)> {
+        let (d, c) = self.owner(file)?;
+        let (domain_id, domain) = self.domains.iter().nth(d)?;
+        let (component_id, component) = domain.components.iter().nth(c)?;
+        Some((
+            Named {
+                id: domain_id,
+                name: &domain.name,
+            },
+            Named {
+                id: component_id,
+                name: &component.name,
+            },
+        ))
+    }
 }
 
 /// Forme normalisée du chemin « . ».
@@ -162,6 +179,65 @@ fn covers(path: &str, file: &str) -> bool {
             .strip_prefix(path)
             .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
 }
+impl Classification {
+    /// Range selon une ancienne carte les fichiers que la carte actuelle ne couvre pas,
+    /// sauf ceux de `current` : pour eux, la carte actuelle décide.
+    pub fn recover(&mut self, former: &ProjectMap, current: &[String]) {
+        let current: HashSet<_> = current.iter().collect();
+        for file in std::mem::take(&mut self.unmapped) {
+            match former.owner_ids(&file) {
+                Some(owner) if !current.contains(&file) => self.insert(owner, file),
+                _ => self.unmapped.push(file),
+            }
+        }
+    }
+
+    /// Ajoute un fichier à un composant, en le créant s'il manque. Les listes restent triées.
+    fn insert(&mut self, (domain, component): (Named, Named), file: String) {
+        let domains = &mut self.domains;
+        let d = domains
+            .binary_search_by(|d| d.id.as_str().cmp(domain.id))
+            .unwrap_or_else(|position| {
+                let (id, name) = domain.to_owned();
+                let components = Vec::new();
+                domains.insert(
+                    position,
+                    DomainFiles {
+                        id,
+                        name,
+                        components,
+                    },
+                );
+                position
+            });
+        let components = &mut domains[d].components;
+        let c = components
+            .binary_search_by(|c| c.id.as_str().cmp(component.id))
+            .unwrap_or_else(|position| {
+                let (id, name) = component.to_owned();
+                let files = Vec::new();
+                components.insert(position, ComponentFiles { id, name, files });
+                position
+            });
+        let files = &mut components[c].files;
+        if let Err(position) = files.binary_search(&file) {
+            files.insert(position, file);
+        }
+    }
+}
+
+/// Identifiant et nom d'un domaine ou d'un composant.
+struct Named<'a> {
+    id: &'a str,
+    name: &'a str,
+}
+
+impl Named<'_> {
+    fn to_owned(&self) -> (String, String) {
+        (self.id.to_owned(), self.name.to_owned())
+    }
+}
+
 fn empty_domain((id, domain): (&String, &Domain)) -> DomainFiles {
     DomainFiles {
         id: id.clone(),
@@ -202,6 +278,55 @@ mod tests {
 
     fn error_of(yaml: &str) -> String {
         ProjectMap::parse(yaml).unwrap_err().to_string()
+    }
+
+    fn files(names: &[&str]) -> Vec<String> {
+        names.iter().map(|name| name.to_string()).collect()
+    }
+
+    #[test]
+    fn recovering_keeps_files_sorted_and_the_current_name() {
+        let mut result = map(&[("a", "new")])
+            .unwrap()
+            .classify(&files(&["new/b", "old/a"]));
+        let former =
+            "domains: { d: { name: Vieux, components: { a: { name: Vieux, paths: [old] } } } }";
+
+        result.recover(&ProjectMap::parse(former).unwrap(), &[]);
+
+        assert_eq!(result.domains.len(), 1);
+        assert_eq!(result.domains[0].name, "D");
+        assert_eq!(result.domains[0].components[0].name, "a");
+        assert_eq!(result.domains[0].components[0].files, ["new/b", "old/a"]);
+        assert!(result.unmapped.is_empty());
+    }
+
+    #[test]
+    fn recovering_creates_the_missing_domain_in_order() {
+        let mut result = map(&[("a", "src")])
+            .unwrap()
+            .classify(&files(&["fax/x", "autre"]));
+        let former =
+            "domains: { c: { name: Fax, components: { send: { name: Envoi, paths: [fax] } } } }";
+
+        result.recover(&ProjectMap::parse(former).unwrap(), &[]);
+
+        let names: Vec<_> = result.domains.iter().map(|d| d.name.as_str()).collect();
+        assert_eq!(names, ["Fax", "D"]);
+        assert_eq!(result.domains[0].components[0].name, "Envoi");
+        assert_eq!(result.unmapped, ["autre"]);
+    }
+
+    #[test]
+    fn files_that_still_exist_are_not_recovered() {
+        let former = map(&[("a", "fax")]).unwrap();
+        let mut result = map(&[("b", "src")])
+            .unwrap()
+            .classify(&files(&["fax/x", "fax/y"]));
+
+        result.recover(&former, &files(&["fax/x"]));
+
+        assert_eq!(result.unmapped, ["fax/x"]);
     }
 
     #[test]

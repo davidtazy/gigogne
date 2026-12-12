@@ -82,6 +82,11 @@ pub fn read_commit(
         .filter_map(|(info, file)| Some((file.to_owned(), info.rsplit(' ').next()?.to_owned())))
         .collect())
 }
+/// Contenu d'un fichier, d'après son empreinte Git.
+pub fn read_blob(root: &Path, hash: &str) -> Result<String, InventoryError> {
+    git(root, &["cat-file", "blob", hash])
+}
+
 fn git(path: &Path, args: &[&str]) -> Result<String, InventoryError> {
     let output = Command::new("git")
         .arg("-C")
