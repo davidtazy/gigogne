@@ -346,3 +346,19 @@ fn a_missing_report_is_named() {
     assert!(error.contains("nowhere.xml"), "{error}");
     assert!(error.contains("JUnit"), "{error}");
 }
+
+#[test]
+fn the_page_carries_the_test_results() {
+    let (_dir, root) = project_with_report(REPORT);
+
+    let json = gigogne(&root, &["diff", "v1", "--json", "--tests", "report.xml"]);
+    let build = gigogne(&root, &["build", "v1", "--tests", "report.xml"]);
+
+    let data: serde_json::Value = serde_json::from_slice(&json.stdout).unwrap();
+    let scenario = &data["scenarios"]["features"][0]["scenarios"][0];
+    assert_eq!(scenario["outcome"], "passed");
+    assert_eq!(data["results"]["regressions"][0]["id"], "BASKET-1");
+    assert!(build.status.success());
+    let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
+    assert!(page.contains(stdout(&json).trim_end()));
+}

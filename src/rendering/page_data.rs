@@ -9,7 +9,8 @@ use serde::Serialize;
 
 use crate::comparison::{ComponentDelta, Delta, FileChanges, Status};
 use crate::extraction::map::Classification;
-use crate::framing::scenarios::{Line, LineStatus, ScenarioChanges, ScenarioDelta};
+use crate::framing::results::{Outcome, Results};
+use crate::framing::scenarios::{Line, LineStatus, Scenario, ScenarioChanges, ScenarioDelta};
 
 pub const VERSION: u32 = 1;
 
@@ -23,6 +24,42 @@ pub struct PageData {
     /// Changements dans des fichiers qu'aucun composant ne couvre.
     pub unmapped: PageFiles,
     pub scenarios: PageScenarios,
+    /// Absent sans rapport de tests.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub results: Option<PageResults>,
+}
+
+/// Ce que disent les rapports de tests, en plus du résultat de chaque scénario changé.
+#[derive(Debug, Default, Serialize)]
+pub struct PageResults {
+    /// Scénarios en échec que l'évolution n'a pas changés.
+    pub regressions: Vec<PageRegression>,
+    pub outdated: Vec<PageOutdated>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PageRegression {
+    pub id: Option<String>,
+    pub title: String,
+    pub feature: String,
+    pub lines: Vec<String>,
+}
+
+/// Un rapport plus ancien que le code.
+#[derive(Debug, Serialize)]
+pub struct PageOutdated {
+    pub report: String,
+    /// Fichier changé depuis.
+    pub file: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PageOutcome {
+    Passed,
+    Failed,
+    Untested,
+    Outdated,
 }
 
 /// Les scénarios changés, et les fichiers que Gigogne n'a pas su lire.
@@ -43,6 +80,9 @@ pub struct PageScenario {
     pub id: Option<String>,
     pub title: String,
     pub status: PageStatus,
+    /// Absent sans rapport de tests, et pour un scénario supprimé.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<PageOutcome>,
     /// Le scénario en entier ; l'avant et l'après s'il est modifié.
     pub lines: Vec<PageLine>,
 }
@@ -149,16 +189,20 @@ impl PageData {
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
             scenarios: PageScenarios::default(),
+            results: None,
         }
     }
 
-    /// Ajoute les scénarios changés, regroupés par fonctionnalité.
+    /// Ajoute les scénarios changés, regroupés par fonctionnalité, et ce que les tests en disent.
     #[must_use]
-    pub fn with_scenarios(mut self, changes: &ScenarioChanges) -> Self {
+    pub fn with_scenarios(mut self, changes: &ScenarioChanges, results: Option<&Results>) -> Self {
         let mut features: Vec<PageFeature> = Vec::new();
         for delta in &changes.scenarios {
             let name = &delta.scenario.feature;
-            let scenario = PageScenario::from(delta);
+            let mut scenario = PageScenario::from(delta);
+            scenario.outcome = results
+                .and_then(|results| results.outcome(&delta.scenario))
+                .map(PageOutcome::from);
             match features.iter_mut().find(|feature| feature.name == *name) {
                 Some(feature) => feature.scenarios.push(scenario),
                 None => features.push(PageFeature {
@@ -175,6 +219,7 @@ impl PageData {
             features,
             unreadable: unreadable.collect(),
         };
+        self.results = results.map(|results| PageResults::new(results, changes));
         self
     }
 }
@@ -204,16 +249,55 @@ impl PageDomain {
     }
 }
 
+impl PageResults {
+    fn new(results: &Results, changes: &ScenarioChanges) -> Self {
+        let regressions = results.regressions(changes).into_iter();
+        let outdated = results.reports.iter().filter_map(|report| {
+            Some(PageOutdated {
+                report: report.name.clone(),
+                file: report.outdated_by.clone()?,
+            })
+        });
+        Self {
+            regressions: regressions
+                .map(|scenario| PageRegression {
+                    id: scenario.id.clone(),
+                    title: scenario.title.clone(),
+                    feature: scenario.feature.clone(),
+                    lines: whole_text(scenario).map(str::to_owned).collect(),
+                })
+                .collect(),
+            outdated: outdated.collect(),
+        }
+    }
+}
+
+impl From<Outcome> for PageOutcome {
+    fn from(outcome: Outcome) -> Self {
+        match outcome {
+            Outcome::Passed => Self::Passed,
+            Outcome::Failed => Self::Failed,
+            Outcome::Untested => Self::Untested,
+            Outcome::Outdated => Self::Outdated,
+        }
+    }
+}
+
+/// Les lignes d'un scénario, sans les lignes vides.
+fn whole_text(scenario: &Scenario) -> impl Iterator<Item = &str> {
+    let text = scenario.text.iter().flat_map(|text| text.lines());
+    text.filter(|text| !text.trim().is_empty())
+}
+
 impl From<&ScenarioDelta> for PageScenario {
     fn from(delta: &ScenarioDelta) -> Self {
         let whole = |status| {
-            let text = delta.scenario.text.iter().flat_map(|text| text.lines());
-            let text = text.filter(|text| !text.trim().is_empty());
-            text.map(|text| PageLine {
-                status,
-                text: text.to_owned(),
-            })
-            .collect()
+            whole_text(&delta.scenario)
+                .map(|text| PageLine {
+                    status,
+                    text: text.to_owned(),
+                })
+                .collect()
         };
         let lines = match delta.status {
             Status::Added => whole(PageLineStatus::Added),
@@ -232,6 +316,7 @@ impl From<&ScenarioDelta> for PageScenario {
             id: delta.scenario.id.clone(),
             title: delta.scenario.title.clone(),
             status: delta.status.into(),
+            outcome: None,
             lines,
         }
     }
@@ -277,6 +362,7 @@ mod tests {
     use crate::comparison::compare;
     use crate::extraction::Snapshot;
     use crate::extraction::map::ProjectMap;
+    use crate::framing::results::Report;
     use crate::framing::scenarios::{self, FeatureFile};
 
     const MAP: &str = "\
@@ -381,7 +467,7 @@ domains:
         let text = "Scenario: Note\n  Then I read\n    \"\"\"\n    one\n    two\n    \"\"\"\n";
         let before = [feature("Basket", &format!("{PAY}{text}"))];
         let after = [feature("Mail", PAY)];
-        let page = PageData::default().with_scenarios(&scenarios::compare(&before, &after));
+        let page = PageData::default().with_scenarios(&scenarios::compare(&before, &after), None);
 
         let outline: Vec<_> = page
             .scenarios
@@ -420,11 +506,55 @@ domains:
             version: VERSION,
             ..PageData::default()
         };
-        let page = page.with_scenarios(&scenarios::compare(&before, &after));
+        let page = page.with_scenarios(&scenarios::compare(&before, &after), None);
 
         assert_eq!(page.scenarios.features[0].scenarios.len(), 2);
         assert_eq!(page.scenarios.unreadable.len(), 1);
         assert_follows_schema(&page);
+    }
+
+    #[test]
+    fn results_follow_the_published_schema() {
+        let files = [feature(
+            "Basket",
+            &format!("{PAY}Scenario: New\n  When I go\n"),
+        )];
+        let all = scenarios::compare(&[], &files);
+        let none = scenarios::compare(&files, &files);
+        let cases = "<testcase name='BASKET-1'><failure/></testcase><testcase name='New'/>";
+        let xml = format!("<testsuite>{cases}</testsuite>");
+        let report = || Report::parse("r.xml", &xml).unwrap();
+        let mut outdated = report();
+        outdated.outdated_by = Some("a.rs".into());
+        let results = |reports| {
+            let scenarios = all.scenarios.iter().map(|d| d.scenario.clone());
+            Results::new(scenarios.collect(), reports)
+        };
+        let page = |changes: &ScenarioChanges, results: &Results| {
+            let page = PageData {
+                version: VERSION,
+                ..PageData::default()
+            };
+            page.with_scenarios(changes, Some(results))
+        };
+
+        let changed = page(&all, &results(vec![report()]));
+        let found = changed.scenarios.features[0].scenarios.iter();
+        let outcomes: Vec<_> = found.map(|s| s.outcome).collect();
+        assert_eq!(
+            outcomes,
+            [Some(PageOutcome::Failed), Some(PageOutcome::Passed)]
+        );
+        assert_follows_schema(&changed);
+
+        let regression = page(&none, &results(vec![report()]));
+        let found = &regression.results.as_ref().unwrap().regressions;
+        assert_eq!(found[0].lines, ["When I pay"]);
+        assert_follows_schema(&regression);
+
+        let unknown = page(&all, &results(vec![outdated]));
+        assert_eq!(unknown.results.as_ref().unwrap().outdated[0].file, "a.rs");
+        assert_follows_schema(&unknown);
     }
 
     fn assert_follows_schema(page: &PageData) {

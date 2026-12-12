@@ -8,9 +8,10 @@ use cucumber::{World, given, then, when};
 use gigogne::comparison::compare;
 use gigogne::extraction::Snapshot;
 use gigogne::extraction::map::ProjectMap;
+use gigogne::framing::results::{Report, Results};
 use gigogne::framing::scenarios::{self, FeatureFile};
 use gigogne::rendering::page_data::{
-    PageComponent, PageData, PageLineStatus, PageScenario, PageStatus,
+    PageComponent, PageData, PageLineStatus, PageOutcome, PageScenario, PageStatus,
 };
 
 #[derive(Debug, Default, World)]
@@ -22,6 +23,7 @@ struct Project {
     v2: BTreeMap<String, String>,
     features_v1: Vec<FeatureFile>,
     features_v2: Vec<FeatureFile>,
+    reports: Vec<Report>,
     page: PageData,
 }
 
@@ -67,6 +69,11 @@ fn component_covers(p: &mut Project, component: String, path: String) {
 
 #[given(regex = r"^« ([^»]+) » (ajouté|supprimé|modifié) entre « v1 » et « v2 »$")]
 fn file_changed(p: &mut Project, file: String, change: String) {
+    if is_scenario(&file) {
+        assert_eq!(change, "ajouté");
+        p.features_v2.push(feature(&file, &["Quand je paie"]));
+        return;
+    }
     if change != "ajouté" {
         p.v1.insert(file.clone(), "avant".into());
     }
@@ -77,8 +84,18 @@ fn file_changed(p: &mut Project, file: String, change: String) {
 
 #[given(regex = r"^« ([^»]+) » identique dans « v1 » et « v2 »$")]
 fn file_unchanged(p: &mut Project, file: String) {
+    if is_scenario(&file) {
+        p.features_v1.push(feature(&file, &["Quand je paie"]));
+        p.features_v2 = p.features_v1.clone();
+        return;
+    }
     p.v1.insert(file.clone(), "identique".into());
     p.v2.insert(file, "identique".into());
+}
+
+/// `PANIER-1` est un scénario, `src/total.rs` un fichier.
+fn is_scenario(name: &str) -> bool {
+    !name.contains('.')
 }
 
 /// Un fichier qui contient un seul scénario.
@@ -115,12 +132,33 @@ fn unreadable_file(p: &mut Project, path: String) {
     });
 }
 
+#[given(regex = r"^un rapport où le test de « ([^»]+) » a échoué$")]
+fn failed_test(p: &mut Project, id: String) {
+    let xml = format!("<testsuite><testcase name=\"{id}\"><failure/></testcase></testsuite>");
+    p.reports.push(Report::parse("rapport.xml", &xml).unwrap());
+}
+
+#[given("aucun rapport de tests")]
+fn no_report(p: &mut Project) {
+    assert!(p.reports.is_empty());
+}
+
+#[given(regex = r"^un rapport « ([^»]+) », périmé par « ([^»]+) »$")]
+fn outdated_report(p: &mut Project, name: String, file: String) {
+    let mut report = Report::parse(&name, "<testsuite/>").unwrap();
+    report.outdated_by = Some(file);
+    p.reports.push(report);
+}
 #[when("je demande les données de la page entre « v1 » et « v2 »")]
 fn ask_for_page_data(p: &mut Project) {
     let (before, after) = (p.snapshot(&p.v1), p.snapshot(&p.v2));
     let delta = compare(&before, &after);
+    let changes = scenarios::compare(&p.features_v1, &p.features_v2);
+    let all = scenarios::compare(&[], &p.features_v2).scenarios;
+    let all = all.into_iter().map(|delta| delta.scenario).collect();
+    let results = (!p.reports.is_empty()).then(|| Results::new(all, p.reports.clone()));
     p.page = PageData::new("v1", "v2", &delta, &after.classification)
-        .with_scenarios(&scenarios::compare(&p.features_v1, &p.features_v2));
+        .with_scenarios(&changes, results.as_ref());
 }
 
 #[then(regex = r"^« ([^»]+) » y est modifié, avec le fichier modifié « ([^»]+) »$")]
@@ -174,6 +212,34 @@ fn file_is_unreadable(p: &mut Project, path: String) {
     assert_eq!(files, [path]);
 }
 
+#[then(regex = r"^« ([^»]+) » y est échoué$")]
+fn scenario_failed(p: &mut Project, id: String) {
+    assert_eq!(p.scenario(&id).outcome, Some(PageOutcome::Failed));
+}
+
+#[then(regex = r"^« ([^»]+) » y est sans résultat$")]
+fn scenario_without_result(p: &mut Project, id: String) {
+    assert_eq!(p.scenario(&id).outcome, None);
+    assert!(p.page.results.is_none());
+}
+
+#[then(regex = r"^« ([^»]+) » y est une régression$")]
+fn scenario_is_a_regression(p: &mut Project, id: String) {
+    let results = p.page.results.as_ref().expect("résultats absents");
+    let ids: Vec<_> = results
+        .regressions
+        .iter()
+        .map(|r| r.id.as_deref())
+        .collect();
+    assert_eq!(ids, [Some(id.as_str())]);
+}
+
+#[then(regex = r"^« ([^»]+) » y est périmé, à cause de « ([^»]+) »$")]
+fn report_is_outdated(p: &mut Project, name: String, file: String) {
+    let results = p.page.results.as_ref().expect("résultats absents");
+    let outdated = results.outdated.iter().map(|o| (&o.report, &o.file));
+    assert_eq!(outdated.collect::<Vec<_>>(), [(&name, &file)]);
+}
 #[tokio::main]
 async fn main() {
     Project::cucumber()
