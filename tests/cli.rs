@@ -199,3 +199,18 @@ fn a_diff_can_be_read_by_a_program() {
     assert_eq!(json["domains"][0]["status"], "unchanged");
     assert!(output.status.success());
 }
+
+#[test]
+fn a_script_gets_its_page_at_the_root_even_from_a_subfolder() {
+    let (_dir, root) = project(&[("backup.sh", "1"), ("lib/zip.sh", "1")]);
+    commit_all(&root, "v1");
+    write(&root, "backup.sh", "2");
+    commit_all(&root, "v2");
+
+    let output = gigogne(&root.join("lib"), &["build", "v1"]);
+
+    assert_eq!(stdout(&output), "Page écrite : .gigogne/page.html\n");
+    let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
+    assert!(page.contains(r#""modified":["backup.sh"]"#));
+    assert!(output.status.success());
+}

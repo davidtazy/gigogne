@@ -5,7 +5,8 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 
 | Manque | Fait à la main depuis | Évolution prévue |
 |---|---|---|
-| Générer la page | Évolution 1 | 3 |
+| Montrer sur la page les scénarios, les tests et ce qu'il faut regarder | Évolution 1 | 4, 5 et étape 1 |
+| Ignorer `.gigogne/page.html` dans Git sur les autres projets | Évolution 3d | À planifier |
 | Comparer l'intention au constat | Évolution 1 | 4 |
 | Mesurer le budget mental | Évolution 1 | 5 |
 | Vérifier qu'un scénario validé n'a pas changé | Évolution 1 | Étape 4 |

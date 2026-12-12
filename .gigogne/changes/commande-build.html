@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gigogne : la commande build</title>
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#fafaf8, #17181a); --box: light-dark(#fff, #202225);
+    --text: light-dark(#1d1f21, #e8e8e6); --soft: light-dark(#5c6166, #a3a8ad);
+    --line: light-dark(#d9dad6, #3a3d41);
+    --add: light-dark(#1a7f45, #5cc98a); --mod: light-dark(#a85b00, #f0a64b); --alert: light-dark(#b3261e, #ff8a80); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2.25rem 0 .75rem; }
+  p { margin: .4rem 0; } .soft { color: var(--soft); }
+  code { font-size: .9em; overflow-wrap: anywhere; }
+  .box { background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .6rem 0; }
+  .add { border-color: var(--add); } .mod { border-color: var(--mod); } .alert { border-color: var(--alert); }
+  summary { cursor: pointer; font-weight: 600; }
+  .tag { font-size: .8rem; font-weight: 600; margin-left: .4rem; }
+  .add > summary .tag { color: var(--add); } .mod > summary .tag { color: var(--mod); } .alert strong { color: var(--alert); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem; align-items: start; }
+  .grid .box { margin: .6rem 0 0; }
+  ul { margin: .4rem 0; padding-left: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .35rem .75rem .35rem 0; border-bottom: 1px solid var(--line); }
+  pre { margin: 0; overflow-x: auto; font-size: .85rem; }
+  blockquote { margin: .4rem 0; padding-left: .8rem; border-left: 3px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Écrire la page avec gigogne build</h1>
+  <p class="soft">Évolution 3d · domaine Restitution · branche <code>feat/commande-build</code></p>
+  <p class="box"><strong>Page faite à la main par l'agent</strong>, pour ce que Gigogne ne montre pas encore. L'architecture se lit maintenant sur la page générée : <code>gigogne build main</code>, puis ouvrir <code>.gigogne/page.html</code>.</p>
+
+  <h2>À regarder</h2>
+  <p>Aucun écart : les 2 composants annoncés ont changé, et aucun autre. Budget mental respecté.</p>
+  <p>Sur un autre projet, <code>.gigogne/page.html</code> n'est pas encore ignoré par Git : il faut l'ajouter soi-même à <code>.gitignore</code>. C'est noté dans les manques.</p>
+
+  <h2>Constat calculé par Gigogne</h2>
+  <div class="box"><pre>Socle                modifié
+  Ligne de commande  modifié  2 ajoutés, 2 modifiés
+  Projet             modifié  2 ajoutés, 5 modifiés</pre></div>
+
+  <h2>Le besoin est-il couvert ?</h2>
+  <details class="box"><summary>RENDERING-11 · Régénérer remplace la page · réussi</summary>
+    <blockquote>Étant donné une page déjà générée entre « v1 » et « v2 »<br>Quand je génère la page entre « v2 » et « v3 »<br>Alors la page montre l'évolution de « v2 » à « v3 »</blockquote></details>
+  <details class="box"><summary>RENDERING-12 · Un commit inconnu ne casse pas la page · réussi</summary>
+    <blockquote>Étant donné une page déjà générée entre « v1 » et « v2 »<br>Quand je génère la page entre « v1 » et « inconnu »<br>Alors une erreur nomme « inconnu »<br>Et la page précédente est intacte</blockquote></details>
+
+  <h2>Nouveaux tests</h2>
+  <table>
+    <tr><th>Couche</th><th>Réussis</th><th>Ce qui est vérifié</th></tr>
+    <tr><td>Acceptation</td><td>2 sur 2</td><td>Les scénarios ci-dessus, dans un vrai dépôt Git</td></tr>
+    <tr><td>Intégration</td><td>1 sur 1</td><td>Un script sans carte, la commande lancée depuis un sous-dossier</td></tr>
+  </table>
+
+  <h2>Budget mental</h2>
+  <table>
+    <tr><th>Limite</th><th>Mesuré</th></tr>
+    <tr><td>Domaines</td><td>0 sur 1 (le Socle ne compte pas)</td></tr>
+    <tr><td>Composants</td><td>2 sur 3</td></tr>
+    <tr><td>Scénarios</td><td>2 sur 5</td></tr>
+    <tr><td>Évolutions du modèle de données</td><td>0 sur 1</td></tr>
+  </table>
+</main>
+</body>
+</html>

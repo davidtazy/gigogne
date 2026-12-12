@@ -40,3 +40,7 @@ harness = false
 [[test]]
 name = "page"
 harness = false
+
+[[test]]
+name = "build"
+harness = false

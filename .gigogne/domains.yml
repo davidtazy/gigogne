@@ -33,7 +33,7 @@ domains:
     components:
       cli:
         name: Ligne de commande
-        paths: [src/main.rs, src/cli.rs, tests/cli.rs]
+        paths: [src/main.rs, src/cli.rs, features/cli, tests/cli.rs, tests/build.rs]
       project:
         name: Projet
         paths:
