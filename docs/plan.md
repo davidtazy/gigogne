@@ -29,6 +29,7 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 1 | Lire la carte, ranger les fichiers par domaine | `gigogne map` affiche les domaines de Gigogne |
 | 2a | Prendre l'instantané d'un commit | Les scénarios, pas encore de commande |
 | 2b | Comparer deux commits | `gigogne diff` : composants ajoutés, modifiés, supprimés |
+| 2c | Nommer les composants retirés de la carte | `gigogne diff` les montre comme supprimés, au lieu de « Non rangé » |
 | 3 | Générer la page | Boîtes colorées et zoom |
 | 4 | Lire l'intention, calculer les écarts | Changements non annoncés |
 | 5 | Afficher le budget mental | « 4 composants sur 3 » |

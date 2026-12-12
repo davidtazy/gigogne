@@ -1,0 +1,10 @@
+{
+  "goal": "Montrer les composants ajoutés, modifiés ou supprimés entre deux commits avec la commande gigogne diff",
+  "domain": "comparison",
+  "scenarios": ["COMPARISON-1", "COMPARISON-2", "COMPARISON-3", "COMPARISON-4", "COMPARISON-5"],
+  "expected": ["comparison.delta", "shared.cli", "shared.project"],
+  "notes": [
+    "Un composant supprimé du code et de la carte apparaît dans « Non rangé » jusqu'à l'évolution 2c",
+    "Le travail non commité n'est pas comparé"
+  ]
+}

@@ -1,6 +1,12 @@
 # Carte de Gigogne : relie les dossiers aux domaines et composants.
-# Les domaines à venir (framing, comparison, rendering) seront ajoutés avec leur premier composant.
+# Les domaines à venir (framing, rendering) seront ajoutés avec leur premier composant.
 domains:
+  comparison:
+    name: Comparaison
+    components:
+      delta:
+        name: Constat
+        paths: [src/comparison, features/comparison, tests/comparison.rs]
   extraction:
     name: Extraction
     components:

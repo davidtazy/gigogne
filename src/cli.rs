@@ -5,6 +5,7 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
+use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::map::Classification;
 
@@ -23,12 +24,21 @@ struct Cli {
 enum Command {
     /// Affiche les domaines et composants du projet, et les fichiers non rangés.
     Map,
+    /// Affiche les composants ajoutés, modifiés ou supprimés entre deux commits.
+    Diff {
+        /// Commit de départ.
+        before: String,
+        /// Commit d'arrivée.
+        #[arg(default_value = "HEAD")]
+        after: String,
+    },
 }
 
 pub fn run() -> ExitCode {
     let Cli { command } = Cli::parse();
     let result = match command {
         Command::Map => map(),
+        Command::Diff { before, after } => diff(&before, &after),
     };
     match result {
         Ok(text) => {
@@ -44,6 +54,94 @@ pub fn run() -> ExitCode {
 
 fn map() -> Result<String, Box<dyn Error>> {
     Ok(render(&extraction::read_project(Path::new("."))?))
+}
+
+fn diff(before: &str, after: &str) -> Result<String, Box<dyn Error>> {
+    let path = Path::new(".");
+    let delta = comparison::compare(
+        &extraction::snapshot(path, before)?,
+        &extraction::snapshot(path, after)?,
+    );
+    if delta == Delta::default() {
+        return Ok(format!("Aucun changement entre {before} et {after}.\n"));
+    }
+    Ok(render_delta(&delta))
+}
+
+fn render_delta(delta: &Delta) -> String {
+    let mut rows = Vec::new();
+    for domain in &delta.domains {
+        match domain.components.as_slice() {
+            // Projet sans carte : le domaine et le composant sont une même chose.
+            [only] if only.name == domain.name => {
+                rows.push((only.name.clone(), only.status, summary(&only.changes)));
+            }
+            components => {
+                rows.push((domain.name.clone(), domain.status, String::new()));
+                for c in components {
+                    rows.push((format!("  {}", c.name), c.status, summary(&c.changes)));
+                }
+            }
+        }
+    }
+    let width = |lengths: Vec<usize>| lengths.into_iter().max().unwrap_or_default();
+    let names = width(rows.iter().map(|r| r.0.chars().count()).collect());
+    let labels = width(rows.iter().map(|r| label(r.1).chars().count()).collect());
+    let mut text = String::new();
+    for (name, status, summary) in &rows {
+        let line = format!("{name:names$}  {:labels$}  {summary}", label(*status));
+        text += line.trim_end();
+        text.push('\n');
+    }
+
+    let FileChanges {
+        added,
+        modified,
+        deleted,
+    } = &delta.unmapped;
+    let mut unmapped: Vec<_> = [
+        (added, Status::Added),
+        (modified, Status::Modified),
+        (deleted, Status::Deleted),
+    ]
+    .into_iter()
+    .flat_map(|(files, status)| files.iter().map(move |f| format!("{f}  {}", label(status))))
+    .collect();
+    unmapped.sort_unstable();
+    if !unmapped.is_empty() {
+        if !text.is_empty() {
+            text.push('\n');
+        }
+        text += &format!(
+            "NON RANGÉ  {}\n{}",
+            summary(&delta.unmapped),
+            list(&unmapped)
+        );
+    }
+    text
+}
+
+fn label(status: Status) -> &'static str {
+    match status {
+        Status::Added => "ajouté",
+        Status::Modified => "modifié",
+        Status::Deleted => "supprimé",
+    }
+}
+
+/// Par exemple « 2 ajoutés, 1 modifié ».
+fn summary(changes: &FileChanges) -> String {
+    let counts = [
+        (changes.added.len(), Status::Added),
+        (changes.modified.len(), Status::Modified),
+        (changes.deleted.len(), Status::Deleted),
+    ];
+    let parts: Vec<_> = counts
+        .into_iter()
+        .filter(|(count, _)| *count > 0)
+        .map(|(count, status)| format!("{count} {}{}", label(status), plural(count)))
+        .collect();
+    parts.join(", ")
 }
 
 fn render(result: &Classification) -> String {
@@ -67,20 +165,28 @@ fn render(result: &Classification) -> String {
 
     let unmapped = &result.unmapped;
     if !unmapped.is_empty() {
-        text += &format!("\nNON RANGÉ  {}\n", files(unmapped.len()));
-        for file in unmapped.iter().take(MAX_UNMAPPED) {
-            text += &format!("  {file}\n");
-        }
-        if unmapped.len() > MAX_UNMAPPED {
-            text += &format!("  … et {} autres\n", unmapped.len() - MAX_UNMAPPED);
-        }
+        text += &format!("\nNON RANGÉ  {}\n{}", files(unmapped.len()), list(unmapped));
+    }
+    text
+}
+
+/// Liste en retrait, abrégée si elle est longue.
+fn list(files: &[String]) -> String {
+    let shown = files.iter().take(MAX_UNMAPPED);
+    let mut text: String = shown.map(|file| format!("  {file}\n")).collect();
+    if files.len() > MAX_UNMAPPED {
+        let hidden = files.len() - MAX_UNMAPPED;
+        text += &format!("  … et {hidden} autre{}\n", plural(hidden));
     }
     text
 }
 
 fn files(count: usize) -> String {
-    let plural = if count > 1 { "s" } else { "" };
-    format!("{count} fichier{plural}")
+    format!("{count} fichier{}", plural(count))
+}
+
+fn plural(count: usize) -> &'static str {
+    if count > 1 { "s" } else { "" }
 }
 
 #[cfg(test)]

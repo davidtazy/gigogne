@@ -22,23 +22,43 @@ fn project(files: &[(&str, &str)]) -> (TempDir, PathBuf) {
     let dir = TempDir::new().unwrap();
     let root = dir.path().join("sauvegarde");
     fs::create_dir(&root).unwrap();
-    let git = Command::new("git")
-        .arg("-C")
-        .arg(&root)
-        .args(["init", "-q"])
-        .status();
-    assert!(git.unwrap().success());
+    git(&root, &["init", "-q"]);
     for (file, content) in files {
-        let path = root.join(file);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, content).unwrap();
+        write(&root, file, content);
     }
     (dir, root)
 }
 
+fn write(root: &Path, file: &str, content: &str) {
+    let path = root.join(file);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, content).unwrap();
+}
+
+fn git(root: &Path, args: &[&str]) {
+    let status = Command::new("git")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .status();
+    assert!(status.unwrap().success(), "git {args:?}");
+}
+
+fn commit_all(root: &Path, tag: &str) {
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", tag]);
+    git(root, &["tag", tag]);
+}
+
 fn gigogne_map(root: &Path) -> Output {
+    gigogne(root, &["map"])
+}
+
+fn gigogne(root: &Path, args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_gigogne"))
-        .arg("map")
+        .args(args)
         .current_dir(root)
         .output()
         .unwrap()
@@ -96,4 +116,70 @@ fn an_invalid_map_names_the_file_and_fails() {
     );
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
+}
+
+#[test]
+fn a_diff_shows_what_changed_between_two_commits() {
+    let (_dir, root) = project(&[
+        (".gigogne/domains.yml", MAP),
+        ("src/billing/total.rs", "1"),
+        ("notes.txt", "1"),
+    ]);
+    commit_all(&root, "v1");
+    write(&root, "src/billing/total.rs", "2");
+    write(&root, "src/billing/tax.rs", "1");
+    write(&root, "src/billing/vat.rs", "1");
+    write(&root, "src/billing/refund/partial.rs", "1");
+    fs::remove_file(root.join("notes.txt")).unwrap();
+    commit_all(&root, "v2");
+
+    let output = gigogne(&root, &["diff", "v1", "v2"]);
+
+    assert_eq!(
+        stdout(&output),
+        "\
+Facturation      modifié
+  Facture        modifié  2 ajoutés, 1 modifié
+  Remboursement  ajouté   1 ajouté
+
+NON RANGÉ  1 supprimé
+  notes.txt  supprimé
+"
+    );
+    assert!(output.status.success());
+}
+
+#[test]
+fn a_diff_goes_up_to_the_last_commit_by_default() {
+    let (_dir, root) = project(&[("backup.sh", "1")]);
+    commit_all(&root, "v1");
+    write(&root, "backup.sh", "2");
+    commit_all(&root, "v2");
+
+    let output = gigogne(&root, &["diff", "v1"]);
+
+    assert_eq!(stdout(&output), "sauvegarde  modifié  1 modifié\n");
+}
+
+#[test]
+fn a_diff_without_change_says_so() {
+    let (_dir, root) = project(&[("backup.sh", "1")]);
+    commit_all(&root, "v1");
+
+    let output = gigogne(&root, &["diff", "v1", "HEAD"]);
+
+    assert_eq!(stdout(&output), "Aucun changement entre v1 et HEAD.\n");
+    assert!(output.status.success());
+}
+
+#[test]
+fn a_diff_with_an_unknown_commit_fails() {
+    let (_dir, root) = project(&[("backup.sh", "1")]);
+    commit_all(&root, "v1");
+
+    let output = gigogne(&root, &["diff", "v9"]);
+
+    let error = String::from_utf8(output.stderr).unwrap();
+    assert!(error.contains("« v9 » est introuvable"), "{error}");
+    assert_eq!(output.status.code(), Some(1));
 }
