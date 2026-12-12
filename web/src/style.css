@@ -1,0 +1,31 @@
+:root {
+  color-scheme: light dark;
+  --background: light-dark(#f7f7f5, #17181a);
+  --surface: light-dark(#ffffff, #202225);
+  --hover: light-dark(#f0f0ed, #2a2d31);
+  --text: light-dark(#1d1f21, #e8e8e6);
+  --soft: light-dark(#5c6166, #a3a8ad);
+  --line: light-dark(#d9dad6, #3a3d41);
+  --alert: light-dark(#b3261e, #ff8a80);
+}
+
+/* Chaque élément porte la couleur de son statut, sans l'hériter de sa boîte parente. */
+.added {
+  --status: light-dark(#1a7f45, #5cc98a);
+}
+.modified {
+  --status: light-dark(#965000, #f0a64b);
+}
+.deleted {
+  --status: light-dark(#b3261e, #ff8a80);
+}
+.unchanged {
+  --status: initial;
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
