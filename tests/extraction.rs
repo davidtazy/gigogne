@@ -3,9 +3,13 @@
 #![allow(clippy::unwrap_used)]
 
 use std::fmt::Write as _;
+use std::fs;
+use std::process::Command;
 
 use cucumber::{World, given, then, when};
 use gigogne::extraction::map::{Classification, ComponentFiles, DomainFiles, ProjectMap};
+use gigogne::extraction::{self, MAP_FILE};
+use tempfile::TempDir;
 
 #[derive(Debug, Default, World)]
 struct Project {
@@ -15,6 +19,9 @@ struct Project {
     covered: Vec<(String, String, String)>,
     files: Vec<String>,
     result: Classification,
+    /// Dépôt Git réel, pour les scénarios qui parlent de commits.
+    repository: Option<TempDir>,
+    error: Option<String>,
 }
 
 impl Project {
@@ -22,6 +29,10 @@ impl Project {
         if let Some(name) = &self.without_map {
             return ProjectMap::single_domain(name);
         }
+        ProjectMap::parse(&self.map_file()).expect("la carte du scénario est valide")
+    }
+
+    fn map_file(&self) -> String {
         let mut yaml = String::from("domains:\n");
         let mut current = None;
         for (domain, component, path) in &self.covered {
@@ -35,7 +46,21 @@ impl Project {
             )
             .unwrap();
         }
-        ProjectMap::parse(&yaml).expect("la carte du scénario est valide")
+        yaml
+    }
+
+    fn write(&mut self, file: &str, content: &str) {
+        let root = self.repository.get_or_insert_with(new_repository).path();
+        let path = root.join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    }
+
+    fn commit(&mut self, tag: &str) {
+        let root = self.repository.get_or_insert_with(new_repository);
+        git(root, &["add", "."]);
+        git(root, &["commit", "-q", "-m", tag]);
+        git(root, &["tag", tag]);
     }
 
     fn component(&self, name: &str) -> &ComponentFiles {
@@ -46,6 +71,24 @@ impl Project {
             .find(|c| c.name == name)
             .unwrap_or_else(|| panic!("composant « {name} » absent de {:?}", self.result))
     }
+}
+
+fn new_repository() -> TempDir {
+    let root = TempDir::new().unwrap();
+    git(&root, &["init", "-q"]);
+    root
+}
+
+/// Lance Git sans dépendre de la configuration de la machine.
+fn git(root: &TempDir, args: &[&str]) {
+    let status = Command::new("git")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+        .arg("-C")
+        .arg(root.path())
+        .args(args)
+        .status();
+    assert!(status.unwrap().success(), "git {args:?}");
 }
 
 fn file_count(domain: &DomainFiles) -> usize {
@@ -70,6 +113,50 @@ fn project_without_map(p: &mut Project, name: String) {
 #[given(regex = r"^un projet contenant « (.+) »$")]
 fn project_with_file(p: &mut Project, file: String) {
     p.files.push(file);
+}
+
+#[given(regex = r"^un commit « ([^»]+) » (?:sans carte, )?contenant « ([^»]+) »$")]
+fn commit_with_file(p: &mut Project, tag: String, file: String) {
+    p.write(&file, "v1");
+    p.commit(&tag);
+}
+
+#[given(regex = r"^une carte, ajoutée depuis, où « ([^»]+) » couvre « ([^»]+) »$")]
+fn map_added_since(p: &mut Project, component: String, path: String) {
+    component_covers(p, component, path);
+}
+
+#[given(regex = r"^un fichier « ([^»]+) » ajouté depuis$")]
+fn file_added_since(p: &mut Project, file: String) {
+    p.write(&file, "ajouté depuis");
+}
+
+#[given(regex = r"^un projet sans commit « [^»]+ »$")]
+fn project_without_commit(p: &mut Project) {
+    p.write("main.rs", "contenu");
+    p.commit("v1");
+}
+
+#[when(regex = r"^je demande l'instantané de « ([^»]+) »$")]
+fn ask_for_snapshot(p: &mut Project, revision: String) {
+    if !p.covered.is_empty() {
+        let map = p.map_file();
+        p.write(MAP_FILE, &map);
+    }
+    let root = p.repository.as_ref().unwrap().path();
+    match extraction::snapshot(root, &revision) {
+        Ok(snapshot) => p.result = snapshot.classification,
+        Err(error) => p.error = Some(error.to_string()),
+    }
+}
+
+#[then(regex = r"^l'erreur indique que « ([^»]+) » est introuvable$")]
+fn error_says_not_found(p: &mut Project, revision: String) {
+    let error = p.error.as_deref().expect("une erreur est attendue");
+    assert!(
+        error.contains(&format!("« {revision} » est introuvable")),
+        "{error}"
+    );
 }
 
 #[when("je demande la carte du projet")]

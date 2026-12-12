@@ -1,5 +1,6 @@
 //! L'inventaire : les fichiers d'un projet, tels que Git les connaît.
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -25,8 +26,7 @@ impl std::error::Error for InventoryError {}
 
 /// Liste les fichiers du projet qui contient `path`, sauf ceux que Git ignore.
 pub fn read(path: &Path) -> Result<Inventory, InventoryError> {
-    let top = git(path, &["rev-parse", "--show-toplevel"])?;
-    let root = PathBuf::from(top.trim_end_matches(['\r', '\n']));
+    let root = project_root(path)?;
     let listed = git(
         &root,
         &[
@@ -49,6 +49,39 @@ pub fn read(path: &Path) -> Result<Inventory, InventoryError> {
     Ok(Inventory { root, files })
 }
 
+/// Racine du projet qui contient `path`.
+pub fn project_root(path: &Path) -> Result<PathBuf, InventoryError> {
+    let top = git(path, &["rev-parse", "--show-toplevel"])?;
+    Ok(PathBuf::from(top.trim_end_matches(['\r', '\n'])))
+}
+
+/// Les fichiers d'un commit, avec l'empreinte Git de leur contenu.
+pub fn read_commit(
+    root: &Path,
+    revision: &str,
+) -> Result<BTreeMap<String, String>, InventoryError> {
+    let commit = format!("{revision}^{{commit}}");
+    let commit = git(
+        root,
+        &["rev-parse", "--verify", "--end-of-options", &commit],
+    )
+    .map_err(|_| {
+        InventoryError(format!(
+            "Le commit « {revision} » est introuvable. \
+                 Lance « git log --oneline » pour voir ceux qui existent."
+        ))
+    })?;
+    let listed = git(
+        root,
+        &["ls-tree", "-r", "-z", "--full-tree", commit.trim_end()],
+    )?;
+    // Chaque entrée a la forme « mode type empreinte<tabulation>chemin ».
+    Ok(listed
+        .split('\0')
+        .filter_map(|entry| entry.split_once('\t'))
+        .filter_map(|(info, file)| Some((file.to_owned(), info.rsplit(' ').next()?.to_owned())))
+        .collect())
+}
 fn git(path: &Path, args: &[&str]) -> Result<String, InventoryError> {
     let output = Command::new("git")
         .arg("-C")

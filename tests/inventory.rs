@@ -6,11 +6,17 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
-use gigogne::extraction::inventory;
+use gigogne::extraction::{inventory, snapshot};
 use tempfile::TempDir;
 
 fn git(root: &Path, args: &[&str]) {
-    let status = Command::new("git").arg("-C").arg(root).args(args).status();
+    let status = Command::new("git")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .status();
     assert!(status.unwrap().success(), "git {args:?}");
 }
 
@@ -76,6 +82,57 @@ fn explains_what_to_do_outside_a_repository() {
     let dir = TempDir::new().unwrap();
 
     let error = inventory::read(dir.path()).unwrap_err().to_string();
+
+    assert!(error.contains("git init"), "{error}");
+}
+
+fn commit_all(root: &Path, tag: &str) {
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", tag]);
+    git(root, &["tag", tag]);
+}
+
+#[test]
+fn a_snapshot_reveals_which_contents_changed() {
+    let repo = repository(&["same.rs", "src/été changé.rs"]);
+    commit_all(repo.path(), "v1");
+    fs::write(repo.path().join("src/été changé.rs"), "autre contenu").unwrap();
+    commit_all(repo.path(), "v2");
+
+    let before = snapshot(repo.path(), "v1").unwrap().hashes;
+    let after = snapshot(repo.path(), "v2").unwrap().hashes;
+
+    assert_eq!(before.len(), 2);
+    assert_eq!(before["same.rs"], after["same.rs"]);
+    assert_ne!(before["src/été changé.rs"], after["src/été changé.rs"]);
+}
+
+#[test]
+fn a_snapshot_covers_the_whole_project_from_a_subfolder() {
+    let repo = repository(&["root.rs", "src/main.rs"]);
+    commit_all(repo.path(), "v1");
+
+    let snapshot = snapshot(&repo.path().join("src"), "v1").unwrap();
+
+    assert!(snapshot.hashes.contains_key("root.rs"));
+    assert!(snapshot.hashes.contains_key("src/main.rs"));
+}
+
+#[test]
+fn a_revision_is_never_taken_for_a_git_option() {
+    let repo = repository(&["main.rs"]);
+    commit_all(repo.path(), "v1");
+
+    let error = snapshot(repo.path(), "--all").unwrap_err().to_string();
+
+    assert!(error.contains("« --all » est introuvable"), "{error}");
+}
+
+#[test]
+fn a_snapshot_outside_a_repository_explains_what_to_do() {
+    let dir = TempDir::new().unwrap();
+
+    let error = snapshot(dir.path(), "v1").unwrap_err().to_string();
 
     assert!(error.contains("git init"), "{error}");
 }
