@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import ComponentBox from './ComponentBox.vue'
+import FileList from './FileList.vue'
+import MapBox from './MapBox.vue'
+import { changedFiles, count, type PageData, type PageDomain } from './page-data'
+
+const props = defineProps<{ data: PageData }>()
+
+const components = props.data.domains.flatMap((domain) => domain.components)
+const changed = components.filter((component) => component.status !== 'unchanged').length
+const unmapped = changedFiles(props.data.unmapped).length
+
+/** Sans carte, le domaine et son composant sont une même chose : une boîte suffit. */
+function onlyComponent(domain: PageDomain) {
+  const [first, ...others] = domain.components
+  return first && others.length === 0 && first.name === domain.name ? first : undefined
+}
+</script>
+
+<template>
+  <main>
+    <header>
+      <h1>Ce qui a changé</h1>
+      <p>
+        De <code>{{ data.before }}</code> à <code>{{ data.after }}</code>
+      </p>
+      <p v-if="changed === 0 && unmapped === 0">Aucun changement.</p>
+      <p v-else-if="components.length > 1">
+        {{ count(changed, 'composant') }} {{ changed > 1 ? 'changés' : 'changé' }} sur
+        {{ components.length }}
+      </p>
+    </header>
+
+    <section v-if="unmapped" class="unmapped" data-unmapped>
+      <h2>Non rangé</h2>
+      <p>Ces fichiers ont changé, mais aucun composant de la carte ne les couvre.</p>
+      <FileList :files="data.unmapped" />
+    </section>
+
+    <template v-for="domain in data.domains" :key="domain.id">
+      <ComponentBox v-if="onlyComponent(domain)" :component="onlyComponent(domain)!" />
+      <MapBox
+        v-else
+        :name="domain.name"
+        :status="domain.status"
+        :detail="count(domain.components.length, 'composant')"
+        :open="domain.status !== 'unchanged'"
+        openable
+      >
+        <div class="components">
+          <ComponentBox
+            v-for="component in domain.components"
+            :key="component.id"
+            :component="component"
+          />
+        </div>
+      </MapBox>
+    </template>
+  </main>
+</template>
+
+<style scoped>
+main {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 2rem 1rem 4rem;
+}
+header {
+  margin-bottom: 0.75rem;
+}
+h1 {
+  margin: 0 0 0.35rem;
+  font-size: 1.6rem;
+  line-height: 1.25;
+}
+p {
+  margin: 0.15rem 0;
+  color: var(--soft);
+}
+code {
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.components {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+  align-items: start;
+  gap: 0.6rem;
+}
+.unmapped {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--alert);
+  border-radius: 8px;
+}
+.unmapped h2 {
+  margin: 0;
+  color: var(--alert);
+  font-size: 1rem;
+}
+.unmapped p {
+  margin-bottom: 0.5rem;
+}
+</style>

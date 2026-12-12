@@ -38,6 +38,7 @@ marque-la « fait à la main » et ajoute le manque à `docs/manques.md`.
 - `cargo run -q -- map` : domaines, composants et fichiers non rangés
 - `cargo run -q -- diff main` : composants changés depuis `main`, travail commité seulement
 - `cargo test` : toutes les couches
+- Dans `web/`, avec Node 22 ou plus : `npm ci --ignore-scripts`, puis `npm test`, `npm run check` et `npm run dev`
 - `cargo fmt --check` et `cargo clippy --all-targets -- -D warnings` : avant chaque commit
 
 ## Interdits
