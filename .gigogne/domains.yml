@@ -1,0 +1,32 @@
+# Carte de Gigogne : relie les dossiers aux domaines et composants.
+# Les domaines à venir (framing, comparison, rendering) seront ajoutés avec leur premier composant.
+domains:
+  extraction:
+    name: Extraction
+    components:
+      map:
+        name: Carte
+        paths: [src/extraction, features/extraction, tests/extraction.rs]
+      inventory:
+        name: Inventaire
+        paths: [src/extraction/inventory.rs, tests/inventory.rs]
+  shared:
+    name: Socle
+    components:
+      cli:
+        name: Ligne de commande
+        paths: [src/main.rs, src/cli.rs, tests/cli.rs]
+      project:
+        name: Projet
+        paths:
+          - .agents
+          - .claude
+          - .gigogne
+          - .gitignore
+          - AGENTS.md
+          - CLAUDE.md
+          - Cargo.lock
+          - Cargo.toml
+          - clippy.toml
+          - docs
+          - src/lib.rs
