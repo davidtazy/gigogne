@@ -1,5 +1,5 @@
 /** Place les domaines et leurs flux : les données descendent, les boîtes ne se recouvrent pas. */
-import type { PageDomain, PageFlow } from './page-data'
+import { isChanged, type PageDomain, type PageFlow } from './page-data'
 
 export interface Rect {
   x: number
@@ -108,7 +108,9 @@ function boxHeight(domain: PageDomain): number {
 }
 
 function labelHeight(flow: PageFlow): number {
-  return 4 + 18 * lines(flow.data, 20)
+  const former = flow.former ? lines(flow.former, 20) : 0
+  const status = isChanged(flow) ? 1 : 0
+  return 4 + 18 * (former + lines(flow.data, 20) + status)
 }
 
 const rect = ({ x, y, width, height }: Rect): Rect => ({ x, y, width, height })

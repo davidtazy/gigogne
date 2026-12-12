@@ -6,6 +6,8 @@ export interface PageData {
   domains: PageDomain[]
   /** Déclarés dans la carte, pas vérifiés dans le code. */
   flows?: PageFlow[]
+  /** Commit dont la carte est illisible : les flux n'ont pas pu être comparés. */
+  unreadable_map?: string
   unmapped: PageFiles
   scenarios?: PageScenarios
   /** Absent sans rapport de tests. */
@@ -45,6 +47,10 @@ export interface PageFlow {
   from: string
   to: string
   data: string
+  /** Absent : on ne sait pas s'il a changé. */
+  status?: Status
+  /** Données envoyées avant, si elles ont changé. */
+  former?: string
 }
 
 export interface PageDomain {
@@ -92,23 +98,22 @@ export function count(quantity: number, noun: string): string {
   return `${quantity} ${noun}${quantity > 1 ? 's' : ''}`
 }
 
-/** « 1 modifié, 2 ajoutés » : d'abord ce que le développeur avait validé. Vide s'il n'y a rien. */
-export function scenarioSummary({ features, unreadable }: PageScenarios): string {
-  const scenarios = features.flatMap((feature) => feature.scenarios)
+/** « 1 modifié, 2 ajoutés » : d'abord ce qui existait déjà. Vide si rien n'a changé. */
+export function statusSummary(statuses: (Status | undefined)[]): string {
   const words = { modified: 'modifié', deleted: 'supprimé', added: 'ajouté' }
-  const parts = (['modified', 'deleted', 'added'] as const)
-    .map((status) => ({
-      quantity: scenarios.filter((scenario) => scenario.status === status).length,
-      word: words[status],
-    }))
+  return (['modified', 'deleted', 'added'] as const)
+    .map((status) => ({ quantity: statuses.filter((s) => s === status).length, word: words[status] }))
     .filter(({ quantity }) => quantity > 0)
     .map(({ quantity, word }) => count(quantity, word))
-  if (unreadable.length) {
-    parts.push(`${count(unreadable.length, 'fichier')} ${unreadable.length > 1 ? 'illisibles' : 'illisible'}`)
-  }
-  return parts.join(', ')
+    .join(', ')
 }
 
+/** Les scénarios changés, puis les fichiers illisibles. Vide s'il n'y a rien. */
+export function scenarioSummary({ features, unreadable }: PageScenarios): string {
+  const statuses = features.flatMap((feature) => feature.scenarios.map((scenario) => scenario.status))
+  const files = `${count(unreadable.length, 'fichier')} ${unreadable.length > 1 ? 'illisibles' : 'illisible'}`
+  return [statusSummary(statuses), unreadable.length && files].filter(Boolean).join(', ')
+}
 /** Ce que disent les tests, en commençant par ce qui doit alerter. */
 export function testSummary({ scenarios, results }: PageData): string {
   if (!results) return ''
@@ -124,4 +129,9 @@ export function testSummary({ scenarios, results }: PageData): string {
   ].filter(Boolean)
   if (parts.length) return parts.join(', ')
   return results.outdated.length ? 'à relancer' : 'aucun scénario en échec'
+}
+
+/** Vrai si l'on sait que ce flux a changé. */
+export function isChanged({ status }: PageFlow): boolean {
+  return status !== undefined && status !== 'unchanged'
 }

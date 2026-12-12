@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
+use gigogne::comparison::flows::{self, FlowChanges};
 use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
@@ -121,10 +122,13 @@ fn diff(
     let departure = extraction::snapshot(path, before)?;
     let arrival = extraction::snapshot(path, after)?;
     let delta = comparison::compare(&departure, &arrival);
-    if delta == Delta::default() {
+    let flows = flows::read_changes(path, before, after)?;
+    let mut blocks = vec![render_delta(&delta), render_flows(&flows)];
+    blocks.retain(|block| !block.is_empty());
+    if blocks.is_empty() {
         return Ok(format!("Aucun changement entre {before} et {after}.\n"));
     }
-    Ok(render_delta(&delta))
+    Ok(blocks.join("\n"))
 }
 
 /// Tout ce que la page affiche : composants, scénarios et résultats de tests.
@@ -137,10 +141,12 @@ fn page_data(
     let departure = extraction::snapshot(path, before)?;
     let arrival = extraction::snapshot(path, after)?;
     let delta = comparison::compare(&departure, &arrival);
+    let flows = flows::read_changes(path, before, after)?;
     let scenarios = scenarios::read_changes(path, before, after)?;
     let results = read_results(path, after, tests)?;
     Ok(
         PageData::new(before, after, &delta, &arrival.classification)
+            .with_flows(&flows)
             .with_scenarios(&scenarios, results.as_ref()),
     )
 }
@@ -337,6 +343,34 @@ fn render_delta(delta: &Delta) -> String {
             summary(&delta.unmapped),
             list(&unmapped)
         );
+    }
+    text
+}
+
+/// Les flux changés, avec les données d'avant et d'après.
+fn render_flows(changes: &FlowChanges) -> String {
+    if let Some(revision) = &changes.unreadable {
+        return format!("FLUX  non comparés : la carte de {revision} est illisible\n");
+    }
+    if changes.flows.is_empty() {
+        return String::new();
+    }
+    let rows = changes.flows.iter().map(|flow| {
+        let ends = format!("{} → {}", flow.from.name, flow.to.name);
+        vec![ends, label(flow.status).to_owned()]
+    });
+    let mut text = String::from("FLUX\n");
+    for (flow, row) in changes.flows.iter().zip(align(&rows.collect::<Vec<_>>())) {
+        text += &row;
+        if let Some(former) = &flow.former {
+            text += &format!("      - {former}\n");
+        }
+        let sign = if flow.status == Status::Deleted {
+            '-'
+        } else {
+            '+'
+        };
+        text += &format!("      {sign} {}\n", flow.data);
     }
     text
 }

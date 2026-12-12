@@ -5,7 +5,7 @@ import DomainDiagram from './DomainDiagram.vue'
 import FileList from './FileList.vue'
 import MapBox from './MapBox.vue'
 import ScenarioList from './ScenarioList.vue'
-import { changedFiles, count, scenarioSummary, testSummary, type PageData, type PageDomain } from './page-data'
+import { changedFiles, count, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
 
 const props = defineProps<{ data: PageData }>()
 
@@ -14,6 +14,9 @@ const changed = components.filter((component) => component.status !== 'unchanged
 const unmapped = changedFiles(props.data.unmapped).length
 const scenarios = props.data.scenarios && scenarioSummary(props.data.scenarios)
 const tests = testSummary(props.data)
+const flows = props.data.unreadable_map
+  ? `non comparés, la carte de ${props.data.unreadable_map} est illisible`
+  : statusSummary((props.data.flows ?? []).map((flow) => flow.status))
 const alerts = props.data.results?.regressions.length || props.data.results?.outdated.length
 
 // Un schéma sans responsabilité ni flux répéterait les boîtes ; avec un seul domaine, il n'apprend rien.
@@ -53,6 +56,7 @@ function onlyComponent(domain: PageDomain) {
         {{ count(changed, 'composant') }} {{ changed > 1 ? 'changés' : 'changé' }} sur
         {{ components.length }}
       </p>
+      <p v-if="flows">Flux : {{ flows }}</p>
       <p v-if="scenarios">
         Scénarios : <a href="#scenarios">{{ scenarios }}</a>
       </p>

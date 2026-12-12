@@ -416,3 +416,105 @@ fn the_page_carries_the_test_results() {
     let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
     assert!(page.contains(stdout(&json).trim_end()));
 }
+
+/// `v1` puis `v2` : un flux ajouté, un modifié et un supprimé.
+fn project_with_changed_flows() -> (TempDir, PathBuf) {
+    let map = |a: &str, b: &str| {
+        format!(
+            "domains:\n\
+             \x20 a: {{ name: A, sends: {{ {a} }}, components: {{ x: {{ name: X, paths: [a, .gigogne] }} }} }}\n\
+             \x20 b: {{ name: Bien, sends: {{ {b} }}, components: {{ y: {{ name: Y, paths: [b] }} }} }}\n\
+             \x20 c: {{ name: C, components: {{ z: {{ name: Z, paths: [c] }} }} }}\n"
+        )
+    };
+    let (dir, root) = project(&[
+        (".gigogne/domains.yml", &map("b: ancien, c: mails", "")),
+        ("a/1", ""),
+        ("b/1", ""),
+        ("c/1", ""),
+    ]);
+    commit_all(&root, "v1");
+    write(
+        &root,
+        ".gigogne/domains.yml",
+        &map("b: nouveau", "c: factures"),
+    );
+    commit_all(&root, "v2");
+    (dir, root)
+}
+
+#[test]
+fn a_diff_shows_the_flows_that_changed() {
+    let (_dir, root) = project_with_changed_flows();
+
+    let output = gigogne(&root, &["diff", "v1"]);
+
+    assert_eq!(
+        stdout(&output),
+        "\
+A    modifié
+  X  modifié  1 modifié
+
+FLUX
+  A → Bien  modifié
+      - ancien
+      + nouveau
+  A → C     supprimé
+      - mails
+  Bien → C  ajouté
+      + factures
+"
+    );
+}
+
+#[test]
+fn the_page_carries_the_flows_that_changed() {
+    let (_dir, root) = project_with_changed_flows();
+
+    let output = gigogne(&root, &["diff", "v1", "--json"]);
+
+    let data: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let flows = data["flows"].as_array().unwrap();
+    let found: Vec<_> = flows
+        .iter()
+        .map(|f| format!("{}{} {} {}", f["from"], f["to"], f["status"], f["former"]))
+        .collect();
+    assert_eq!(
+        found,
+        [
+            r#""a""b" "modified" "ancien""#,
+            r#""a""c" "deleted" null"#,
+            r#""b""c" "added" null"#,
+        ]
+    );
+}
+
+#[test]
+fn an_unreadable_former_map_is_said() {
+    let (_dir, root) = project(&[(".gigogne/domains.yml", "domains: {}"), ("a/1", "")]);
+    commit_all(&root, "v1");
+    let map = "domains: { a: { name: A, components: { x: { name: X, paths: [.] } } } }";
+    write(&root, ".gigogne/domains.yml", map);
+    commit_all(&root, "v2");
+
+    let text = stdout(&gigogne(&root, &["diff", "v1"]));
+    let json = stdout(&gigogne(&root, &["diff", "v1", "--json"]));
+
+    assert!(
+        text.ends_with("\nFLUX  non comparés : la carte de v1 est illisible\n"),
+        "{text}"
+    );
+    assert!(json.contains(r#""unreadable_map":"v1""#), "{json}");
+}
+
+#[test]
+fn flows_are_new_when_the_map_is_new() {
+    let (_dir, root) = project(&[("billing/a", "")]);
+    commit_all(&root, "v1");
+    write(&root, ".gigogne/domains.yml", DESCRIBED_MAP);
+    commit_all(&root, "v2");
+
+    let text = stdout(&gigogne(&root, &["diff", "v1"]));
+
+    assert!(text.contains("Commande → Facturation  ajouté"), "{text}");
+}

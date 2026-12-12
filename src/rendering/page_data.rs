@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
+use crate::comparison::flows::FlowChanges;
 use crate::comparison::{ComponentDelta, Delta, FileChanges, Status};
 use crate::extraction::map::Classification;
 use crate::framing::results::{Outcome, Results};
@@ -24,6 +25,9 @@ pub struct PageData {
     /// Déclarés dans la carte, pas vérifiés dans le code.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub flows: Vec<PageFlow>,
+    /// Commit dont la carte est illisible : les flux n'ont pas pu être comparés.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unreadable_map: Option<String>,
     /// Changements dans des fichiers qu'aucun composant ne couvre.
     pub unmapped: PageFiles,
     pub scenarios: PageScenarios,
@@ -116,6 +120,10 @@ pub struct PageFlow {
     pub from: String,
     pub to: String,
     pub data: String,
+    pub status: PageStatus,
+    /// Données envoyées avant, si elles ont changé.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub former: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -213,6 +221,8 @@ impl PageData {
             from: flow.from.clone(),
             to: flow.to.clone(),
             data: flow.data.clone(),
+            status: PageStatus::Unchanged,
+            former: None,
         });
         let flows = flows.collect();
         Self {
@@ -220,11 +230,38 @@ impl PageData {
             before: before.to_owned(),
             after: after.to_owned(),
             flows,
+            unreadable_map: None,
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
             scenarios: PageScenarios::default(),
             results: None,
         }
+    }
+
+    /// Signale les flux changés, et remet sur le schéma ceux qui ont disparu.
+    #[must_use]
+    pub fn with_flows(mut self, changes: &FlowChanges) -> Self {
+        for delta in &changes.flows {
+            let (from, to) = (&delta.from.id, &delta.to.id);
+            let same_ends = |flow: &&mut PageFlow| flow.from == *from && flow.to == *to;
+            let shown = |id: &String| self.domains.iter().any(|domain| domain.id == *id);
+            if let Some(flow) = self.flows.iter_mut().find(same_ends) {
+                flow.status = delta.status.into();
+                flow.former.clone_from(&delta.former);
+            } else if delta.status == Status::Deleted && shown(from) && shown(to) {
+                self.flows.push(PageFlow {
+                    from: from.clone(),
+                    to: to.clone(),
+                    data: delta.data.clone(),
+                    status: PageStatus::Deleted,
+                    former: None,
+                });
+            }
+        }
+        self.flows
+            .sort_by(|a, b| (&a.from, &a.to).cmp(&(&b.from, &b.to)));
+        self.unreadable_map.clone_from(&changes.unreadable);
+        self
     }
 
     /// Ajoute les scénarios changés, regroupés par fonctionnalité, et ce que les tests en disent.
@@ -393,7 +430,7 @@ impl From<&FileChanges> for PageFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::comparison::compare;
+    use crate::comparison::{compare, flows};
     use crate::extraction::Snapshot;
     use crate::extraction::map::ProjectMap;
     use crate::framing::results::Report;
@@ -564,6 +601,20 @@ domains:
         assert_eq!(page.domains[0].responsibility.as_deref(), Some("Trier"));
         let flows: Vec<_> = page.flows.iter().map(|f| f.data.as_str()).collect();
         assert_eq!(flows, ["tri"]);
+        assert_follows_schema(&page);
+
+        // « b » reçoit autre chose, et un flux vers « c », absent de la page, a disparu.
+        let former = map.replace("b: tri", "b: vrac");
+        let current = map.replace(", c: rien", "");
+        let [former, current] =
+            [former, current].map(|map| ProjectMap::parse(&map).unwrap().classify(&[]));
+        let page = page.with_flows(&FlowChanges {
+            flows: flows::compare(&former, &current),
+            unreadable: Some("v1".into()),
+        });
+        assert_eq!(page.flows.len(), 1);
+        assert_eq!(page.flows[0].status, PageStatus::Modified);
+        assert_eq!(page.flows[0].former.as_deref(), Some("vrac"));
         assert_follows_schema(&page);
     }
     #[test]
