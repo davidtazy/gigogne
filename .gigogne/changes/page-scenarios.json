@@ -1,0 +1,11 @@
+{
+  "goal": "Lire sur la page les scénarios ajoutés, modifiés ou supprimés par une évolution",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-16", "RENDERING-17", "RENDERING-18", "RENDERING-19", "RENDERING-20"],
+  "expected": ["rendering.page", "rendering.generation", "shared.project"],
+  "notes": [
+    "Génération change seulement parce que la page compilée est commitée",
+    "Les scénarios sont après l'architecture ; une ligne en haut de la page y mène",
+    "Les outils communs aux tests de la page passent dans un fichier partagé, sans changer les tests existants"
+  ]
+}

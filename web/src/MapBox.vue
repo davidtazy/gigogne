@@ -5,6 +5,8 @@ import StatusTag from './StatusTag.vue'
 
 const props = defineProps<{
   name: string
+  /** Identifiant affiché avant le nom. */
+  prefix?: string
   status: Status
   detail: string
   /** Faux quand il n'y a rien à voir à l'intérieur. */
@@ -27,8 +29,9 @@ const contentId = useId()
       @click="openable && (isOpen = !isOpen)"
     >
       <span v-if="openable" class="chevron" :class="{ turned: isOpen }" aria-hidden="true">›</span>
+      <span v-if="prefix" class="prefix">{{ prefix }}</span>
       <span class="name">{{ name }}</span>
-      <span class="detail">{{ detail }}</span>
+      <span v-if="detail" class="detail">{{ detail }}</span>
       <StatusTag :status="status" />
     </component>
     <div v-if="isOpen" :id="contentId" class="content"><slot /></div>
@@ -78,6 +81,11 @@ button.header:focus-visible {
 .name {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+.prefix {
+  color: var(--soft);
+  font-size: 0.875rem;
+  white-space: nowrap;
 }
 .detail {
   flex: 1;
