@@ -257,3 +257,25 @@ fn a_script_without_scenarios_says_so() {
         "Aucun scénario n'a changé entre v1 et HEAD.\n"
     );
 }
+
+#[test]
+fn the_page_data_and_the_page_carry_the_changed_scenarios() {
+    let (_dir, root) = project(&[("backup.sh", "1")]);
+    commit_all(&root, "v1");
+    write(
+        &root,
+        "backup.feature",
+        "Feature: Backup\n  Scenario: Copy\n    Then it is copied\n",
+    );
+    commit_all(&root, "v2");
+
+    let json = stdout(&gigogne(&root, &["diff", "v1", "--json"]));
+    gigogne(&root, &["build", "v1"]);
+
+    let data: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let scenario = &data["scenarios"]["features"][0]["scenarios"][0];
+    assert_eq!(scenario["title"], "Copy");
+    assert_eq!(scenario["status"], "added");
+    let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
+    assert!(page.contains(json.trim_end()));
+}
