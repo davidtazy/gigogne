@@ -1,4 +1,5 @@
 # language: fr
+@guidance.guide
 Fonctionnalité: Relier les scénarios aux composants qu'ils protègent
 
   Règle: L'agent déclare les liens, le développeur les valide

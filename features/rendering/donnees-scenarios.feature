@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page_data
 Fonctionnalité: Donner les scénarios à la page
 
   Règle: La page reçoit les scénarios changés en entier

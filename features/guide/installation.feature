@@ -1,4 +1,5 @@
 # language: fr
+@guidance.guide
 Fonctionnalité: Installer Gigogne dans un projet
 
   Règle: L'agent du projet sait comment travailler avec Gigogne

@@ -1,4 +1,5 @@
 # language: fr
+@guidance.guide
 Fonctionnalité: Garder une architecture juste
 
   Règle: La carte suit le code

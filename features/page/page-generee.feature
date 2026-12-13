@@ -1,4 +1,5 @@
 # language: fr
+@rendering.generation
 Fonctionnalité: Générer la page d'une évolution
 
   Règle: La page montre l'évolution demandée

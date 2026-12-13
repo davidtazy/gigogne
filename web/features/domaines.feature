@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Voir les domaines et leurs flux
 
   Règle: Le premier niveau dit qui fait quoi

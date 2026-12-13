@@ -1,4 +1,5 @@
 # language: fr
+@extraction.map
 Fonctionnalité: Décrire les domaines et leurs flux
 
   Règle: La carte dit à quoi sert chaque domaine

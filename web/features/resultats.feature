@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Lire les résultats de tests sur la page
 
   Règle: Un échec se voit sans cliquer

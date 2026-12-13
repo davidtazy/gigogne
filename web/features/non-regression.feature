@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Voir que les comportements existants marchent toujours
 
   Règle: Seul un scénario vérifié compte comme réussi

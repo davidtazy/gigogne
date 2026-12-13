@@ -1,4 +1,5 @@
 # language: fr
+@framing.results
 Fonctionnalité: Savoir si les scénarios réussissent
 
   Règle: Le résultat vient du rapport de l'outil de test

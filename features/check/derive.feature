@@ -1,4 +1,5 @@
 # language: fr
+@comparison.check @extraction.map @framing.scenarios
 Fonctionnalité: Contrôler que la carte et les scénarios suivent le code
 
   Règle: Une dérive prouvée fait échouer le contrôle

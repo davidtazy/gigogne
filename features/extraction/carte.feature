@@ -1,4 +1,5 @@
 # language: fr
+@extraction.map
 Fonctionnalité: Ranger les fichiers d'un projet par domaine
 
   Règle: Un fichier appartient au composant qui couvre son dossier

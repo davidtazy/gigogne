@@ -1,4 +1,5 @@
 # language: fr
+@framing.scenarios
 Fonctionnalité: Voir ce qui a changé dans un scénario
 
   Règle: Un scénario modifié montre l'avant et l'après

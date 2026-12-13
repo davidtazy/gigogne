@@ -1,4 +1,5 @@
 # language: fr
+@rendering.generation @extraction.inventory
 Fonctionnalité: Générer la page d'une évolution
 
   Règle: La page est toujours celle de la dernière demande

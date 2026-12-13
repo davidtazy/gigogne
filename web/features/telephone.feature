@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Suivre une évolution depuis un téléphone
 
   Règle: L'architecture reste un schéma, même sur un petit écran

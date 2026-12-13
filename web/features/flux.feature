@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Voir les flux qui ont changé
 
   Règle: Un flux changé se voit sans cliquer

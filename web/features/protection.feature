@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Voir quels scénarios protègent les composants modifiés
 
   Règle: Le lien entre un scénario et un composant est déclaré, pas mesuré

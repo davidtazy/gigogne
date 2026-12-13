@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Voir les écarts avec l'intention
 
   Règle: Ce qui n'était pas annoncé se voit en premier
