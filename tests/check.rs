@@ -118,6 +118,22 @@ fn scenario_with_an_unknown_component(p: &mut Project, component: String) {
     p.write(BILLING, &feature.replace("Fonctionnalité", &links));
 }
 
+#[given("un domaine « Courrier » sans fichier de scénarios")]
+fn domain_without_feature_file(p: &mut Project) {
+    fs::remove_file(p.dir.path().join(MAILING)).unwrap();
+    let map = MAP.replace("[src/mail, features/mailing]", "[src/mail]");
+    p.write(".gigogne/domains.yml", &map);
+}
+
+#[given("un scénario de « Facturation » relié à un composant de « Courrier »")]
+fn scenario_linked_to_another_domain(p: &mut Project) {
+    let feature = feature("FACTURE-1", "une facture envoyée");
+    p.write(
+        BILLING,
+        &feature.replace("Fonctionnalité", "@mailing.mailer\nFonctionnalité"),
+    );
+}
+
 #[given("un projet dont la carte et les scénarios sont à jour")]
 fn project_up_to_date(_: &mut Project) {}
 
@@ -162,6 +178,12 @@ fn fails_and_names_the_scenario(p: &mut Project) {
     assert!(block.contains("FACTURE-1"), "{block}");
     assert!(!block.contains("billing.invoice"), "{block}");
     assert!(!p.output.as_ref().unwrap().status.success());
+}
+
+#[then("« Courrier » n'est pas signalé comme sans scénario")]
+fn domain_is_protected(p: &mut Project) {
+    // Rien d'autre ne cloche : le silence ne vient pas d'une autre erreur.
+    everything_is_up_to_date(p);
 }
 
 #[then("la réponse dit que tout est à jour")]
