@@ -1,5 +1,6 @@
 //! Domaine Comparaison : ce qui a changé entre deux instantanés.
 
+pub mod check;
 pub mod flows;
 
 use std::collections::BTreeMap;

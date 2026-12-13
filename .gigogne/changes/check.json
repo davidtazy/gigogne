@@ -1,0 +1,13 @@
+{
+  "goal": "Signaler quand la carte ou les scénarios ne correspondent plus au code, avec gigogne check",
+  "domain": "comparison",
+  "scenarios": ["COMPARISON-10", "COMPARISON-11", "COMPARISON-12", "COMPARISON-13", "COMPARISON-14"],
+  "expected": ["comparison.check", "extraction.map", "shared.cli", "shared.project"],
+  "flows": ["framing -> comparison : scénarios", "extraction -> comparison : instantanés et carte"],
+  "notes": [
+    "comparison.check est un nouveau composant",
+    "extraction.map donne seulement accès à la carte et à ses chemins : sans cela, le contrôle devrait relire le YAML lui-même",
+    "Budget mental dépassé : 2 domaines sur 1, 4 composants sur 3",
+    "Le Socle n'est pas signalé comme sans scénario"
+  ]
+}

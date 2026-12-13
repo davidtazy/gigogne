@@ -17,6 +17,7 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Montrer sur la page un flux supprimé dont un domaine n'y figure plus ; `gigogne diff` le montre déjà | Étape V2 | À planifier |
 | Distribuer Gigogne sans avoir à le compiler | Étape I | À planifier |
 | Vérifier qu'une valeur nommée d'un scénario est bien celle que son test utilise | Valeurs nommées | À planifier |
-| Signaler une valeur nommée dont le nom est introuvable dans le code | Valeurs nommées | Après le guide |
-| Lister les domaines sans aucun scénario, puis les composants | Essai sur un projet existant | Après le guide |
 | Reconnaître un déplacement : des fichiers déplacés apparaissent supprimés d'un composant et ajoutés à un autre | Domaine Accompagnement | À planifier |
+| Lister les composants sans aucun scénario ; `gigogne check` ne le dit que des domaines | Essai sur un projet existant | À planifier |
+| Signaler un nouveau fichier rangé par défaut dans le Socle : avec `paths: [.]`, conseillé par le guide, aucun fichier n'est jamais « non rangé » | Étape D1 | D3 |
+| Dire aux agents des autres projets de lancer `gigogne check` | Étape D1 | D3 |

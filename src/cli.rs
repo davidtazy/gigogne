@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
+use gigogne::comparison::check::{self, Drift};
 use gigogne::comparison::flows::{self, FlowChanges};
 use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
@@ -37,6 +38,8 @@ enum Command {
     Init,
     /// Affiche les domaines et composants du projet, et les fichiers non rangés.
     Map,
+    /// Signale ce qui, dans la carte et les scénarios, ne suit plus le code. Échoue s'il faut corriger.
+    Check,
     /// Affiche les composants ajoutés, modifiés ou supprimés entre deux commits.
     Diff {
         /// Commit de départ.
@@ -77,7 +80,14 @@ enum Command {
 
 pub fn run() -> ExitCode {
     let Cli { command } = Cli::parse();
+    let mut status = ExitCode::SUCCESS;
     let result = match command {
+        Command::Check => check::read(Path::new(".")).map(|drift| {
+            if drift.is_error() {
+                status = ExitCode::FAILURE;
+            }
+            render_drift(&drift)
+        }),
         Command::Init => init(),
         Command::Map => map(),
         Command::Diff {
@@ -100,7 +110,7 @@ pub fn run() -> ExitCode {
     match result {
         Ok(text) => {
             print!("{text}");
-            ExitCode::SUCCESS
+            status
         }
         Err(error) => {
             eprintln!("{error}");
@@ -142,6 +152,41 @@ fn init() -> Result<String, Box<dyn Error>> {
          « {request} »\n"
     ))
 }
+fn render_drift(drift: &Drift) -> String {
+    let mut blocks = Vec::new();
+    if !drift.unmapped.is_empty() {
+        let count = files(drift.unmapped.len());
+        blocks.push(format!("NON RANGÉ  {count}\n{}", list(&drift.unmapped)));
+    }
+    if !drift.missing_paths.is_empty() {
+        let rows = drift.missing_paths.iter();
+        let rows = rows.map(|(path, component)| vec![path.clone(), component.clone()]);
+        let rows = align(&rows.collect::<Vec<_>>()).concat();
+        blocks.push(format!("CHEMIN INTROUVABLE, cité par la carte\n{rows}"));
+    }
+    if !drift.unknown_names.is_empty() {
+        let rows = drift.unknown_names.iter();
+        let rows = rows.map(|(name, scenarios)| vec![name.clone(), scenarios.join(", ")]);
+        let rows = align(&rows.collect::<Vec<_>>()).concat();
+        blocks.push(format!("NOM INTROUVABLE dans le code\n{rows}"));
+    }
+    if !drift.unreadable.is_empty() {
+        let rows = drift.unreadable.iter();
+        let rows = rows.map(|u| format!("  {} ({})\n", u.file, u.reason));
+        blocks.push(format!("ILLISIBLE\n{}", rows.collect::<String>()));
+    }
+    if !drift.without_scenario.is_empty() {
+        let domains = drift.without_scenario.join(", ");
+        blocks.push(format!(
+            "SANS SCÉNARIO, à écrire au fil des évolutions\n  {domains}\n"
+        ));
+    }
+    if !drift.is_error() {
+        blocks.push("La carte et les scénarios suivent le code.\n".to_owned());
+    }
+    blocks.join("\n")
+}
+
 fn map() -> Result<String, Box<dyn Error>> {
     Ok(render(&extraction::read_project(Path::new("."))?))
 }

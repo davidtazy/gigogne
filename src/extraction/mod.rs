@@ -48,7 +48,7 @@ pub fn snapshot(path: &Path, revision: &str) -> Result<Snapshot, Box<dyn Error>>
 }
 
 /// La carte actuelle du projet, ou un domaine unique s'il n'en a pas.
-fn read_map(root: &Path) -> Result<ProjectMap, Box<dyn Error>> {
+pub fn read_map(root: &Path) -> Result<ProjectMap, Box<dyn Error>> {
     match fs::read_to_string(root.join(MAP_FILE)) {
         Ok(yaml) => Ok(ProjectMap::parse(&yaml).map_err(|e| format!("{MAP_FILE} : {e}"))?),
         Err(e) if e.kind() == ErrorKind::NotFound => {

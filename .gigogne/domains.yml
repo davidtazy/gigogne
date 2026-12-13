@@ -9,11 +9,14 @@ domains:
       delta:
         name: Constat
         paths: [src/comparison, features/comparison, tests/comparison.rs]
+      check:
+        name: Contrôle de la dérive
+        paths: [src/comparison/check.rs, features/check, tests/check.rs]
   extraction:
     name: Extraction
     responsibility: Lire l'état du projet à un commit
     sends:
-      comparison: instantanés
+      comparison: instantanés et carte
       framing: fichiers de scénarios
       rendering: fichiers rangés
     components:
@@ -27,6 +30,7 @@ domains:
     name: Cadrage
     responsibility: Suivre ce que le développeur attend
     sends:
+      comparison: scénarios
       rendering: scénarios et résultats
     components:
       scenarios:

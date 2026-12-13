@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gigogne : contrôler la dérive</title>
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#fafaf8, #17181a); --box: light-dark(#fff, #202225);
+    --text: light-dark(#1d1f21, #e8e8e6); --soft: light-dark(#5c6166, #a3a8ad);
+    --line: light-dark(#d9dad6, #3a3d41);
+    --add: light-dark(#1a7f45, #5cc98a); --mod: light-dark(#a85b00, #f0a64b); --alert: light-dark(#b3261e, #ff8a80); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2.25rem 0 .75rem; }
+  p { margin: .4rem 0; } .soft { color: var(--soft); }
+  code { font-size: .9em; overflow-wrap: anywhere; }
+  .box { background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .6rem 0; }
+  .add { border-color: var(--add); } .mod { border-color: var(--mod); } .alert { border-color: var(--alert); }
+  summary { cursor: pointer; font-weight: 600; }
+  .tag { font-size: .8rem; font-weight: 600; margin-left: .4rem; }
+  .add > summary .tag { color: var(--add); } .mod > summary .tag { color: var(--mod); } .alert strong { color: var(--alert); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem; align-items: start; }
+  .grid .box { margin: .6rem 0 0; }
+  ul { margin: .4rem 0; padding-left: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .35rem .75rem .35rem 0; border-bottom: 1px solid var(--line); }
+  pre { margin: 0; overflow-x: auto; font-size: .85rem; }
+  blockquote { margin: .4rem 0; padding-left: .8rem; border-left: 3px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Contrôler que la carte et les scénarios suivent le code</h1>
+  <p class="soft">Évolution D1 · domaine Comparaison · branche <code>feat/check</code></p>
+  <p class="box"><strong>Page faite à la main par l'agent</strong>, pour ce que Gigogne ne montre pas encore. L'architecture et les scénarios se lisent sur la page générée : <code>gigogne build main</code>, puis ouvrir <code>.gigogne/page.html</code>.</p>
+
+  <h2>À regarder</h2>
+  <p><strong>Un écart :</strong> le composant Constat a changé sans être annoncé. C'est une ligne de <code>src/comparison/mod.rs</code>, qui déclare le nouveau module ; son comportement est le même. Les 4 composants et les 2 flux annoncés ont bien changé.</p>
+  <p><strong>Ajout non prévu dans les scénarios :</strong> un fichier de scénarios illisible fait aussi échouer le contrôle. Sinon, Gigogne dirait que tout est à jour sans avoir pu le vérifier.</p>
+  <p><strong>Essai :</strong> sur une copie de soft_solar_router, une variable renommée et un dossier supprimé ont bien été signalés.</p>
+  <p><strong>Trou connu :</strong> si la carte range tout le reste dans le Socle avec <code>paths: [.]</code>, un nouveau fichier n'est jamais « non rangé ». Le guide conseille justement cette forme. C'est noté dans les manques, pour l'étape D3.</p>
+  <p><strong>Limite :</strong> un nom est cherché tel quel dans les fichiers, tests et commentaires compris. Gigogne ne vérifie pas que c'est une variable, ni que sa valeur est la bonne.</p>
+
+  <h2>Constat calculé par Gigogne</h2>
+  <div class="box"><pre>Comparaison              modifié
+  Contrôle de la dérive  ajouté   3 ajoutés
+  Constat                modifié  1 modifié
+Extraction               modifié
+  Carte                  modifié  2 modifiés
+Socle                    modifié
+  Ligne de commande      modifié  1 modifié
+  Projet                 modifié  2 ajoutés, 7 modifiés
+
+FLUX
+  Extraction → Comparaison  modifié
+      - instantanés
+      + instantanés et carte
+  Cadrage → Comparaison     ajouté
+      + scénarios</pre></div>
+
+  <h2>Nouveaux tests</h2>
+  <table>
+    <tr><th>Couche</th><th>Réussis</th><th>Ce qui est vérifié</th></tr>
+    <tr><td>Acceptation</td><td>5 sur 5</td><td>COMPARISON-10 à 14, dans un vrai dépôt Git, avec le code de retour</td></tr>
+    <tr><td>Unitaire</td><td>6 sur 6</td><td>Nom trouvé en entier seulement, notation identique à celle de la page, fichier illisible, projet sans carte</td></tr>
+  </table>
+
+  <h2>Budget mental</h2>
+  <p>Dépassé d'un domaine et de deux composants : le contrôle a besoin de lire les chemins de la carte, donc Extraction change un peu. Un découpage aurait donné une première évolution sans rien de visible.</p>
+  <table>
+    <tr><th>Limite</th><th>Mesuré</th></tr>
+    <tr><td>Domaines</td><td><strong>2 sur 1</strong> (le Socle ne compte pas)</td></tr>
+    <tr><td>Composants</td><td><strong>5 sur 3</strong></td></tr>
+    <tr><td>Scénarios</td><td>5 sur 5</td></tr>
+    <tr><td>Évolutions du modèle de données</td><td>0 sur 1</td></tr>
+  </table>
+</main>
+</body>
+</html>
