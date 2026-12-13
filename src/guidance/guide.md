@@ -125,10 +125,11 @@ Si elle modifie un comportement qui n'a pas de scénario, commence par la sectio
      "expected": ["billing.invoice"]
    }
    ```
-3. **Présente l'évolution avant de coder** : commite, lance `gigogne build main --plan`, donne au
-   développeur le chemin de `.gigogne/page.html`, puis attends son accord. Remplace `main` par la
-   branche de départ. Si le budget mental est dépassé, propose un découpage en évolutions plus
-   petites : c'est lui qui choisit. Une fois l'accord donné, l'intention ne change plus.
+3. **Présente l'évolution avant de coder** : commite, lance `gigogne build main --plan`, envoie la page
+   (voir plus bas), puis attends son accord. Remplace `main` par la branche de départ. Si le budget
+   mental est dépassé, propose un découpage en évolutions plus petites : c'est lui qui choisit. Si sa
+   réponse ne dit pas quel découpage il choisit, repose la question : « parfait » ne suffit pas. Une
+   fois l'accord donné, l'intention ne change plus.
 4. **Code, un scénario à la fois.** Chaque scénario a un test dont le nom contient l'identifiant, comme
    `FACTURE-1` ou `test_facture_1`. Ce test échoue avant ton code et réussit après.
 5. **Mets à jour la carte et le langage commun** si un domaine, un composant, un flux ou un mot du
@@ -139,12 +140,21 @@ Si elle modifie un comportement qui n'a pas de scénario, commence par la sectio
 8. **Lance `gigogne check`.** S'il échoue, la carte ou un scénario ne suit plus le code : corrige,
    commite, puis reprends à l'étape 6. Un scénario validé ne se corrige qu'avec l'accord du
    développeur. Un domaine sans scénario n'est pas une erreur.
-9. **Donne au développeur** le chemin de `.gigogne/page.html`. Explique en une phrase chaque écart avec
+9. **Envoie la page au développeur**, comme expliqué plus bas. Explique en une phrase chaque écart avec
    l'intention ; ne la réécris pas pour le faire disparaître. Résume-lui tout changement de la carte,
    même petit : domaine, composant, chemin ou flux, avec sa raison. C'est lui qui décide de merger.
 
 Avant de donner la page, `gigogne diff main` et `gigogne scenarios main` montrent dans le terminal
 ce qu'elle contient. Explique en une phrase tout changement que le développeur n'attend pas.
+
+## Donner la page au développeur
+
+Le développeur n'est pas toujours devant l'ordinateur où tu travailles. Avant comme après le code :
+
+- **Envoie le fichier** `.gigogne/page.html`, si ton outil sait envoyer un fichier. Donne seulement son
+  chemin si tu ne peux pas envoyer de fichier.
+- Une image ne remplace pas la page : le développeur ne peut rien y ouvrir. Tu peux en ajouter une, à
+  condition de la refaire chaque fois que la page change.
 
 ## Faire évoluer l'architecture
 
