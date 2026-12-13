@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { layoutDomains } from './domain-layout'
 import { isChanged, type PageDomain, type PageFlow } from './page-data'
 import StatusTag from './StatusTag.vue'
@@ -9,22 +9,32 @@ defineEmits<{ select: [id: string] }>()
 
 const { width, height, boxes, arrows } = layoutDomains(props.domains, props.flows)
 
-// Le schéma se réduit un peu pour tenir. En dessous, il devient une liste sur un petit écran,
-// et défile s'il est simplement très large.
+// Le schéma se réduit un peu pour tenir, puis défile. Sur un petit écran, il se montre d'abord en
+// entier, même si les textes sont petits ; le lecteur l'agrandit pour les lire.
 const SMALLEST_SCALE = 0.8
 const SMALL_SCREEN = 600
 const frame = ref<HTMLElement>()
-const scale = ref(1)
-const compact = ref(false)
-const observer = window.ResizeObserver && new ResizeObserver(fit)
+const available = ref(Infinity)
+const enlarged = ref(false)
+const observer = window.ResizeObserver && new ResizeObserver(measure)
 
-function fit() {
+const small = computed(() => available.value < Math.min(width * SMALLEST_SCALE, SMALL_SCREEN))
+const scale = computed(() => {
+  if (small.value) return enlarged.value ? 1 : available.value / width
+  return Math.min(1, Math.max(SMALLEST_SCALE, available.value / width))
+})
+
+function measure() {
   // 8 : les marges intérieures du cadre.
-  const available = (frame.value?.clientWidth ?? Infinity) - 8
-  compact.value = available < Math.min(width * SMALLEST_SCALE, SMALL_SCREEN)
-  scale.value = compact.value ? 1 : Math.min(1, Math.max(SMALLEST_SCALE, available / width))
+  available.value = (frame.value?.clientWidth ?? Infinity) - 8
 }
-onMounted(() => observer?.observe(frame.value!))
+/** Agrandit autour du milieu du schéma, ou revient à la vue d'ensemble. */
+async function toggle() {
+  enlarged.value = !enlarged.value
+  await nextTick()
+  const view = frame.value!
+  view.scrollLeft = (view.scrollWidth - view.clientWidth) / 2
+}onMounted(() => observer?.observe(frame.value!))
 onUnmounted(() => observer?.disconnect())
 
 const names = new Map(props.domains.map((domain) => [domain.id, domain.name]))
@@ -37,10 +47,11 @@ const px = (rect: { x: number; y: number; width: number; height: number }) => ({
 </script>
 
 <template>
-  <section class="diagram" :class="{ compact }" data-diagram>
+  <section class="diagram" data-diagram>
     <p class="note">
       Responsabilités et flux déclarés dans la carte, pas vérifiés dans le code.
     </p>
+    <button v-if="small" type="button" class="enlarge" data-enlarge @click="toggle">{{ enlarged ? 'Voir en entier' : 'Agrandir' }}</button>
     <div ref="frame" class="scroll">
       <div class="canvas" :style="{ '--width': `${width}px`, '--height': `${height}px`, zoom: scale }">
         <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" aria-hidden="true">
@@ -180,32 +191,13 @@ del {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-/* Sur un petit écran, les flèches laissent la place à deux listes : les domaines, puis les flux. */
-.compact svg {
-  display: none;
-}
-.compact .canvas {
-  display: grid;
-  gap: 0.5rem;
-  width: auto;
-  height: auto;
-}
-.compact .domain,
-.compact .flow {
-  position: static;
-  width: auto !important;
-  height: auto !important;
-}
-.compact .flow {
-  display: block;
-  text-align: left;
-}
-.compact .ends {
-  position: static;
-  width: auto;
-  height: auto;
-  clip-path: none;
-  white-space: normal;
-  color: var(--soft);
-}
-</style>
+.enlarge {
+  margin-bottom: 0.5rem;
+  padding: 0.4rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}</style>
