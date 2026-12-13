@@ -34,14 +34,21 @@ Il faut :
 
 - Linux, ou Windows avec WSL ;
 - Git ;
-- Rust 1.93 ou plus et un compilateur C, seulement pour construire Gigogne.
+- pour construire Gigogne seulement : Node 22 (22.22.2 ou plus), Rust 1.93 ou plus et un compilateur C.
 
-À la racine de ce dépôt :
+À la racine de ce dépôt, construis d'abord la page, puis la commande qui la contient :
 
 ```sh
+cd web
+npm ci --ignore-scripts
+npm run build
+cd ..
 cargo install --path .
 gigogne --version
 ```
+
+La page construite, `src/rendering/page.html`, est déjà dans le dépôt. Si tu n'as rien changé dans
+`web/`, tu peux donc passer directement à `cargo install`, sans Node.
 
 La commande est installée dans `~/.cargo/bin`. Ce fichier contient tout ce qu'il faut, page et guide
 compris : sur une autre machine du même type, au Linux aussi récent, il suffit de le copier. Seul Git
@@ -55,8 +62,16 @@ reste nécessaire.
 gigogne init
 ```
 
-Cette commande écrit un guide et des méthodes d'analyse pour l'agent dans `.gigogne/`, et lui demande
-de lire ce guide dans `AGENTS.md`. Relis ces fichiers, puis commite-les.
+Cette commande :
+
+- écrit dans `.gigogne/` un guide et des méthodes d'analyse pour l'agent ;
+- ajoute à la fin de `AGENTS.md` l'instruction de lire ce guide avant de coder, et crée ce fichier s'il
+  n'existe pas ;
+- ajoute à `CLAUDE.md`, s'il existe, un renvoi vers `AGENTS.md` ;
+- ajoute la page générée à `.gitignore`.
+
+Ton texte déjà présent dans ces fichiers est gardé. Relis-les, puis commite-les. Après une mise à jour de
+Gigogne, relance `gigogne init` : seuls le guide et les méthodes sont remplacés.
 
 **2. Faire la carte du projet.** Demande à ton agent :
 
