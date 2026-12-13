@@ -6,12 +6,20 @@ export interface PageData {
   domains: PageDomain[]
   /** Déclarés dans la carte, pas vérifiés dans le code. */
   flows?: PageFlow[]
+  /** Ce que l'agent compte faire. Présent seulement avant le code. */
+  plan?: PagePlan
   /** Commit dont la carte est illisible : les flux n'ont pas pu être comparés. */
   unreadable_map?: string
   unmapped: PageFiles
   scenarios?: PageScenarios
   /** Absent sans rapport de tests. */
   results?: PageResults
+}
+
+export interface PagePlan {
+  goals: string[]
+  /** Ce que l'évolution annonce, et la limite pour rester compréhensible. */
+  budget: Record<'domains' | 'components' | 'scenarios', { used: number; limit: number }>
 }
 
 export interface PageResults {
@@ -31,7 +39,7 @@ export interface PageScenarios {
 export interface PageScenario {
   id: string | null
   title: string
-  status: Exclude<Status, 'unchanged'>
+  status: 'added' | 'modified' | 'deleted'
   outcome?: Outcome
   /** Le scénario en entier ; l'avant et l'après s'il est modifié. */
   lines: PageLine[]
@@ -78,7 +86,8 @@ export interface PageFiles {
   deleted: string[]
 }
 
-export type Status = 'added' | 'modified' | 'deleted' | 'unchanged'
+/** `planned` et `planned_new` : annoncé, avant le code ; `planned_new` n'a encore aucun fichier. */
+export type Status = 'added' | 'modified' | 'deleted' | 'unchanged' | 'planned' | 'planned_new'
 
 export interface ChangedFile {
   path: string

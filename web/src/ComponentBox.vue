@@ -7,7 +7,9 @@ import { changedFiles, count, type PageComponent } from './page-data'
 const props = defineProps<{ component: PageComponent }>()
 
 const changed = changedFiles(props.component.files).length
-const files = changed
+const files = props.component.status === 'planned_new'
+  ? 'à créer'
+  : changed
   ? `${count(changed, 'fichier')} ${changed > 1 ? 'changés' : 'changé'}`
   : count(props.component.file_count, 'fichier')
 const detail = props.component.paths ? `${files}, frontière changée` : files

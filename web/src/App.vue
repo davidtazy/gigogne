@@ -5,13 +5,18 @@ import DomainDiagram from './DomainDiagram.vue'
 import FileList from './FileList.vue'
 import logo from './logo.png?inline'
 import MapBox from './MapBox.vue'
+import PlanBudget from './PlanBudget.vue'
 import ScenarioList from './ScenarioList.vue'
 import { changedFiles, count, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
 
 const props = defineProps<{ data: PageData }>()
 
 const components = props.data.domains.flatMap((domain) => domain.components)
-const changed = components.filter((component) => component.status !== 'unchanged').length
+const changed = components.filter(({ status }) =>
+  props.data.plan ? status.startsWith('planned') : status !== 'unchanged',
+).length
+/** « 2 composants changés », ou « prévus » avant le code. */
+const touched = `${count(changed, 'composant')} ${count(changed, props.data.plan ? 'prévu' : 'changé').split(' ')[1]}`
 const unmapped = changedFiles(props.data.unmapped).length
 const scenarios = props.data.scenarios && scenarioSummary(props.data.scenarios)
 const tests = testSummary(props.data)
@@ -49,14 +54,14 @@ function onlyComponent(domain: PageDomain) {
   <main>
     <header>
       <img :src="logo" alt="Gigogne" width="48" height="48" />
-      <h1>Ce qui a changé</h1>
+      <h1>{{ data.plan ? 'Ce qui est prévu' : 'Ce qui a changé' }}</h1>
+      <p v-for="goal in data.plan?.goals" :key="goal" class="goal">{{ goal }}</p>
       <p>
         De <code>{{ data.before }}</code> à <code>{{ data.after }}</code>
       </p>
-      <p v-if="changed === 0 && unmapped === 0">Aucun changement.</p>
+      <p v-if="changed === 0 && unmapped === 0">{{ data.plan ? 'Aucun composant prévu.' : 'Aucun changement.' }}</p>
       <p v-else-if="components.length > 1">
-        {{ count(changed, 'composant') }} {{ changed > 1 ? 'changés' : 'changé' }} sur
-        {{ components.length }}
+        {{ touched }} sur {{ components.length }}
       </p>
       <p v-if="flows">Flux : {{ flows }}</p>
       <p v-if="scenarios">
@@ -66,7 +71,8 @@ function onlyComponent(domain: PageDomain) {
         Tests : <a v-if="scenarios || alerts" href="#scenarios">{{ tests }}</a>
         <template v-else>{{ tests }}</template>
       </p>
-      <p v-else-if="scenarios">Tests : aucun résultat fourni</p>
+      <p v-else-if="scenarios && !data.plan">Tests : aucun résultat fourni</p>
+      <PlanBudget v-if="data.plan" :budget="data.plan.budget" />
     </header>
 
     <section v-if="unmapped" class="unmapped" data-unmapped>
@@ -142,6 +148,11 @@ main > h2 {
 }
 a {
   color: inherit;
+}
+p.goal {
+  margin-bottom: 0.5rem;
+  color: var(--text);
+  font-size: 1.1rem;
 }
 p {
   margin: 0.15rem 0;
