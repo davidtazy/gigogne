@@ -452,6 +452,95 @@ fn git_ignores(p: &mut Project, file: String) {
     assert!(p.git(&["check-ignore", "-q", &file]));
 }
 
+const SKILLS: &str = ".gigogne/skills";
+
+#[then(
+    "« .gigogne/skills » contient « domain-analysis », « coupling-analysis » et « review-fidelity »"
+)]
+fn skills_are_installed(p: &mut Project) {
+    for skill in ["domain-analysis", "coupling-analysis", "review-fidelity"] {
+        // Le même texte que dans le dépôt de Gigogne, d'où vient le binaire.
+        let origin = format!("{}/.agents/skills/{skill}", env!("CARGO_MANIFEST_DIR"));
+        let origin = fs::read_to_string(format!("{origin}/SKILL.md")).unwrap();
+        assert_eq!(p.read(&format!("{SKILLS}/{skill}/SKILL.md")), origin);
+    }
+}
+
+#[then("il contient aussi leur origine et leurs licences")]
+fn skills_tell_their_origin(p: &mut Project) {
+    let readme = p.read(&format!("{SKILLS}/README.md"));
+    let files = p.files();
+    let skills = files
+        .keys()
+        .filter_map(|file| file.strip_suffix("/SKILL.md"));
+    for skill in skills.map(|folder| folder.rsplit('/').next().unwrap()) {
+        let row = readme.lines().find(|l| l.contains(&format!("`{skill}`")));
+        let row = row.unwrap_or_else(|| panic!("{skill} absent de : {readme}"));
+        assert_contains(row, &["https://github.com/", "licenses/"]);
+        let (_, license) = row.split_once("`licenses/").unwrap();
+        let license = license.split('`').next().unwrap();
+        let license = p.read(&format!("{SKILLS}/licenses/{license}"));
+        assert_contains(&license, &["Copyright"]);
+    }
+}
+
+const OLD_SKILL: &str = ".gigogne/skills/domain-analysis/SKILL.md";
+
+#[given("un projet avec un ancien skill de Gigogne")]
+fn project_with_an_old_skill(p: &mut Project) {
+    installed(p);
+    fs::write(p.root().join(OLD_SKILL), "ancien skill\n").unwrap();
+}
+
+#[then("ce skill est mis à jour")]
+fn skill_is_updated(p: &mut Project) {
+    assert_eq!(p.previous[OLD_SKILL], "ancien skill\n");
+    skills_are_installed(p);
+}
+
+#[then("la réponse le dit")]
+fn answer_names_the_skill(p: &mut Project) {
+    let mut lines = p.answer.lines();
+    let line = lines.find(|line| line.contains(OLD_SKILL)).unwrap();
+    assert_contains(line, &["mis à jour"]);
+}
+
+/// Le guide donne le chemin d'un skill, et ce fichier est installé.
+#[track_caller]
+fn assert_opens(p: &Project, text: &str, skill: &str) {
+    let file = format!("{SKILLS}/{skill}/SKILL.md");
+    assert_contains(text, &[&format!("open `{file}`")]);
+    p.read(&file);
+}
+
+#[then("le guide demande d'ouvrir « domain-analysis » avant de proposer la carte")]
+fn guide_opens_domain_analysis(p: &mut Project) {
+    let section = p.section("Once: the map");
+    let before = section.split("propose this map").next().unwrap();
+    assert_opens(p, before, "domain-analysis");
+}
+
+#[then("il demande d'ouvrir « coupling-analysis » quand une frontière semble fausse")]
+fn guide_opens_coupling_analysis(p: &mut Project) {
+    let section = p.section(ARCHITECTURE);
+    let (_, doubt) = section.split_once("Doubt a boundary when").unwrap();
+    assert_opens(p, doubt, "coupling-analysis");
+}
+
+#[then("il demande d'ouvrir « review-fidelity » après avoir écrit le test d'un scénario")]
+fn guide_opens_review_fidelity(p: &mut Project) {
+    let section = p.section("For each evolution");
+    let (_, code) = section.split_once("**Code, one scenario").unwrap();
+    let code = code.split("**Update the map").next().unwrap();
+    let (_, written) = code.split_once("Once this test is written").unwrap();
+    assert_opens(p, written, "review-fidelity");
+}
+
+#[then("il précise que le guide l'emporte sur les skills")]
+fn guide_wins_over_skills(p: &mut Project) {
+    assert_contains(&p.section("Skills"), &["this guide wins"]);
+}
+
 #[tokio::main]
 async fn main() {
     support::run::<Project>("features/guide").await;

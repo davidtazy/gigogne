@@ -18,7 +18,7 @@ use gigogne::framing::changed_tests;
 use gigogne::framing::intent::{self, Declared, Intent};
 use gigogne::framing::results::{self, Outcome, Results};
 use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
-use gigogne::guidance::guide;
+use gigogne::guidance::guide::{self, Change};
 use gigogne::rendering::page;
 use gigogne::rendering::page_data::PageData;
 
@@ -130,21 +130,24 @@ pub fn run() -> ExitCode {
 fn init() -> Result<String, Box<dyn Error>> {
     let written = guide::install(Path::new("."))?;
     if written.is_empty() {
-        return Ok("Gigogne est déjà installé, et son guide est à jour.\n".to_owned());
+        return Ok(
+            "Gigogne est déjà installé, et son guide et ses skills sont à jour.\n".to_owned(),
+        );
     }
-    let updated = |w: &guide::Written| w.file == guide::GUIDE_FILE && !w.created;
     let rows = written.iter().map(|w| {
-        let action = match w {
-            // Le guide est remplacé, les autres fichiers gardent leur texte.
-            w if updated(w) => "mis à jour",
-            w if w.created => "créé",
-            _ => "complété",
+        let action = match w.change {
+            Change::Created => "créé",
+            Change::Updated => "mis à jour",
+            Change::Completed => "complété",
         };
         vec![w.file.to_owned(), action.to_owned()]
     });
     let rows = align(&rows.collect::<Vec<_>>()).concat();
-    let title = if written.iter().any(updated) {
+    let mut updated = written.iter().filter(|w| w.change == Change::Updated);
+    let title = if updated.clone().any(|w| w.file == guide::GUIDE_FILE) {
         "Le guide de Gigogne est mis à jour."
+    } else if updated.next().is_some() {
+        "Les skills de Gigogne sont mis à jour."
     } else {
         "Gigogne est installé."
     };
