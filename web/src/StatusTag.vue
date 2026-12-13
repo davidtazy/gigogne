@@ -9,6 +9,8 @@ const tags: Record<Status, { sign: string; label: string }> = {
   modified: { sign: '~', label: 'modifié' },
   deleted: { sign: '−', label: 'supprimé' },
   unchanged: { sign: '', label: 'inchangé' },
+  planned: { sign: '◦', label: 'prévu' },
+  planned_new: { sign: '+', label: 'nouveau' },
 }
 </script>
 

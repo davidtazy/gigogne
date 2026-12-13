@@ -19,6 +19,10 @@
 .deleted {
   --status: light-dark(#b3261e, #ff8a80);
 }
+.planned,
+.planned_new {
+  --status: light-dark(#1f5fb0, #85b7ff);
+}
 .unchanged {
   --status: initial;
 }
