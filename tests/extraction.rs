@@ -26,6 +26,8 @@ struct Project {
     /// Dépôt Git réel, pour les scénarios qui parlent de commits.
     repository: Option<TempDir>,
     error: Option<String>,
+    /// Le même script dans plusieurs langages : son langage et les fichiers de « Facture ».
+    translations: Vec<(String, Vec<String>)>,
 }
 
 impl Project {
@@ -234,6 +236,111 @@ fn two_components_cover(p: &mut Project, first: String, a: String, second: Strin
     component_covers(p, second, b);
 }
 
+/// Deux fonctions, « total » et « send », dans chaque langage : le fichier, le nom de « total » et
+/// le code.
+fn translation(language: &str) -> (&'static str, &'static str, &'static str) {
+    match language {
+        "Java" => (
+            "Invoice.java",
+            "Invoice/total",
+            "class Invoice {\n  int total() { return 1; }\n  void send() {}\n}\n",
+        ),
+        "PHP" => (
+            "invoice.php",
+            "total",
+            "<?php\nfunction total() { return 1; }\nfunction send() {}\n",
+        ),
+        "Ruby" => (
+            "invoice.rb",
+            "total",
+            "def total\n  1\nend\n\ndef send_it\nend\n",
+        ),
+        "C" => (
+            "invoice.c",
+            "total",
+            "static int *total(void) { return 0; }\nvoid send(int a) {}\n",
+        ),
+        "C++" => (
+            "invoice.cpp",
+            "total",
+            "template<typename T> T total(T a) { return a; }\nvoid send() {}\n",
+        ),
+        "Lua" => (
+            "invoice.lua",
+            "total",
+            "local function total() return 1 end\nfunction send() end\n",
+        ),
+        "Dart" => (
+            "invoice.dart",
+            "total",
+            "int total() => 1;\nvoid send() {}\n",
+        ),
+        "Zig" => (
+            "invoice.zig",
+            "total",
+            "pub fn total() u32 { return 1; }\nfn send() void {}\n",
+        ),
+        "Solidity" => (
+            "invoice.sol",
+            "total",
+            "function total() pure returns (uint) { return 1; }\nfunction send() pure {}\n",
+        ),
+        _ => panic!("pas d'exemple en {language}"),
+    }
+}
+
+#[given(regex = r"^le même script écrit en (.+)$")]
+fn same_script_in(p: &mut Project, languages: String) {
+    let languages = languages.replace(" et ", ", ");
+    let languages = languages.split(", ");
+    p.translations = languages.map(|l| (l.to_owned(), vec![])).collect();
+}
+
+#[given("pour chacun, une carte où « Facture » couvre sa fonction « total »")]
+fn each_map_covers_total(p: &mut Project) {
+    assert!(p.translations.len() > 1);
+}
+
+#[when("je demande la carte de chaque projet")]
+fn ask_for_each_map(p: &mut Project) {
+    for (language, files) in &mut p.translations {
+        let (file, total, code) = translation(language);
+        let mut project = Project::default();
+        component_covers(&mut project, "Facture".into(), format!("{file}#{total}"));
+        project.write(file, code);
+        ask_for_map(&mut project);
+        assert_eq!(project.error, None, "{language}");
+        *files = project.component("Facture").files.clone();
+    }
+}
+
+#[then("« Facture » contient chaque fois la fonction « total »")]
+fn each_contains_total(p: &mut Project) {
+    for (language, files) in &p.translations {
+        let (file, total, _) = translation(language);
+        assert_eq!(*files, [format!("{file}#{total}")], "{language}");
+    }
+}
+
+#[given("un script « facture.hs » écrit en Haskell")]
+fn haskell_script(p: &mut Project) {
+    p.write("facture.hs", "total = 1\n");
+}
+
+#[then("elle est refusée, en citant « facture.hs » et les langages connus")]
+fn refused_with_the_languages(p: &mut Project) {
+    let error = p.error.as_deref().expect("une erreur est attendue");
+    for text in ["« facture.hs »", "Python", "Java", "Solidity"] {
+        assert!(error.contains(text), "{error}");
+    }
+}
+
+#[then("le message conseille de ranger le fichier entier")]
+fn error_gives_the_way_out(p: &mut Project) {
+    let error = p.error.as_deref().unwrap();
+    assert!(error.contains("le fichier entier"), "{error}");
+}
+
 #[then(regex = r"^« ([^»]+) » contient seulement la fonction « ([^»]+) »$")]
 fn contains_only_the_function(p: &mut Project, component: String, function: String) {
     assert_eq!(
@@ -257,7 +364,10 @@ fn ask_for_map(p: &mut Project) {
         let root = repository.path();
         fs::create_dir(root.join(".gigogne")).unwrap();
         fs::write(root.join(MAP_FILE), p.map_file()).unwrap();
-        p.result = extraction::read_project(root).unwrap();
+        match extraction::read_project(root) {
+            Ok(result) => p.result = result,
+            Err(error) => p.error = Some(error.to_string()),
+        }
         return;
     }
     if let Some(map) = &p.written_map {
