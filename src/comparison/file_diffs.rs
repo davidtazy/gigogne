@@ -65,7 +65,7 @@ pub fn read(
         let old = read_extract(&root, file, before.1, &former);
         let new = read_extract(&root, file, after.1, &current);
         let diff = match (old, new) {
-            (Some(old), Some(new)) => compare(&old, &new),
+            (Some(old), Some(new)) => compare(&old, &new, MAX_DIFF_LINES),
             _ => FileDiff {
                 is_unreadable: true,
                 ..FileDiff::default()
@@ -124,12 +124,12 @@ fn locate(content: &str, whole: &str) -> Extract {
     }
 }
 
-fn compare(old: &Extract, new: &Extract) -> FileDiff {
+fn compare(old: &Extract, new: &Extract, max_diff_lines: usize) -> FileDiff {
     let old_lines: Vec<_> = old.text.lines().collect();
     let new_lines: Vec<_> = new.text.lines().collect();
     let found = TextDiff::from_slices(&old_lines, &new_lines);
     let mut diff = FileDiff::default();
-    let mut room = MAX_DIFF_LINES;
+    let mut room = max_diff_lines;
     for group in found.grouped_ops(CONTEXT) {
         let first = |start: usize, extract: &Extract| Some(start + extract.first_line?);
         let mut hunk = Hunk {
@@ -175,6 +175,10 @@ fn shorten(line: &str) -> String {
 mod tests {
     use super::*;
 
+    fn diff_of(old: &Extract, new: &Extract) -> FileDiff {
+        compare(old, new, MAX_DIFF_LINES)
+    }
+
     fn file(text: &str) -> Extract {
         Extract {
             text: text.into(),
@@ -188,7 +192,7 @@ mod tests {
 
     #[test]
     fn a_replaced_line_keeps_three_lines_around() {
-        let diff = compare(
+        let diff = diff_of(
             &file(&numbered(20)),
             &file(&numbered(20).replace("10\n", "dix\nonze\n")),
         );
@@ -208,23 +212,23 @@ mod tests {
     #[test]
     fn distant_changes_are_apart_with_their_own_numbers() {
         let after = format!("0\n{}", numbered(40).replace("30\n", ""));
-        let diff = compare(&file(&numbered(40)), &file(&after));
+        let diff = diff_of(&file(&numbered(40)), &file(&after));
         let starts: Vec<_> = diff.hunks.iter().map(|hunk| (hunk.old, hunk.new)).collect();
         assert_eq!(starts, [(Some(1), Some(1)), (Some(27), Some(28))]);
     }
 
     #[test]
     fn an_added_or_deleted_file_has_all_its_lines() {
-        let added = compare(&file(""), &file("a\nb\n"));
+        let added = diff_of(&file(""), &file("a\nb\n"));
         assert_eq!(added.hunks[0].lines, ["+a", "+b"]);
-        let deleted = compare(&file("a\nb"), &file(""));
+        let deleted = diff_of(&file("a\nb"), &file(""));
         assert_eq!(deleted.hunks[0].lines, ["-a", "-b"]);
         assert_eq!((deleted.added, deleted.removed), (0, 2));
     }
 
     #[test]
     fn a_long_diff_is_cut_but_fully_counted() {
-        let diff = compare(&file(""), &file(&numbered(MAX_DIFF_LINES + 120)));
+        let diff = diff_of(&file(""), &file(&numbered(MAX_DIFF_LINES + 120)));
         assert_eq!(MAX_DIFF_LINES, 500);
         assert_eq!(diff.hunks[0].lines.len(), 500);
         assert_eq!((diff.added, diff.hidden), (620, 120));
@@ -232,13 +236,13 @@ mod tests {
 
     #[test]
     fn a_long_line_is_cut() {
-        let diff = compare(&file(""), &file(&"é".repeat(1000)));
+        let diff = diff_of(&file(""), &file(&"é".repeat(1000)));
         assert_eq!(diff.hunks[0].lines[0].chars().count(), MAX_LINE_LENGTH + 2);
     }
 
     #[test]
     fn only_line_endings_give_no_line() {
-        let diff = compare(&file("a\r\nb"), &file("a\nb\n"));
+        let diff = diff_of(&file("a\r\nb"), &file("a\nb\n"));
         assert_eq!(diff, FileDiff::default());
     }
 
