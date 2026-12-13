@@ -68,6 +68,8 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 4i | Relier les scénarios aux composants, et montrer ce qui protège un composant modifié | « Modifié sans protection » |
 | 4j | Demander aux agents de relier les scénarios aux composants | Une consigne du guide |
 | 4k | Proposer un refactor à part quand il rend l'évolution plus petite | Une consigne du guide |
+| J1 | Refactor : lancer les tests d'acceptation Rust depuis le Socle | Rien de visible |
+| J2 | Écrire leur rapport JUnit, dans le Socle | Tous les scénarios de Gigogne ont un résultat sur la page |
 
 ## Mesures
 
