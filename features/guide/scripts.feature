@@ -21,6 +21,14 @@ Fonctionnalité: Choisir entre ranger des fichiers et ranger des fonctions
       Alors il garde le rangement par fichier
       Et il propose de séparer ce fichier en deux
 
+    @GUIDANCE-18
+    Scénario: Gigogne ne sait pas lire le langage d'un script
+      Étant donné un projet où Gigogne est installé
+      Et un script dans un langage que Gigogne ne sait pas lire
+      Quand l'agent prépare la carte en suivant le guide
+      Alors il range le fichier entier
+      Et il propose au développeur de demander une évolution de Gigogne pour ce langage
+
   Règle: Le rangement par fonction suit le code
 
     @GUIDANCE-16

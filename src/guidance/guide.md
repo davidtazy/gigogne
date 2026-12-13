@@ -84,7 +84,8 @@ When the map assigns functions:
   what is outside of them.
 - Cite every function and every class of this file: `gigogne check` reports the missing ones.
 - Use the names of the code as they are: never rename a function for Gigogne.
-- If Gigogne cannot read the language of a file, it says so: assign the whole file.
+- If Gigogne cannot read the language of a file, it says so: assign the whole file, and propose to the
+  developer to request an evolution of Gigogne for this language. Do not request it yourself.
 
 ## Once: the common language
 

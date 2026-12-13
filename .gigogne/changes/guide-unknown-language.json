@@ -1,0 +1,6 @@
+{
+  "goal": "Quand Gigogne ne sait pas lire un langage, l'agent range le fichier entier et propose de demander une évolution de Gigogne",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-18"],
+  "expected": ["guidance.guide", "shared.project"]
+}

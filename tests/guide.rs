@@ -546,6 +546,7 @@ fn guide_wins_over_skills(p: &mut Project) {
 #[given(
     regex = r"^un projet de (?:quelques|nombreux) fichiers sources, dont un sert à deux domaines$"
 )]
+#[given("un script dans un langage que Gigogne ne sait pas lire")]
 #[given("un script dont la carte range les fonctions")]
 #[given("un script dont la carte range les fonctions, qui a maintenant de nombreux fichiers")]
 fn project_of_this_size(_: &mut Project) {}
@@ -577,6 +578,19 @@ fn small_project_maps_functions(p: &mut Project) {
 fn both_ways_are_shown(p: &mut Project) {
     let words = ["Also present the other way", "one file per domain"];
     assert_contains(advice(p, "**Small project**"), &words);
+}
+
+#[then("il range le fichier entier")]
+fn unknown_language_maps_the_file(p: &mut Project) {
+    let (_, unknown) = p.answer.split_once("cannot read the language").unwrap();
+    p.answer = unknown.to_owned();
+    assert_contains(&p.answer, &["assign the whole file"]);
+}
+
+#[then("il propose au développeur de demander une évolution de Gigogne pour ce langage")]
+fn unknown_language_can_be_requested(p: &mut Project) {
+    let words = ["propose to the developer to request an evolution of Gigogne for this language"];
+    assert_contains(&p.answer, &words);
 }
 
 #[then("il garde le rangement par fichier")]
