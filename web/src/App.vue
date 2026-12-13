@@ -58,7 +58,8 @@ function onlyComponent(domain: PageDomain) {
       <h1>{{ data.plan ? 'Ce qui est prévu' : 'Ce qui a changé' }}</h1>
       <p v-for="goal in data.plan?.goals" :key="goal" class="goal">{{ goal }}</p>
       <p>
-        De <code>{{ data.before }}</code> à <code>{{ data.after }}</code>
+        {{ data.branch ? 'Branche' : 'Commit' }} <code>{{ data.branch ?? data.after }}</code>,
+        {{ data.branch ? 'comparée' : 'comparé' }} à <code>{{ data.before }}</code>
       </p>
       <p v-if="changed === 0 && unmapped === 0">{{ data.plan ? 'Aucun composant prévu.' : 'Aucun changement.' }}</p>
       <p v-else-if="components.length > 1">
@@ -150,6 +151,9 @@ main > h2 {
 }
 a {
   color: inherit;
+}
+code {
+  overflow-wrap: anywhere;
 }
 p.goal {
   margin-bottom: 0.5rem;

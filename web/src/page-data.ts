@@ -3,6 +3,8 @@ export interface PageData {
   version: number
   before: string
   after: string
+  /** La branche montrée. Absente pour un simple commit. */
+  branch?: string
   domains: PageDomain[]
   /** Déclarés dans la carte, pas vérifiés dans le code. */
   flows?: PageFlow[]
