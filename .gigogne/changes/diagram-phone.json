@@ -1,0 +1,7 @@
+{
+  "goal": "Voir le schéma d'architecture sur un téléphone, au lieu d'une liste de cadres",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-52", "RENDERING-53"],
+  "expected": ["rendering.page", "rendering.generation", "shared.project"],
+  "notes": ["Génération change seulement parce que la page compilée est commitée"]
+}
