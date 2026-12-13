@@ -1,0 +1,15 @@
+{
+  "goal": "Voir quels scénarios protègent chaque composant modifié, et lesquels n'en ont aucun",
+  "scenarios": ["RENDERING-57", "RENDERING-58", "COMPARISON-23"],
+  "expected": [
+    "framing.scenarios", "framing.results",
+    "comparison.check",
+    "rendering.page_data", "rendering.page", "rendering.generation",
+    "shared.cli", "shared.project"
+  ],
+  "notes": [
+    "Deuxième de trois évolutions : le développeur a choisi ce découpage en sachant qu'il dépasse le budget mental",
+    "Génération change seulement parce que la page compilée est commitée",
+    "Les scénarios de Gigogne ne sont pas encore reliés : ces liens seront proposés au développeur à part"
+  ]
+}

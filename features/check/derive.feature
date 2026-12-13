@@ -25,6 +25,12 @@ Fonctionnalité: Contrôler que la carte et les scénarios suivent le code
       Alors « max_wats » est signalé comme introuvable
       Et le contrôle échoue
 
+    @COMPARISON-23
+    Scénario: Un scénario cite un composant qui n'existe pas
+      Étant donné un scénario relié à « heating.inconnu », absent de la carte
+      Quand je lance « gigogne check »
+      Alors il échoue et cite ce scénario
+
   Règle: Un manque accepté est seulement signalé
 
     @COMPARISON-13
