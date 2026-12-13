@@ -34,15 +34,17 @@ domains:
     components:
       project:
         name: Projet
-        paths: [.]
+        paths: [.gigogne, .gitignore, AGENTS.md, README.md]
 ```
 
 - Les identifiants sont en anglais et ne changent plus ; les noms sont ceux du développeur.
 - `responsibility` : ce que fait le domaine, en une phrase.
 - `sends` : les données envoyées à un autre domaine, désigné par son identifiant.
-- `paths` : des dossiers ou des fichiers, sans `*`. Le chemin le plus précis l'emporte ; `.`
-  couvre tout le reste.
-- Un petit script : un seul domaine et un seul composant, avec `paths: [.]`.
+- `paths` : des dossiers ou des fichiers qui existent, sans `*`. Le chemin le plus précis l'emporte.
+- Dans le Socle, cite chaque fichier ou dossier : un nouveau fichier sera alors signalé, au lieu
+  d'y tomber sans bruit.
+- Réserve `.` à un petit script, qui a un seul domaine et un seul composant : ce chemin couvre tout
+  le projet. Si une carte à plusieurs domaines l'utilise, propose de le remplacer.
 
 Lance `gigogne map` pour vérifier la carte. Commite-la avant la première évolution.
 
@@ -119,12 +121,31 @@ Si elle modifie un comportement qui n'a pas de scénario, commence par la sectio
 5. **Génère la page** : `gigogne build main --tests rapport.xml`. Remplace `main` par la branche
    de départ. Sans rapport JUnit, retire `--tests` et dis au développeur que la page ne montre
    pas les résultats.
-6. **Donne au développeur** le chemin de `.gigogne/page.html`. C'est lui qui décide de merger.
+6. **Lance `gigogne check`.** S'il échoue, la carte ou un scénario ne suit plus le code : corrige,
+   commite, puis reprends à l'étape 4. Un scénario validé ne se corrige qu'avec l'accord du
+   développeur. Un domaine sans scénario n'est pas une erreur.
+7. **Donne au développeur** le chemin de `.gigogne/page.html`. C'est lui qui décide de merger.
+
 Avant de donner la page, `gigogne diff main` et `gigogne scenarios main` montrent dans le terminal
 ce qu'elle contient. Explique en une phrase tout changement que le développeur n'attend pas.
 
-## Interdits
+## Faire évoluer l'architecture
 
+Aucun outil ne sait si un découpage est encore juste. Doute d'une frontière quand :
+
+- la responsabilité d'un domaine ne se dit plus sans un « et » ;
+- deux domaines changent toujours ensemble ;
+- un mot a deux sens dans le même domaine ;
+- le Socle grossit, ou un fichier n'a sa place nulle part.
+
+1. **Propose** le changement au développeur : le signe que tu as vu, le découpage actuel, celui que
+   tu proposes, et ce que cela coûte. Puis attends son accord. Ne pas changer est une réponse valable.
+2. **Fais-en une évolution à part**, sans changer aucun comportement : les scénarios restent les
+   mêmes et leurs tests réussissent. Les identifiants des scénarios ne changent pas.
+3. **Note la décision et sa raison** là où le projet note ses choix, sinon dans
+   `.gigogne/decisions.md`.
+
+## Interdits
 - Modifier ou supprimer un scénario validé sans le demander.
 - Supprimer, désactiver ou affaiblir un test pour obtenir du vert.
 - Présenter comme prouvé ce qu'aucun outil n'a vérifié.
