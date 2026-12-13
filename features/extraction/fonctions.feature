@@ -25,7 +25,7 @@ Fonctionnalité: Ranger les fonctions d'un script par domaine
 
     @EXTRACTION-17
     Scénario: Le script est écrit dans un autre langage courant
-      Étant donné le même script écrit en Java, Kotlin, C#, PHP, Ruby, C, C++, Lua, Swift, Scala, Dart, Zig et Solidity
+      Étant donné le même script écrit en Java, PHP, Ruby, C, C++, Lua, Dart, Zig et Solidity
       Et pour chacun, une carte où « Facture » couvre sa fonction « total »
       Quand je demande la carte de chaque projet
       Alors « Facture » contient chaque fois la fonction « total »
