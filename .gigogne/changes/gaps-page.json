@@ -1,0 +1,10 @@
+{
+  "goal": "Voir en haut de la page ce qui a changé sans être annoncé, et ce qui est annoncé mais absent",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-48", "RENDERING-49"],
+  "expected": ["rendering.page", "rendering.generation", "shared.project"],
+  "notes": [
+    "Génération change seulement parce que la page compilée est commitée",
+    "La branche part de feat/gaps-data : c'est son point de comparaison"
+  ]
+}
