@@ -122,23 +122,23 @@ fn install(p: &mut Project) {
 #[then(regex = r"^(?:AGENTS.md|il) demande de lire (\S+)$")]
 fn asks_to_read(p: &mut Project, guide: String) {
     let text = p.read("AGENTS.md");
-    assert!(text.contains(&format!("lis `{guide}`")), "{text}");
+    assert!(text.contains(&format!("read `{guide}`")), "{text}");
 }
 
 #[then("ce guide explique comment écrire la carte et les scénarios")]
 fn guide_explains(p: &mut Project) {
     let guide = p.read(GUIDE);
     assert!(guide.contains(".gigogne/domains.yml") && guide.contains("```yaml\ndomains:"));
-    for text in [".feature", "```gherkin", "# language: fr", "@FACTURE-1"] {
+    for text in [".feature", "```gherkin", "# language: fr", "@INVOICE-1"] {
         assert!(guide.contains(text), "{text}");
     }
 }
 
 #[then("le guide explique comment relier les tests existants à des scénarios")]
 fn guide_explains_existing_tests(p: &mut Project) {
-    let section = p.section("Les comportements sans scénario");
+    let section = p.section("Behaviours without a scenario");
     // Le nom d'un test, avant et après avoir reçu l'identifiant de son scénario.
-    for text in ["@FACTURE-1", "`test_remise`", "`test_facture_1_remise`"] {
+    for text in ["@INVOICE-1", "`test_discount`", "`test_invoice_1_discount`"] {
         assert!(section.contains(text), "{text}");
     }
 }
@@ -160,66 +160,66 @@ fn example_has_a_named_value(p: &mut Project) {
 
 #[then("le guide demande de reprendre le nom utilisé dans le code")]
 fn guide_wants_names_of_the_code(p: &mut Project) {
-    let section = p.section("À chaque évolution");
+    let section = p.section("For each evolution");
     assert_contains(
         &section,
         &[
-            "`[nom = valeur]`",
-            "le nom exact de la variable dans le code",
+            "`[name = value]`",
+            "the exact name of the variable in the code",
         ],
     );
 }
 
 #[then("le guide demande de ranger les scénarios dans « features/ », par domaine")]
 fn guide_says_where_scenarios_go(p: &mut Project) {
-    let section = p.section("À chaque évolution");
-    assert_contains(&section, &["`features/<domaine>/`"]);
+    let section = p.section("For each evolution");
+    assert_contains(&section, &["`features/<domain>/`"]);
 }
 
 #[then("le guide demande de créer « .gigogne/vocabulary.md » avec le développeur")]
 fn guide_wants_a_vocabulary(p: &mut Project) {
-    let section = p.section("Une fois : le langage commun");
-    assert_contains(&section, &["`.gigogne/vocabulary.md`", "fais-le valider"]);
+    let section = p.section("Once: the common language");
+    assert_contains(&section, &["`.gigogne/vocabulary.md`", "have it validated"]);
 }
 
 #[then("il demande de le mettre à jour à chaque évolution")]
 fn guide_keeps_the_vocabulary_current(p: &mut Project) {
-    let section = p.section("À chaque évolution");
-    assert_contains(&section, &["**Mets à jour la carte et le langage commun**"]);
+    let section = p.section("For each evolution");
+    assert_contains(&section, &["**Update the map and the common language**"]);
 }
 
 #[then("le guide demande d'écrire d'abord les scénarios du comportement actuel")]
 fn guide_starts_with_current_behaviour(p: &mut Project) {
-    let section = p.section("Les comportements sans scénario");
+    let section = p.section("Behaviours without a scenario");
     assert_contains(
         &section,
-        &["**avant de changer le code**", "comportement actuel"],
+        &["**before changing the code**", "current behaviour"],
     );
 }
 
 #[then("il les limite à ce que l'évolution va modifier")]
 fn guide_limits_the_scenarios(p: &mut Project) {
-    let section = p.section("Les comportements sans scénario");
-    assert_contains(&section, &["Seulement ce que l'évolution va modifier"]);
+    let section = p.section("Behaviours without a scenario");
+    assert_contains(&section, &["Only what the evolution will modify"]);
 }
 
 #[then("il réserve la reprise d'un domaine entier à une demande du développeur")]
 fn guide_needs_a_request_for_a_whole_domain(p: &mut Project) {
-    let section = p.section("Les comportements sans scénario");
+    let section = p.section("Behaviours without a scenario");
     assert_contains(
         &section,
-        &["un domaine entier que si le développeur le demande"],
+        &["a whole domain only if the developer asks for it"],
     );
 }
 
 #[then("le guide demande d'écrire l'intention et de donner la page avant de coder")]
 fn guide_presents_the_plan_before_the_code(p: &mut Project) {
-    let section = p.section("À chaque évolution");
+    let section = p.section("For each evolution");
     let steps = [
-        "**Écris l'intention**",
+        "**Write the intent**",
         "`.gigogne/changes/",
         "`gigogne build main --plan`",
-        "attends son accord",
+        "wait for the developer's approval",
         "**Code",
     ];
     let mut rest = section.as_str();
@@ -234,16 +234,16 @@ fn guide_presents_the_plan_before_the_code(p: &mut Project) {
     let example: serde_json::Value =
         serde_json::from_str(example.split("```").next().unwrap()).unwrap();
     assert_eq!(example["expected"][0], "billing.invoice");
-    assert_eq!(example["scenarios"][0], "FACTURE-1");
+    assert_eq!(example["scenarios"][0], "INVOICE-1");
     assert!(example["goal"].is_string());
 }
 
 #[then("il demande de proposer un découpage si le budget mental est dépassé")]
 fn guide_splits_what_is_too_big(p: &mut Project) {
-    let section = p.section("À chaque évolution");
+    let section = p.section("For each evolution");
     assert_contains(
         &section,
-        &["Si le budget mental est dépassé, propose un découpage"],
+        &["If the mental budget is exceeded, propose a split"],
     );
 }
 
@@ -253,49 +253,49 @@ fn repeated_change(_: &mut Project) {}
 /// Aucun agent n'est lancé : on lit ce que le guide lui demande avant de coder.
 #[when("l'agent prépare cette évolution en suivant le guide")]
 fn agent_prepares(p: &mut Project) {
-    let section = p.section("À chaque évolution");
-    let (_, preparation) = section.split_once("**Présente l'évolution").unwrap();
+    let section = p.section("For each evolution");
+    let (_, preparation) = section.split_once("**Present the evolution").unwrap();
     p.answer = preparation.split("**Code").next().unwrap().to_owned();
 }
 
 #[then("il propose d'abord un refactor à part, puis l'évolution")]
 fn refactor_comes_first(p: &mut Project) {
     let words = [
-        "la même modification se répète",
-        "**un refactor à part, puis l'évolution**",
+        "the same modification is repeated",
+        "**a separate refactor, then the evolution**",
     ];
     assert_contains(&p.answer, &words);
 }
 
 #[then("ce refactor ne change aucun scénario, et tous réussissent encore")]
 fn refactor_changes_no_behaviour(p: &mut Project) {
-    let words = ["ne change aucun scénario, et tous réussissent encore"];
+    let words = ["changes no scenario, and all of them still pass"];
     assert_contains(&p.answer, &words);
 }
 
 #[then("c'est le développeur qui choisit")]
 fn developer_chooses(p: &mut Project) {
-    let (_, refactor) = p.answer.split_once("**un refactor à part").unwrap();
-    assert_contains(refactor, &["au développeur, qui choisit"]);
+    let (_, refactor) = p.answer.split_once("**a separate refactor").unwrap();
+    assert_contains(refactor, &["to the developer, who chooses"]);
 }
 
-const SEND_PAGE: &str = "Donner la page au développeur";
+const SEND_PAGE: &str = "Giving the page to the developer";
 
 #[then("le guide demande d'envoyer le fichier de la page, avant et après le code")]
 fn guide_sends_the_page_itself(p: &mut Project) {
     assert_contains(
         &p.section(SEND_PAGE),
-        &["**Envoie le fichier** `.gigogne/page.html`"],
+        &["**Send the file** `.gigogne/page.html`"],
     );
-    let section = p.section("À chaque évolution");
+    let section = p.section("For each evolution");
     let (before, after) = section.split_once("**Code").unwrap();
-    assert_contains(before, &["envoie la page"]);
-    assert_contains(after, &["**Envoie la page au développeur**"]);
+    assert_contains(before, &["send the page"]);
+    assert_contains(after, &["**Send the page to the developer**"]);
 }
 
 #[then("il n'accepte le chemin seul que si l'agent ne peut pas envoyer de fichier")]
 fn guide_keeps_the_path_as_a_fallback(p: &mut Project) {
-    let words = ["Donne seulement son chemin si tu ne peux pas envoyer de fichier"];
+    let words = ["Give only its path if you cannot send a file"];
     assert_contains(&p.section(SEND_PAGE), &words);
 }
 
@@ -303,24 +303,24 @@ fn guide_keeps_the_path_as_a_fallback(p: &mut Project) {
 fn guide_refuses_a_picture_alone(p: &mut Project) {
     assert_contains(
         &p.section(SEND_PAGE),
-        &["Une image ne remplace pas la page"],
+        &["An image does not replace the page"],
     );
 }
 
 #[then("le guide demande de reposer la question si le développeur n'a pas choisi de découpage")]
 fn guide_never_guesses_the_split(p: &mut Project) {
-    let words = ["Si sa réponse ne dit pas quel découpage il choisit, repose la question"];
-    assert_contains(&p.section("À chaque évolution"), &words);
+    let words = ["If the answer does not say which split is chosen, ask again"];
+    assert_contains(&p.section("For each evolution"), &words);
 }
 
-const LINKS: &str = "Relier les scénarios aux composants";
+const LINKS: &str = "Linking scenarios to components";
 
 #[then("le guide demande de relier chaque scénario aux composants que son test vérifie")]
 fn guide_links_scenarios(p: &mut Project) {
     let words = [
-        "**Relie chaque scénario**",
-        "que son test vérifie",
-        "`@domaine.composant`",
+        "**Link each scenario**",
+        "that its test verifies",
+        "`@domain.component`",
     ];
     assert_contains(&p.section(LINKS), &words);
     // L'exemple de scénario porte un lien vers un composant de l'exemple de carte.
@@ -331,20 +331,20 @@ fn guide_links_scenarios(p: &mut Project) {
 
 #[then("il demande de faire valider ces liens par le développeur")]
 fn guide_has_the_links_validated(p: &mut Project) {
-    assert_contains(&p.section(LINKS), &["**Fais valider ces liens**"]);
+    assert_contains(&p.section(LINKS), &["**Have these links validated**"]);
 }
 
 #[then("il interdit d'ajouter un lien seulement pour faire disparaître une alerte")]
 fn guide_refuses_false_links(p: &mut Project) {
-    let words = ["Ajouter un lien seulement pour faire disparaître une alerte."];
-    assert_contains(&p.section("Interdits"), &words);
+    let words = ["Adding a link only to make a warning disappear."];
+    assert_contains(&p.section("Forbidden"), &words);
 }
 
 #[then("le guide demande de lancer « gigogne check » avant de donner la page")]
 fn guide_checks_before_the_page(p: &mut Project) {
-    let section = p.section("À chaque évolution");
+    let section = p.section("For each evolution");
     let check = section.find("`gigogne check`").expect("gigogne check");
-    let page = section.find("**Envoie la page au développeur**").unwrap();
+    let page = section.find("**Send the page to the developer**").unwrap();
     assert!(check < page, "{section}");
 }
 
@@ -365,28 +365,28 @@ fn example_map_lists_shared_files(p: &mut Project) {
 
 #[then("le guide réserve le chemin « . » aux petits scripts")]
 fn guide_keeps_the_root_for_scripts(p: &mut Project) {
-    let section = p.section("Une fois : la carte");
-    assert_contains(&section, &["Réserve `.` à un petit script"]);
+    let section = p.section("Once: the map");
+    assert_contains(&section, &["Keep `.` for a small script"]);
 }
 
 #[then("le guide demande de résumer au développeur tout changement de la carte")]
 fn guide_wants_map_changes_told(p: &mut Project) {
-    let section = p.section("À chaque évolution");
+    let section = p.section("For each evolution");
     let (_, delivery) = section
-        .split_once("**Envoie la page au développeur**")
+        .split_once("**Send the page to the developer**")
         .unwrap();
-    assert_contains(delivery, &["Résume-lui tout changement de la carte"]);
+    assert_contains(delivery, &["Summarise any change of the map"]);
 }
 
-const ARCHITECTURE: &str = "Faire évoluer l'architecture";
+const ARCHITECTURE: &str = "Evolving the architecture";
 
 #[then("le guide dit quels signes doivent faire douter d'une frontière")]
 fn guide_lists_the_signs(p: &mut Project) {
     let signs = [
-        "un « et »",
-        "changent toujours ensemble",
-        "deux sens",
-        "le Socle grossit",
+        "an \"and\"",
+        "always change together",
+        "two meanings",
+        "Shared grows",
     ];
     assert_contains(&p.section(ARCHITECTURE), &signs);
 }
@@ -395,13 +395,13 @@ fn guide_lists_the_signs(p: &mut Project) {
 fn guide_lets_the_developer_decide(p: &mut Project) {
     assert_contains(
         &p.section(ARCHITECTURE),
-        &["**Propose**", "attends son accord"],
+        &["**Propose**", "wait for approval"],
     );
 }
 
 #[then("le guide demande de ne changer aucun comportement en même temps")]
 fn guide_separates_architecture_changes(p: &mut Project) {
-    let words = ["évolution à part", "sans changer aucun comportement"];
+    let words = ["a separate evolution", "without changing any behaviour"];
     assert_contains(&p.section(ARCHITECTURE), &words);
 }
 
@@ -409,7 +409,7 @@ fn guide_separates_architecture_changes(p: &mut Project) {
 fn guide_records_the_decision(p: &mut Project) {
     assert_contains(
         &p.section(ARCHITECTURE),
-        &["**Note la décision et sa raison**"],
+        &["**Record the decision and its reason**"],
     );
 }
 

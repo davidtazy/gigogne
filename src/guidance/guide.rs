@@ -17,8 +17,8 @@ const AGENTS_FILE: &str = "AGENTS.md";
 const AGENTS_TEXT: &str = "\
 ## Gigogne
 
-Avant de coder, lis `.gigogne/guide.md` : il explique comment rendre ton travail lisible pour le
-développeur.
+Before coding, read `.gigogne/guide.md`: it explains how to make your work readable for the
+developer.
 ";
 
 /// Lu par Claude Code, qui suit les renvois « @fichier ».
@@ -147,14 +147,14 @@ mod tests {
     #[test]
     fn the_scenario_of_the_guide_is_readable() {
         let feature = FeatureFile {
-            path: "facture.feature".into(),
+            path: "invoice.feature".into(),
             content: example("gherkin"),
         };
         let found = scenarios::compare(&[], &[feature]);
 
         assert_eq!(found.unreadable, []);
         assert_eq!(found.scenarios.len(), 1);
-        assert_eq!(found.scenarios[0].scenario.id.as_deref(), Some("FACTURE-1"));
+        assert_eq!(found.scenarios[0].scenario.id.as_deref(), Some("INVOICE-1"));
         assert_eq!(found.scenarios[0].scenario.components, ["billing.invoice"]);
     }
 
