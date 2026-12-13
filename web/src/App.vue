@@ -6,6 +6,7 @@ import FileList from './FileList.vue'
 import GapList from './GapList.vue'
 import logo from './logo.png?inline'
 import MapBox from './MapBox.vue'
+import NonRegression from './NonRegression.vue'
 import PlanBudget from './PlanBudget.vue'
 import ScenarioList from './ScenarioList.vue'
 import { changedFiles, count, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
@@ -74,6 +75,7 @@ function onlyComponent(domain: PageDomain) {
         <template v-else>{{ tests }}</template>
       </p>
       <p v-else-if="scenarios && !data.plan">Tests : aucun résultat fourni</p>
+      <NonRegression v-if="data.results?.existing" :existing="data.results.existing" />
       <GapList v-if="data.gaps" :gaps="data.gaps" />
       <PlanBudget v-if="data.plan" :budget="data.plan.budget" />
     </header>

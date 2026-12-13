@@ -99,6 +99,24 @@ pub struct PageResults {
     /// Scénarios en échec que l'évolution n'a pas changés.
     pub regressions: Vec<PageRegression>,
     pub outdated: Vec<PageOutdated>,
+    pub existing: PageExisting,
+}
+
+/// Les comportements existants : les scénarios que l'évolution n'a pas changés.
+#[derive(Debug, Default, Serialize)]
+pub struct PageExisting {
+    pub total: usize,
+    pub passed: usize,
+    /// Ceux qu'aucun test n'a vérifiés.
+    pub untested: Vec<PageExistingScenario>,
+    /// Ceux dont l'évolution a modifié un test.
+    pub test_changed: Vec<PageExistingScenario>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PageExistingScenario {
+    pub id: Option<String>,
+    pub title: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -606,6 +624,31 @@ impl PageResults {
                 })
                 .collect(),
             outdated: outdated.collect(),
+            existing: PageExisting::new(results, changes),
+        }
+    }
+}
+
+impl PageExisting {
+    fn new(results: &Results, changes: &ScenarioChanges) -> Self {
+        let existing = results.existing(changes);
+        let named = |keep: &dyn Fn(&Scenario, Outcome) -> bool| {
+            let kept = existing.iter().filter(|(s, outcome)| keep(s, *outcome));
+            kept.map(|(scenario, _)| PageExistingScenario {
+                id: scenario.id.clone(),
+                title: scenario.title.clone(),
+            })
+            .collect()
+        };
+        let passed = existing.iter().filter(|(_, o)| *o == Outcome::Passed);
+        Self {
+            total: existing.len(),
+            passed: passed.count(),
+            untested: named(&|_, outcome| outcome == Outcome::Untested),
+            test_changed: named(&|scenario, _| {
+                let id = scenario.id.as_ref();
+                id.is_some_and(|id| results.changed_tests.contains(id))
+            }),
         }
     }
 }

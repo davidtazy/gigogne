@@ -1,5 +1,6 @@
 //! Le résultat de chaque scénario, d'après les rapports JUnit des outils de test.
 
+use std::collections::BTreeSet;
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -43,6 +44,8 @@ struct Test {
 pub struct Results {
     pub outcomes: Vec<(Scenario, Outcome)>,
     pub reports: Vec<Report>,
+    /// Identifiants des scénarios dont l'évolution a modifié un test.
+    pub changed_tests: BTreeSet<String>,
 }
 
 impl Report {
@@ -116,6 +119,7 @@ impl Results {
         Self {
             outcomes: scenarios.into_iter().zip(judged).collect(),
             reports,
+            changed_tests: BTreeSet::new(),
         }
     }
 
@@ -124,13 +128,22 @@ impl Results {
         outcomes.find(|(s, _)| s == scenario).map(|(_, o)| *o)
     }
 
-    /// Les scénarios en échec que l'évolution n'a pas changés.
-    pub fn regressions(&self, changes: &ScenarioChanges) -> Vec<&Scenario> {
+    /// Les comportements existants : les scénarios que l'évolution n'a pas changés.
+    pub fn existing(&self, changes: &ScenarioChanges) -> Vec<(&Scenario, Outcome)> {
         let changed =
             |scenario: &Scenario| changes.scenarios.iter().any(|d| d.scenario == *scenario);
         self.outcomes
             .iter()
-            .filter(|(scenario, outcome)| *outcome == Outcome::Failed && !changed(scenario))
+            .filter(|(scenario, _)| !changed(scenario))
+            .map(|(scenario, outcome)| (scenario, *outcome))
+            .collect()
+    }
+
+    /// Les scénarios en échec que l'évolution n'a pas changés.
+    pub fn regressions(&self, changes: &ScenarioChanges) -> Vec<&Scenario> {
+        let existing = self.existing(changes).into_iter();
+        existing
+            .filter(|(_, outcome)| *outcome == Outcome::Failed)
             .map(|(scenario, _)| scenario)
             .collect()
     }

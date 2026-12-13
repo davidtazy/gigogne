@@ -43,6 +43,23 @@ export interface PageResults {
   regressions: { id: string | null; title: string; feature: string; lines: string[] }[]
   /** Rapports plus anciens que le code, avec le fichier changé depuis. */
   outdated: { report: string; file: string }[]
+  /** Absent des données plus anciennes. */
+  existing?: PageExisting
+}
+
+/** Les comportements existants : les scénarios que l'évolution n'a pas changés. */
+export interface PageExisting {
+  total: number
+  passed: number
+  /** Ceux qu'aucun test n'a vérifiés. */
+  untested: ExistingScenario[]
+  /** Ceux dont l'évolution a modifié un test. */
+  test_changed: ExistingScenario[]
+}
+
+export interface ExistingScenario {
+  id: string | null
+  title: string
 }
 
 export type Outcome = 'passed' | 'failed' | 'untested' | 'outdated'

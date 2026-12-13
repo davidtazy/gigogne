@@ -41,7 +41,7 @@ domains:
         paths: [src/framing/intent.rs]
       results:
         name: Résultats de tests
-        paths: [src/framing/results.rs, features/results, tests/results.rs]
+        paths: [src/framing/results.rs, src/framing/changed_tests.rs, features/results, tests/results.rs]
   guidance:
     name: Accompagnement
     responsibility: Dire à l'agent comment travailler avec Gigogne

@@ -14,6 +14,7 @@ use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory::{self, InventoryError};
 use gigogne::extraction::map::Classification;
+use gigogne::framing::changed_tests;
 use gigogne::framing::intent::{self, Declared, Intent};
 use gigogne::framing::results::{self, Outcome, Results};
 use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
@@ -251,7 +252,12 @@ fn page_data(
     let flows = flows::read_changes(path, before, after)?;
     let paths = paths::read_changes(path, before, after)?;
     let scenarios = scenarios::read_changes(path, before, after)?;
-    let results = read_results(path, after, tests)?;
+    let mut results = read_results(path, after, tests)?;
+    if let Some(results) = &mut results {
+        let current = results.outcomes.iter().map(|(scenario, _)| &scenario.id);
+        let ids = changed_tests::known_ids(current, &scenarios);
+        results.changed_tests = changed_tests::read(path, before, after, &ids)?;
+    }
     let map = &arrival.classification;
     let gaps = read_intent(path, before, after)?
         .map(|intent| gaps::compare(&intent, &delta, &paths.components, &scenarios, map));

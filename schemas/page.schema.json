@@ -91,6 +91,26 @@
           "type": "array",
           "description": "Rapports plus anciens que le code",
           "items": { "$ref": "#/$defs/outdated" }
+        },
+        "existing": {
+          "type": "object",
+          "description": "Comportements existants : les scénarios que l'évolution n'a pas changés. Absent des données produites avant l'étape 4h",
+          "additionalProperties": false,
+          "required": ["total", "passed", "untested", "test_changed"],
+          "properties": {
+            "total": { "type": "integer", "minimum": 0 },
+            "passed": { "type": "integer", "minimum": 0 },
+            "untested": {
+              "type": "array",
+              "description": "Ceux qu'aucun test n'a vérifiés",
+              "items": { "$ref": "#/$defs/existing" }
+            },
+            "test_changed": {
+              "type": "array",
+              "description": "Ceux dont l'évolution a modifié un test",
+              "items": { "$ref": "#/$defs/existing" }
+            }
+          }
         }
       }
     }
@@ -137,6 +157,15 @@
         "title": { "type": "string" },
         "feature": { "type": "string" },
         "lines": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "existing": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title"],
+      "properties": {
+        "id": { "type": ["string", "null"] },
+        "title": { "type": "string" }
       }
     },
     "outdated": {
