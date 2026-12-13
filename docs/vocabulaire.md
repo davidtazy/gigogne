@@ -35,6 +35,7 @@ Un concept = un seul mot, dans les échanges, l'interface et le code.
 | Terme | Nom code | Définition |
 |---|---|---|
 | Intention | `intent` | Ce que l'agent déclare vouloir changer. |
+| Description des travaux | `summary` | Ce que l'agent dit avoir fait, et ne pas avoir fait. Une affirmation, jamais une preuve. Séparée de l'intention, qui reste figée. |
 | Instantané | `snapshot` | État du projet extrait par les outils à un commit donné. |
 | Constat | `delta` | Différence entre deux instantanés : ajouté, modifié, supprimé. |
 | Écart | `gap` | Différence entre intention et constat : non annoncé, ou annoncé mais absent. |

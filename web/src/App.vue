@@ -10,6 +10,7 @@ import NonRegression from './NonRegression.vue'
 import PlanBudget from './PlanBudget.vue'
 import ProtectionAlert from './ProtectionAlert.vue'
 import ScenarioList from './ScenarioList.vue'
+import WorkDescription from './WorkDescription.vue'
 import { changedFiles, count, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
 
 const props = defineProps<{ data: PageData }>()
@@ -58,7 +59,8 @@ function onlyComponent(domain: PageDomain) {
     <header>
       <img :src="logo" alt="Gigogne" width="48" height="48" />
       <h1>{{ data.plan ? 'Ce qui est prévu' : 'Ce qui a changé' }}</h1>
-      <p v-for="goal in data.plan?.goals" :key="goal" class="goal">{{ goal }}</p>
+      <p v-for="goal in (data.plan ?? data.summary)?.goals" :key="goal" class="goal">{{ goal }}</p>
+      <WorkDescription v-if="data.plan" :planned="data.plan.work" />
       <p>
         {{ data.branch ? 'Branche' : 'Commit' }} <code>{{ data.branch ?? data.after }}</code>,
         {{ data.branch ? 'comparée' : 'comparé' }} à <code>{{ data.before }}</code>
@@ -81,6 +83,8 @@ function onlyComponent(domain: PageDomain) {
       <GapList v-if="data.gaps" :gaps="data.gaps" />
       <PlanBudget v-if="data.plan" :budget="data.plan.budget" />
     </header>
+
+    <WorkDescription v-if="data.summary" :summary="data.summary" />
 
     <section v-if="unmapped" class="unmapped" data-unmapped>
       <h2>Non rangé</h2>

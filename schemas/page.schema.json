@@ -38,6 +38,18 @@
         }
       }
     },
+    "summary": {
+      "type": "object",
+      "description": "Ce que l'agent dit avoir fait, non vérifié. Absent de la page montrée avant le code",
+      "additionalProperties": false,
+      "required": ["goals", "done", "not_done"],
+      "properties": {
+        "goals": { "type": "array", "items": { "type": "string" } },
+        "done": { "type": "array", "items": { "type": "string" } },
+        "not_done": { "type": "array", "items": { "type": "string" } },
+        "unreadable": { "type": "string", "description": "Les fichiers qui n'ont pas pu être lus, et pourquoi" }
+      }
+    },
     "plan": {
       "type": "object",
       "description": "Ce que l'agent compte faire. Présent seulement sur la page montrée avant le code",
@@ -45,6 +57,11 @@
       "required": ["goals", "budget"],
       "properties": {
         "goals": { "type": "array", "items": { "type": "string" } },
+        "work": {
+          "type": "array",
+          "description": "Les travaux prévus, écrits par l'agent. Absent s'il ne les décrit pas",
+          "items": { "type": "string" }
+        },
         "budget": {
           "type": "object",
           "description": "Ce que l'évolution annonce, et la limite pour rester compréhensible",

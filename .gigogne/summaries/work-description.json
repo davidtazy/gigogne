@@ -1,0 +1,13 @@
+{
+  "done": [
+    "La page du plan montre les travaux prévus sous l'objectif.",
+    "La page du résultat rappelle l'objectif, puis montre ce que l'agent dit avoir fait et pas fait. Elle précise que Gigogne ne l'a pas vérifié.",
+    "Si la description manque ou est illisible, la page le dit. Le terminal montre aussi ces textes.",
+    "Le guide demande à l'agent cinq phrases au plus, sans parler du code.",
+    "Un test technique existant a été corrigé : il exigeait que l'objectif disparaisse après le code."
+  ],
+  "not_done": [
+    "Les anciennes évolutions n'ont pas été décrites : leur page dira que la description manque.",
+    "Aucun agent n'a encore suivi cette nouvelle consigne dans un autre projet."
+  ]
+}

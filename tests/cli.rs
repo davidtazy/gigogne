@@ -731,7 +731,9 @@ fn the_page_shows_the_plan_before_the_code() {
     assert!(plan.contains(r#""status":"planned""#));
     // Après le code, la page montre ce qui a changé, et les écarts.
     let after = page(&["build", "v1"]);
-    assert!(!after.contains("Calculer la remise"));
+    assert!(!after.contains(r#""plan":"#));
+    let summary = r#""summary":{"goals":["Calculer la remise"],"done":[],"not_done":[]}"#;
+    assert!(after.contains(summary));
     let gap = r#""gaps":{"found":[{"kind":"unchanged_component","name":"Facturation / Facture"}]}"#;
     assert!(after.contains(gap));
 }

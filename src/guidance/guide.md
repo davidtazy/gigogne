@@ -176,9 +176,13 @@ If it modifies a behaviour that has no scenario, start with "Behaviours without 
    adds, modifies or removes, and the components of the map you expect to touch, tests included. The
    intent file itself does not count. A component to create is announced with its future identifier.
 
+   In `work`, describe what you are going to do: at most five plain sentences, in the developer's words,
+   without naming files, functions or libraries. The page shows them under the goal.
+
    ```json
    {
      "goal": "Grant a discount on large orders",
+     "work": ["Work out the discount on each order.", "Show it on the invoice, above the total."],
      "scenarios": ["INVOICE-1"],
      "expected": ["billing.invoice"]
    }
@@ -201,13 +205,24 @@ If it modifies a behaviour that has no scenario, start with "Behaviours without 
    differ, correct the test, not the scenario.
 5. **Update the map and the common language** if a domain, a component, a flow or a business word
    changes. If the map assigns functions, add each new one to it. Have any new word validated.
-6. **Commit, then run the tests** with a JUnit report. Do not add this report to Git.
-7. **Generate the page**: `gigogne build main --tests report.xml`. Without a JUnit report, drop `--tests`
+6. **Describe what you did** in `.gigogne/summaries/<name>.json`, with the name of the intent, and do not
+   touch the intent. Same plain sentences as in `work`. In `not_done`, say honestly what was planned and is
+   missing, or what you could not check; leave it empty if there is nothing. The page presents this text
+   as your claim, not as a proof. If you change the code afterwards, update it.
+
+   ```json
+   {
+     "done": ["The discount is worked out on each order and shown on the invoice."],
+     "not_done": ["Orders already invoiced keep their former total."]
+   }
+   ```
+7. **Commit, then run the tests** with a JUnit report. Do not add this report to Git.
+8. **Generate the page**: `gigogne build main --tests report.xml`. Without a JUnit report, drop `--tests`
    and tell the developer that the page does not show the results.
-8. **Run `gigogne check`.** If it fails, the map or a scenario no longer follows the code: fix it, commit,
-   then go back to step 6. A validated scenario is only corrected with the developer's approval. A domain
+9. **Run `gigogne check`.** If it fails, the map or a scenario no longer follows the code: fix it, commit,
+   then go back to step 7. A validated scenario is only corrected with the developer's approval. A domain
    without a scenario is not an error.
-9. **Send the page to the developer**, as explained below. Explain in one sentence each gap with the
+10. **Send the page to the developer**, as explained below. Explain in one sentence each gap with the
    intent; do not rewrite it to make the gap disappear. Also explain each modified existing test and each
    unprotected component that the page reports. Summarise any change of the map, even small: domain,
    component, path, function or flow, with its reason. The developer decides to merge.

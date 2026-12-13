@@ -20,6 +20,7 @@ use crate::framing::results::{Outcome, Results};
 use crate::framing::scenarios::{
     Line, LineStatus, Scenario, ScenarioChanges, ScenarioDelta, is_code,
 };
+use crate::framing::summary::Summary;
 
 pub const VERSION: u32 = 1;
 
@@ -39,6 +40,9 @@ pub struct PageData {
     /// Ce que l'agent compte faire. Absent après le code.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<PagePlan>,
+    /// Ce que l'agent dit avoir fait. Absent avant le code.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub summary: Option<PageSummary>,
     /// Ce qui diffère de l'intention. Absent avant le code.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gaps: Option<PageGaps>,
@@ -54,6 +58,18 @@ pub struct PageData {
     /// Absent sans rapport de tests.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub results: Option<PageResults>,
+}
+
+/// Écrit par l'agent : une affirmation, que rien ne vérifie.
+#[derive(Debug, Serialize)]
+pub struct PageSummary {
+    /// Ce que l'évolution devait apporter, repris de l'intention.
+    pub goals: Vec<String>,
+    pub done: Vec<String>,
+    pub not_done: Vec<String>,
+    /// Les fichiers qui n'ont pas pu être lus, et pourquoi.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unreadable: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -83,6 +99,9 @@ pub enum PageGapKind {
 #[derive(Debug, Serialize)]
 pub struct PagePlan {
     pub goals: Vec<String>,
+    /// Les travaux prévus, en phrases simples.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub work: Vec<String>,
     pub budget: PageBudget,
 }
 
@@ -353,6 +372,7 @@ impl PageData {
             flows,
             unreadable_map: None,
             plan: None,
+            summary: None,
             gaps: None,
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
@@ -414,6 +434,13 @@ impl PageData {
         self
     }
 
+    /// Ajoute ce que l'agent dit avoir fait, même s'il n'a rien dit.
+    #[must_use]
+    pub fn with_summary(mut self, summary: PageSummary) -> Self {
+        self.summary = Some(summary);
+        self
+    }
+
     /// Présente l'évolution avant le code : signale les composants annoncés, et ajoute ceux
     /// que la page ne connaît pas encore.
     #[must_use]
@@ -447,12 +474,14 @@ impl PageData {
         } = intent.budget();
         // Avant le code, tout ce qui est annoncé manque encore : ce ne sont pas des écarts.
         self.gaps = None;
+        self.summary = None;
         self.unlinked = false;
         for component in self.domains.iter_mut().flat_map(|d| &mut d.components) {
             component.protection = None;
         }
         self.plan = Some(PagePlan {
             goals: intent.goals.clone(),
+            work: intent.work.clone(),
             budget: PageBudget {
                 domains: domains.into(),
                 components: components.into(),
@@ -589,6 +618,21 @@ impl PageDomain {
                     protection: None,
                 },
             ),
+        }
+    }
+}
+
+impl PageSummary {
+    pub fn new(goals: &[String], summary: &Summary) -> Self {
+        let unreadable = summary.unreadable.iter();
+        let unreadable: Vec<_> = unreadable
+            .map(|u| format!("{} ({})", u.file, u.reason))
+            .collect();
+        Self {
+            goals: goals.to_vec(),
+            done: summary.done.clone(),
+            not_done: summary.not_done.clone(),
+            unreadable: (!unreadable.is_empty()).then(|| unreadable.join(", ")),
         }
     }
 }
@@ -836,7 +880,7 @@ mod tests {
     use crate::extraction::Snapshot;
     use crate::extraction::map::ProjectMap;
     use crate::framing::results::Report;
-    use crate::framing::scenarios::{self, FeatureFile};
+    use crate::framing::scenarios::{self, FeatureFile, Unreadable};
 
     const MAP: &str = "\
 domains:
@@ -1086,6 +1130,35 @@ domains:
     }
 
     #[test]
+    fn the_summary_of_the_agent_is_carried_as_written() {
+        let empty = || PageData {
+            version: VERSION,
+            ..PageData::default()
+        };
+        let text = |text: &str| vec![text.to_owned()];
+        let mut summary = Summary {
+            done: text("Fait"),
+            not_done: text("Pas fait"),
+            ..Summary::default()
+        };
+        let page = empty().with_summary(PageSummary::new(&text("But"), &summary));
+        let found = page.summary.as_ref().unwrap();
+        assert_eq!((&found.goals, &found.done), (&text("But"), &text("Fait")));
+        assert_eq!(found.not_done, text("Pas fait"));
+        assert_eq!(found.unreadable, None);
+        assert_follows_schema(&page);
+
+        summary.unreadable.push(Unreadable {
+            file: "a.json".into(),
+            reason: "vide".into(),
+        });
+        let page = empty().with_summary(PageSummary::new(&[], &summary));
+        let found = page.summary.as_ref().unwrap();
+        assert_eq!(found.unreadable.as_deref(), Some("a.json (vide)"));
+        assert_follows_schema(&page);
+    }
+
+    #[test]
     fn a_plan_shows_what_will_change_and_what_will_be_created() {
         use PageStatus::{Planned, PlannedNew, Unchanged};
         let files = [("src/invoice/a", "1"), ("src/mail/a", "1")];
@@ -1094,11 +1167,15 @@ domains:
         let expected = ["billing.invoice", "billing.tax", "fax.send"];
         let intent = Intent {
             goals: vec!["Essayer".into()],
+            work: vec!["Calculer la taxe".into()],
             expected: expected.iter().map(|id| id.to_string()).collect(),
             ..Intent::default()
         };
 
-        let page = page(&now, &now).with_plan(&intent, &now.classification);
+        let done = PageSummary::new(&[], &Summary::default());
+        let page = page(&now, &now)
+            .with_summary(done)
+            .with_plan(&intent, &now.classification);
 
         assert_eq!(
             outline(&page),
@@ -1111,6 +1188,8 @@ domains:
         );
         let plan = page.plan.as_ref().unwrap();
         assert_eq!(plan.goals, ["Essayer"]);
+        assert_eq!(plan.work, ["Calculer la taxe"]);
+        assert!(page.summary.is_none());
         assert_eq!(
             (plan.budget.domains.used, plan.budget.domains.limit),
             (2, 1)
