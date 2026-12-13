@@ -210,6 +210,41 @@ fn guide_needs_a_request_for_a_whole_domain(p: &mut Project) {
     );
 }
 
+#[then("le guide demande d'écrire l'intention et de donner la page avant de coder")]
+fn guide_presents_the_plan_before_the_code(p: &mut Project) {
+    let section = p.section("À chaque évolution");
+    let steps = [
+        "**Écris l'intention**",
+        "`.gigogne/changes/",
+        "`gigogne build main --plan`",
+        "attends son accord",
+        "**Code",
+    ];
+    let mut rest = section.as_str();
+    for step in steps {
+        (_, rest) = rest
+            .split_once(step)
+            .unwrap_or_else(|| panic!("« {step} » absent, ou pas à sa place : {section}"));
+    }
+    // L'exemple d'intention du guide se lit comme une vraie intention.
+    let guide = p.read(GUIDE);
+    let (_, example) = guide.split_once("```json").unwrap();
+    let example: serde_json::Value =
+        serde_json::from_str(example.split("```").next().unwrap()).unwrap();
+    assert_eq!(example["expected"][0], "billing.invoice");
+    assert_eq!(example["scenarios"][0], "FACTURE-1");
+    assert!(example["goal"].is_string());
+}
+
+#[then("il demande de proposer un découpage si le budget mental est dépassé")]
+fn guide_splits_what_is_too_big(p: &mut Project) {
+    let section = p.section("À chaque évolution");
+    assert_contains(
+        &section,
+        &["Si le budget mental est dépassé, propose un découpage"],
+    );
+}
+
 #[then("le guide demande de lancer « gigogne check » avant de donner la page")]
 fn guide_checks_before_the_page(p: &mut Project) {
     let section = p.section("À chaque évolution");
