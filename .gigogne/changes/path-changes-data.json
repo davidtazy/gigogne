@@ -1,0 +1,12 @@
+{
+  "goal": "Mettre dans les données de la page les chemins changés dans la carte, et signaler un composant dont seuls les chemins ont changé",
+  "domain": "rendering",
+  "scenarios": [],
+  "expected": ["rendering.page_data", "comparison.delta", "shared.cli", "shared.project"],
+  "data_changes": ["component.paths : chemins ajoutés et retirés, facultatif"],
+  "notes": [
+    "Rien de visible : RENDERING-42 et 43 viennent dans l'évolution suivante, sur la page",
+    "Découpage choisi pour le budget mental : en une fois, 6 composants auraient changé",
+    "Budget encore dépassé d'un domaine et d'un composant : la comparaison doit donner l'identifiant et le statut de chaque composant"
+  ]
+}
