@@ -1,0 +1,12 @@
+{
+  "goal": "Dire dans gigogne diff ce qui a changé sans être annoncé, et ce qui est annoncé mais absent",
+  "domain": "comparison",
+  "scenarios": ["COMPARISON-18", "COMPARISON-19", "COMPARISON-20", "COMPARISON-21", "COMPARISON-22"],
+  "expected": ["comparison.delta", "framing.intent", "shared.cli", "shared.project"],
+  "notes": [
+    "Intention est un nouveau composant du Cadrage : lire ce que l'agent a annoncé",
+    "Flux modifiés : Extraction vers Cadrage porte aussi les intentions, Cadrage vers Comparaison aussi",
+    "Budget mental dépassé d'un domaine et d'un composant : l'intention se lit dans Cadrage et se compare dans Comparaison",
+    "La page et le guide viennent dans les évolutions suivantes"
+  ]
+}
