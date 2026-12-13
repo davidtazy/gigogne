@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gigogne : les liens dans le guide</title>
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#fafaf8, #17181a); --box: light-dark(#fff, #202225);
+    --text: light-dark(#1d1f21, #e8e8e6); --soft: light-dark(#5c6166, #a3a8ad);
+    --line: light-dark(#d9dad6, #3a3d41);
+    --add: light-dark(#1a7f45, #5cc98a); --mod: light-dark(#a85b00, #f0a64b); --alert: light-dark(#b3261e, #ff8a80); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2.25rem 0 .75rem; }
+  p { margin: .4rem 0; } .soft { color: var(--soft); }
+  code { font-size: .9em; overflow-wrap: anywhere; }
+  .box { background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .6rem 0; }
+  .add { border-color: var(--add); } .mod { border-color: var(--mod); } .alert { border-color: var(--alert); }
+  summary { cursor: pointer; font-weight: 600; }
+  .tag { font-size: .8rem; font-weight: 600; margin-left: .4rem; }
+  .add > summary .tag { color: var(--add); } .mod > summary .tag { color: var(--mod); } .alert strong { color: var(--alert); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem; align-items: start; }
+  .grid .box { margin: .6rem 0 0; }
+  ul { margin: .4rem 0; padding-left: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .35rem .75rem .35rem 0; border-bottom: 1px solid var(--line); }
+  pre { margin: 0; overflow-x: auto; font-size: .85rem; }
+  blockquote { margin: .4rem 0; padding-left: .8rem; border-left: 3px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+<h1>Le guide demande aux agents de relier les scénarios aux composants</h1>
+<p>Fait à la main, sauf le constat, calculé par Gigogne.</p>
+<h2>À regarder</h2>
+<ul>
+<li>Une nouvelle section du guide : « Relier les scénarios aux composants ».</li>
+<li>L'agent fait valider les liens, et signale tout lien ajouté ou retiré ensuite.</li>
+<li>Il explique chaque test existant modifié et chaque composant sans protection.</li>
+<li>Un nouvel interdit : ajouter un lien seulement pour faire disparaître une alerte.</li>
+</ul>
+<h2>Constat calculé par Gigogne</h2>
+<pre>ÉCARTS AVEC L&#x27;INTENTION  aucun
+
+Accompagnement           modifié
+  Guide pour les agents  modifié  1 ajouté, 2 modifiés
+Socle                    modifié
+  Projet                 modifié  1 ajouté
+</pre>
+<h2>Nouveaux tests</h2>
+<p>GUIDANCE-9. Il vérifie que le guide contient ces consignes, pas qu'un agent les suit.</p>
+<p>Un test existant a été adapté : il lit maintenant l'exemple du guide sans sa marge, car Gigogne ne sait pas lire une étiquette de fonctionnalité en retrait. Il vérifie en plus le lien de l'exemple.</p>
+<h2>Budget mental</h2>
+<p>1 scénario sur 5, 1 domaine sur 1, 1 composant sur 3, sans compter le Socle.</p>
+</main>
+</body>
+</html>

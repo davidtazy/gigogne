@@ -1,0 +1,7 @@
+{
+  "goal": "L'agent relie les scénarios aux composants qu'ils protègent, et le développeur valide ces liens",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-9"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": ["Troisième et dernière évolution du découpage choisi par le développeur"]
+}

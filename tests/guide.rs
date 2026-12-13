@@ -279,6 +279,33 @@ fn guide_never_guesses_the_split(p: &mut Project) {
     assert_contains(&p.section("À chaque évolution"), &words);
 }
 
+const LINKS: &str = "Relier les scénarios aux composants";
+
+#[then("le guide demande de relier chaque scénario aux composants que son test vérifie")]
+fn guide_links_scenarios(p: &mut Project) {
+    let words = [
+        "**Relie chaque scénario**",
+        "que son test vérifie",
+        "`@domaine.composant`",
+    ];
+    assert_contains(&p.section(LINKS), &words);
+    // L'exemple de scénario porte un lien vers un composant de l'exemple de carte.
+    let guide = p.read(GUIDE);
+    let (_, example) = guide.split_once("```gherkin").unwrap();
+    assert_contains(example.split("```").next().unwrap(), &["@billing.invoice"]);
+}
+
+#[then("il demande de faire valider ces liens par le développeur")]
+fn guide_has_the_links_validated(p: &mut Project) {
+    assert_contains(&p.section(LINKS), &["**Fais valider ces liens**"]);
+}
+
+#[then("il interdit d'ajouter un lien seulement pour faire disparaître une alerte")]
+fn guide_refuses_false_links(p: &mut Project) {
+    let words = ["Ajouter un lien seulement pour faire disparaître une alerte."];
+    assert_contains(&p.section("Interdits"), &words);
+}
+
 #[then("le guide demande de lancer « gigogne check » avant de donner la page")]
 fn guide_checks_before_the_page(p: &mut Project) {
     let section = p.section("À chaque évolution");

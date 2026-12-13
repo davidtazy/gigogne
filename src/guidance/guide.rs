@@ -122,10 +122,14 @@ mod tests {
     use crate::extraction::map::ProjectMap;
     use crate::framing::scenarios::{self, FeatureFile};
 
-    /// Le premier exemple du guide écrit dans ce langage.
+    /// Le premier exemple du guide écrit dans ce langage, sans la marge de la liste qui le contient.
     fn example(language: &str) -> String {
         let (_, rest) = GUIDE.split_once(&format!("```{language}\n")).unwrap();
-        rest.split_once("```").unwrap().0.trim_end().to_owned()
+        let example = rest.split_once("```").unwrap().0.trim_end();
+        let margin = example.len() - example.trim_start().len();
+        let lines = example.lines();
+        let lines: Vec<_> = lines.map(|l| l.get(margin..).unwrap_or_default()).collect();
+        lines.join("\n")
     }
 
     #[test]
@@ -151,6 +155,7 @@ mod tests {
         assert_eq!(found.unreadable, []);
         assert_eq!(found.scenarios.len(), 1);
         assert_eq!(found.scenarios[0].scenario.id.as_deref(), Some("FACTURE-1"));
+        assert_eq!(found.scenarios[0].scenario.components, ["billing.invoice"]);
     }
 
     #[test]
