@@ -16,3 +16,5 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Vérifier dans le code les flux que la carte déclare | Étape V1 | Plus tard, si utile |
 | Montrer sur la page un flux supprimé dont un domaine n'y figure plus ; `gigogne diff` le montre déjà | Étape V2 | À planifier |
 | Distribuer Gigogne sans avoir à le compiler | Étape I | À planifier |
+| Vérifier qu'une valeur nommée d'un scénario est bien celle que son test utilise | Valeurs nommées | À planifier |
+| Après une mise à jour du guide, `gigogne init` conseille encore de proposer la carte | Étape I | Avec le guide, évolution suivante |
