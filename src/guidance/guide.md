@@ -87,17 +87,37 @@ le demande, et alors en plusieurs évolutions.
 
 Les tests purement techniques restent sans scénario.
 
+## Relier les scénarios aux composants
+
+Sous chaque composant modifié, la page montre les scénarios qui le protègent, et alerte s'il n'y en
+a aucun. Elle le sait grâce aux liens que tu déclares.
+
+1. **Relie chaque scénario** aux composants que son test vérifie, avec une étiquette
+   `@domaine.composant` par composant : les identifiants de la carte, comme `@billing.invoice`.
+   Place-la au-dessus de la fonctionnalité, ou d'un seul scénario si le lien ne vaut que pour lui. Un
+   scénario peut protéger des composants de plusieurs domaines.
+2. **Fais valider ces liens** par le développeur, en même temps que les scénarios. Signale-lui aussi
+   tout lien ajouté ou retiré ensuite : la page ne le montre pas.
+3. Si les scénarios du projet n'ont pas encore de liens, propose-les tous en une fois, dans une
+   évolution à part. Elle ne change ni le texte des scénarios, ni les tests.
+
+Un lien est une affirmation : Gigogne vérifie que le composant existe, pas que le test passe par son
+code. Dans le doute, ne relie pas. Si un composant modifié n'a aucun scénario, dis-le au développeur
+et propose-lui d'en écrire un.
+
 ## À chaque évolution
 
 Si elle modifie un comportement qui n'a pas de scénario, commence par la section précédente.
 
-1. **Écris les scénarios** sur une nouvelle branche, dans un fichier `.feature`, sans coder.
+1. **Écris les scénarios** sur une nouvelle branche, dans un fichier `.feature`, sans coder, et relie-les
+   aux composants.
    Range-le dans `features/<domaine>/` à la racine, sauf si le projet a déjà un dossier pour ses
    scénarios, et ajoute ce dossier à la carte. Un scénario décrit ce que l'utilisateur constate. Il
    porte un identifiant unique : des majuscules, un tiret, un numéro.
 
    ```gherkin
    # language: fr
+   @billing.invoice
    Fonctionnalité: Calculer une facture
 
      Règle: La remise s'applique à partir d'un certain montant
@@ -141,7 +161,8 @@ Si elle modifie un comportement qui n'a pas de scénario, commence par la sectio
    commite, puis reprends à l'étape 6. Un scénario validé ne se corrige qu'avec l'accord du
    développeur. Un domaine sans scénario n'est pas une erreur.
 9. **Envoie la page au développeur**, comme expliqué plus bas. Explique en une phrase chaque écart avec
-   l'intention ; ne la réécris pas pour le faire disparaître. Résume-lui tout changement de la carte,
+   l'intention ; ne la réécris pas pour le faire disparaître. Explique aussi chaque test existant modifié
+   et chaque composant sans protection que la page signale. Résume-lui tout changement de la carte,
    même petit : domaine, composant, chemin ou flux, avec sa raison. C'est lui qui décide de merger.
 
 Avant de donner la page, `gigogne diff main` et `gigogne scenarios main` montrent dans le terminal
@@ -176,5 +197,6 @@ Aucun outil ne sait si un découpage est encore juste. Doute d'une frontière qu
 - Coder avant l'accord du développeur sur l'évolution présentée.
 - Modifier ou supprimer un scénario validé sans le demander.
 - Supprimer, désactiver ou affaiblir un test pour obtenir du vert.
+- Ajouter un lien seulement pour faire disparaître une alerte.
 - Présenter comme prouvé ce qu'aucun outil n'a vérifié.
 - Pousser ou merger sans l'accord du développeur.
