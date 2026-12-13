@@ -12,6 +12,7 @@
     "GUIDANCE-19", "GUIDANCE-20"
   ],
   "expected": [
+    "comparison.delta",
     "framing.intent",
     "guidance.guide",
     "rendering.generation",
@@ -21,6 +22,7 @@
     "shared.project"
   ],
   "notes": [
-    "Choix du développeur : une seule évolution, au lieu de trois, malgré le dépassement du budget mental"
+    "Choix du développeur : une seule évolution, au lieu de trois, malgré le dépassement du budget mental",
+    "comparison.delta, ajouté avant de coder : le fichier écrit par l'agent ne doit pas compter comme un écart"
   ]
 }
