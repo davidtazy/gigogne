@@ -322,6 +322,18 @@ fn a_script_without_scenarios_says_so() {
     );
 }
 
+fn json_value(json: &str) -> serde_json::Value {
+    serde_json::from_str(json).unwrap()
+}
+
+/// Les données de la page, sans les lignes changées, qui ne sont pas dans `gigogne diff --json`.
+fn page_data(page: &str) -> serde_json::Value {
+    let (_, data) = page.split_once(r#"id="gigogne-data">"#).unwrap();
+    let mut data = json_value(data.split_once("</script>").unwrap().0);
+    assert!(data.as_object_mut().unwrap().remove("diffs").is_some());
+    data
+}
+
 #[test]
 fn the_page_data_and_the_page_carry_the_changed_scenarios() {
     let (_dir, root) = project(&[("backup.sh", "1")]);
@@ -341,7 +353,7 @@ fn the_page_data_and_the_page_carry_the_changed_scenarios() {
     assert_eq!(scenario["title"], "Copy");
     assert_eq!(scenario["status"], "added");
     let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
-    assert!(page.contains(json.trim_end()));
+    assert_eq!(page_data(&page), json_value(&json));
 }
 
 /// Deux scénarios : `BASKET-1`, dans `v1` et `v2`, et `BASKET-2`, ajouté par `v2`.
@@ -424,7 +436,7 @@ fn the_page_carries_the_test_results() {
     assert_eq!(data["results"]["regressions"][0]["id"], "BASKET-1");
     assert!(build.status.success());
     let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
-    assert!(page.contains(stdout(&json).trim_end()));
+    assert_eq!(page_data(&page), json_value(&stdout(&json)));
 }
 
 /// `PAY-1` et `PAY-2` existent dans `v1`, `PAY-3` est ajouté par `v2`. `v2` change le test de
@@ -883,4 +895,38 @@ fn a_removed_script_keeps_its_functions_in_their_component() {
 
     assert!(text.contains("1 ajouté, 2 supprimés"), "{text}");
     assert!(!text.contains("NON RANGÉ"), "{text}");
+}
+
+#[test]
+fn the_page_carries_the_changed_lines_but_not_the_terminal() {
+    let script = "total = 0\n\ndef total():\n    return 1\n\ndef send():\n    return 2\n";
+    let (_dir, root) = project(&[
+        (
+            ".gigogne/domains.yml",
+            &map_of("a.py, a.py#total, a.py#send"),
+        ),
+        ("a.py", script),
+        ("logo.png", "\0 1"),
+    ]);
+    commit_all(&root, "v1");
+    let changed = script.replace("return 1", "return 10");
+    write(&root, "a.py", &changed.replace("return 2", "return 20"));
+    write(&root, "logo.png", "\0 2");
+    write(&root, "notes.txt", "neuf\n");
+    commit_all(&root, "v2");
+
+    assert!(gigogne(&root, &["build", "v1", "v2"]).status.success());
+    let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
+    // Une fonction ne montre que ses lignes, avec leurs numéros dans le fichier.
+    let total = r#""a.py#total":{"added":1,"removed":1,"hunks":[{"old":3,"new":3,"lines":[" def total():","-    return 1","+    return 10"]}]}"#;
+    assert!(page.contains(total));
+    assert!(page.contains(r#""logo.png":{"added":0,"removed":0,"hunks":[],"unreadable":true}"#));
+    assert!(
+        page.contains(
+            r#""notes.txt":{"added":1,"removed":0,"hunks":[{"new":1,"lines":["+neuf"]}]}"#
+        )
+    );
+
+    let json = stdout(&gigogne(&root, &["diff", "v1", "v2", "--json"]));
+    assert!(!json.contains("return 10"), "{json}");
 }

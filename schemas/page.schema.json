@@ -83,6 +83,11 @@
       "$ref": "#/$defs/files",
       "description": "Changements dans des fichiers qu'aucun composant ne couvre"
     },
+    "diffs": {
+      "type": "object",
+      "description": "Les lignes changées, par nom de fichier ou de fonction. Seulement dans la page, jamais dans « gigogne diff --json »",
+      "additionalProperties": { "$ref": "#/$defs/diff" }
+    },
     "scenarios": {
       "type": "object",
       "description": "Scénarios changés. Absent des données produites avant l'étape S2b",
@@ -137,6 +142,34 @@
     }
   },
   "$defs": {
+    "diff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["added", "removed", "hunks"],
+      "properties": {
+        "added": { "type": "integer", "minimum": 0, "description": "Nombre de lignes ajoutées, même si le diff est coupé" },
+        "removed": { "type": "integer", "minimum": 0 },
+        "hidden": { "type": "integer", "minimum": 1, "description": "Lignes absentes de hunks, parce que le diff est trop long" },
+        "unreadable": { "const": true, "description": "Le contenu n'est pas du texte" },
+        "hunks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["lines"],
+            "properties": {
+              "old": { "type": "integer", "minimum": 1, "description": "Numéro de la première ligne avant, s'il est connu" },
+              "new": { "type": "integer", "minimum": 1, "description": "Numéro de la première ligne après, s'il est connu" },
+              "lines": {
+                "type": "array",
+                "description": "Chaque ligne commence par +, - ou une espace",
+                "items": { "type": "string", "pattern": "^[-+ ]" }
+              }
+            }
+          }
+        }
+      }
+    },
     "feature": {
       "type": "object",
       "additionalProperties": false,

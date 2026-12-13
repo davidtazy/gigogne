@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, provide, ref } from 'vue'
 import ComponentBox from './ComponentBox.vue'
 import DomainDiagram from './DomainDiagram.vue'
 import FileList from './FileList.vue'
@@ -11,9 +11,10 @@ import PlanBudget from './PlanBudget.vue'
 import ProtectionAlert from './ProtectionAlert.vue'
 import ScenarioList from './ScenarioList.vue'
 import WorkDescription from './WorkDescription.vue'
-import { changedFiles, count, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
+import { changedFiles, count, diffsKey, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
 
 const props = defineProps<{ data: PageData }>()
+provide(diffsKey, props.data.diffs ?? {})
 
 const components = props.data.domains.flatMap((domain) => domain.components)
 const changed = components.filter(({ status }) =>

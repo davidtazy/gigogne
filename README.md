@@ -17,6 +17,7 @@ comprendre fait perdre la maîtrise du projet. Gigogne propose un autre niveau d
 Sur la page, on voit :
 
 - les domaines et les composants du projet, avec ceux qui ont changé ;
+- si on le demande, les lignes changées de chaque fichier ;
 - les scénarios ajoutés, modifiés ou supprimés, et le résultat de leurs tests ;
 - les comportements existants qui marchent toujours, ou plus ;
 - les écarts entre ce que l'agent avait annoncé et ce qu'il a changé ;
