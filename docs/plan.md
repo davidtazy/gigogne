@@ -72,7 +72,9 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | J2 | Écrire leur rapport JUnit, dans le Socle | Tous les scénarios de Gigogne ont un résultat sur la page |
 | G1 | Écrire le guide en anglais | Rien d'autre ne change |
 | G2 | Installer des skills dans `.gigogne/skills`, depuis le binaire, et dire à l'agent quand les ouvrir | `gigogne init` |
-| G3 | Relier les fonctions d'un script aux composants, par leur nom | À découper : lire les fonctions, les comparer, puis les demander dans le guide |
+| G3 | Ranger les fonctions d'un script dans les composants, selon la carte | « `facture.py#total` modifié », et `gigogne check` signale une fonction non rangée |
+| G4 | Demander à l'agent de ranger chaque fonction d'un script | Une consigne du guide |
+| G5 | Compter les fonctions à part des fichiers | « 2 fonctions », au lieu de « 2 fichiers » |
 
 ## Mesures
 
