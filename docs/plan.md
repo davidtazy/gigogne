@@ -21,6 +21,7 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | Extraction (`extraction`) | Carte et instantanés |
 | Comparaison (`comparison`) | Constat, écarts, alertes |
 | Restitution (`rendering`) | Page et zoom |
+| Accompagnement (`guidance`) | Guide pour les agents des projets |
 
 ## Séquence de l'étape 0
 
