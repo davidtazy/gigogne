@@ -43,14 +43,28 @@ cd web
 npm ci --ignore-scripts
 npm run build
 cd ..
-cargo install --path .
+cargo build --release
+```
+
+Puis installe-la dans `~/.local/bin` :
+
+```sh
+install -D -m 755 target/release/gigogne ~/.local/bin/gigogne
 gigogne --version
 ```
 
-La page construite, `src/rendering/page.html`, est déjà dans le dépôt. Si tu n'as rien changé dans
-`web/`, tu peux donc passer directement à `cargo install`, sans Node.
+Si le terminal ne trouve pas `gigogne`, ajoute ce dossier à ton `PATH`, puis ouvre un nouveau terminal :
 
-La commande est installée dans `~/.cargo/bin`. Ce fichier contient tout ce qu'il faut, page et guide
+```sh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+```
+
+Pour mettre à jour Gigogne, refais ces étapes : le fichier est remplacé.
+
+La page construite, `src/rendering/page.html`, est déjà dans le dépôt. Si tu n'as rien changé dans
+`web/`, tu peux donc passer directement à `cargo build --release`, sans Node.
+
+Ce seul fichier contient tout ce qu'il faut, page et guide
 compris : sur une autre machine du même type, au Linux aussi récent, il suffit de le copier. Seul Git
 reste nécessaire.
 
