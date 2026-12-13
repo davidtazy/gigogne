@@ -1,0 +1,10 @@
+{
+  "goal": "Voir sur la page, sans cliquer, les chemins que la branche change dans la carte",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-42", "RENDERING-43"],
+  "expected": ["rendering.page", "rendering.generation", "shared.project"],
+  "notes": [
+    "Génération change seulement parce que la page compilée est commitée",
+    "La branche part de feat/path-changes-data : c'est son point de comparaison"
+  ]
+}
