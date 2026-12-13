@@ -198,6 +198,48 @@ fn exit_status(p: &mut Project, expected: String) {
     assert_eq!(String::from_utf8_lossy(&output.stderr), "");
 }
 
+const SCRIPT: &str = "def total():\n    return 1\n\ndef send():\n    return 2\n";
+
+#[given("un script « facture.py » dont la carte range chaque fonction")]
+fn script_with_mapped_functions(p: &mut Project) {
+    let map = MAP
+        .replace(
+            "[src/billing,",
+            "[facture.py, 'facture.py#total', src/billing,",
+        )
+        .replace("[src/mail,", "['facture.py#send', src/mail,");
+    p.write(".gigogne/domains.yml", &map);
+    p.write("facture.py", SCRIPT);
+    // À ce stade, tout est rangé : seule la suite du scénario crée une dérive.
+    check(p);
+    everything_is_up_to_date(p);
+}
+
+#[given("une nouvelle fonction « refund », absente de la carte")]
+fn new_function(p: &mut Project) {
+    p.write(
+        "facture.py",
+        &format!("{SCRIPT}\ndef refund():\n    return 3\n"),
+    );
+}
+
+#[given("la fonction « total » renommée en « compute_total »")]
+fn renamed_function(p: &mut Project) {
+    p.write("facture.py", &SCRIPT.replace("total", "compute_total"));
+}
+
+#[then(regex = r"^il échoue et cite « ([^»]+) » comme (non rangé|introuvable)$")]
+fn fails_and_names(p: &mut Project, function: String, problem: String) {
+    let title = match problem.as_str() {
+        "introuvable" => "CHEMIN INTROUVABLE",
+        _ => "NON RANGÉ",
+    };
+    let block = p.block(title);
+    let cited: Vec<_> = block.lines().skip(1).collect();
+    assert!(cited.len() == 1 && cited[0].contains(&function), "{block}");
+    assert!(!p.output.as_ref().unwrap().status.success());
+}
+
 #[tokio::main]
 async fn main() {
     support::run::<Project>("features/check").await;

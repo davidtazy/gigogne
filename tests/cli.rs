@@ -824,3 +824,61 @@ fn init_writes_once_in_a_file_with_two_names() {
     assert!(text.starts_with("Parler français\n\n## Gigogne"), "{text}");
     assert!(!text.contains("@AGENTS.md"), "{text}");
 }
+
+/// Une carte où « Facture » couvre ces chemins.
+fn map_of(paths: &str) -> String {
+    format!(
+        "domains: {{ billing: {{ name: Facturation, components: {{ \
+         invoice: {{ name: Facture, paths: [{paths}] }}, \
+         other: {{ name: Reste, paths: [.gigogne] }} }} }} }}\n"
+    )
+}
+
+#[test]
+fn functions_of_an_unknown_language_are_refused() {
+    let map = map_of("'facture.pl#total'");
+    let (_dir, root) = project(&[
+        (".gigogne/domains.yml", &map),
+        ("facture.pl", "sub total {}"),
+    ]);
+    for command in ["map", "check"] {
+        let output = gigogne(&root, &[command]);
+        let error = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(!output.status.success(), "{command}");
+        assert!(error.contains("« facture.pl »"), "{error}");
+        assert!(error.contains("Python, JavaScript"), "{error}");
+    }
+}
+
+#[test]
+fn mapping_the_functions_of_a_script_is_not_a_change_of_its_code() {
+    let script = "import os\ndef total(): pass\n";
+    let whole = map_of("facture.py");
+    let (_dir, root) = project(&[(".gigogne/domains.yml", &whole), ("facture.py", script)]);
+    commit_all(&root, "v1");
+    let functions = map_of("facture.py, 'facture.py#total'");
+    write(&root, ".gigogne/domains.yml", &functions);
+    commit_all(&root, "v2");
+
+    let text = stdout(&gigogne(&root, &["diff", "v1"]));
+
+    let changed = text.lines().find(|line| line.contains("Facture "));
+    assert!(changed.is_none_or(|line| !line.contains("1 ")), "{text}");
+}
+
+#[test]
+fn a_removed_script_keeps_its_functions_in_their_component() {
+    let map = map_of("facture.py, 'facture.py#total'");
+    let script = "import os\ndef total(): pass\n";
+    let (_dir, root) = project(&[(".gigogne/domains.yml", &map), ("facture.py", script)]);
+    commit_all(&root, "v1");
+    fs::remove_file(root.join("facture.py")).unwrap();
+    write(&root, "total.py", "");
+    write(&root, ".gigogne/domains.yml", &map_of("total.py"));
+    commit_all(&root, "v2");
+
+    let text = stdout(&gigogne(&root, &["diff", "v1"]));
+
+    assert!(text.contains("1 ajouté, 2 supprimés"), "{text}");
+    assert!(!text.contains("NON RANGÉ"), "{text}");
+}

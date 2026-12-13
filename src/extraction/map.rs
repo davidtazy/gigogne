@@ -230,7 +230,9 @@ impl ProjectMap {
             undescribed: self.undescribed(),
         };
         for file in files {
-            match self.owner(file) {
+            // Une fonction que la carte ne cite pas n'est pas rangée, même si son fichier l'est :
+            // une nouvelle fonction ne passe pas inaperçue.
+            match self.owner(file, script_of(file, files)) {
                 Some((d, c)) => result.domains[d].components[c].files.push(file.clone()),
                 None => result.unmapped.push(file.clone()),
             }
@@ -238,24 +240,49 @@ impl ProjectMap {
         result
     }
 
-    /// Positions du domaine et du composant qui couvrent ce fichier.
-    fn owner(&self, file: &str) -> Option<(usize, usize)> {
+    /// Les fichiers dont la carte range les fonctions une par une : `fichier#fonction`.
+    pub fn scripts(&self, files: &[String]) -> BTreeSet<String> {
+        let components = self.domains.values().flat_map(|d| d.components.values());
+        let paths = components.flat_map(|c| &c.paths);
+        let scripts = paths.filter_map(|path| script_of(path, files));
+        scripts.map(str::to_owned).collect()
+    }
+
+    /// Positions du domaine et du composant qui couvrent ce fichier, ou cette fonction de `script`.
+    fn owner(&self, file: &str, script: Option<&str>) -> Option<(usize, usize)> {
+        let cites_function = |path: &str| script.is_none_or(|script| path.len() > script.len());
+        self.closest(file, cites_function).map(|(_, owner)| owner)
+    }
+
+    /// Le plus précis des chemins retenus qui couvrent ce fichier : sa longueur et son composant.
+    fn closest(&self, file: &str, keep: impl Fn(&str) -> bool) -> Option<(usize, (usize, usize))> {
         let mut best = None;
         for (d, domain) in self.domains.values().enumerate() {
             for (c, component) in domain.components.values().enumerate() {
-                for path in component.paths.iter().filter(|p| covers(p, file)) {
+                for path in component
+                    .paths
+                    .iter()
+                    .filter(|p| covers(p, file) && keep(p))
+                {
                     if best.is_none_or(|(length, _)| path.len() > length) {
                         best = Some((path.len(), (d, c)));
                     }
                 }
             }
         }
-        best.map(|(_, owner)| owner)
+        best
     }
 
-    /// Domaine et composant qui couvrent ce fichier.
+    /// Domaine et composant qui couvrent ce fichier. Une fonction disparue que la carte ne citait
+    /// pas revient au composant de son fichier.
     fn owner_ids(&self, file: &str) -> Option<(Named<'_>, Named<'_>)> {
-        let (d, c) = self.owner(file)?;
+        let script = file
+            .match_indices('#')
+            .map(|(position, _)| &file[..position]);
+        let found = script
+            .chain([file])
+            .filter_map(|file| self.closest(file, |_| true));
+        let (_, (d, c)) = found.max_by_key(|(length, _)| *length)?;
         let (domain_id, domain) = self.domains.iter().nth(d)?;
         let (component_id, component) = domain.components.iter().nth(c)?;
         Some((
@@ -293,6 +320,15 @@ fn normalize(path: &str) -> Result<String, MapError> {
         )));
     }
     Ok(parts.join("/"))
+}
+
+/// Le fichier qui contient la fonction `fichier#fonction`, ou rien si `name` désigne un fichier.
+fn script_of<'a>(name: &'a str, files: &[String]) -> Option<&'a str> {
+    let exists = |name: &str| files.iter().any(|file| file == name);
+    let mut scripts = name
+        .match_indices('#')
+        .map(|(position, _)| &name[..position]);
+    scripts.find(|script| exists(script))
 }
 
 /// Vrai si `path` est ce fichier, ou l'un de ses dossiers.
@@ -465,6 +501,41 @@ mod tests {
     #[test]
     fn a_path_covers_whole_folder_names_only() {
         assert_eq!(owner_of(&[("a", "src/bill")], "src/billing/x.rs"), None);
+    }
+
+    #[test]
+    fn a_function_is_mapped_only_if_the_map_names_it() {
+        let map = map(&[("a", "src, src/x.py"), ("b", "'src/x.py#Mailer'")]).unwrap();
+        let result = map.classify(&files(&[
+            "src/x.py",
+            "src/x.py#Mailer/send",
+            "src/x.py#Mailers",
+            "src/x.py#total",
+        ]));
+        let components = &result.domains[0].components;
+        assert_eq!(components[0].files, ["src/x.py"]);
+        assert_eq!(components[1].files, ["src/x.py#Mailer/send"]);
+        assert_eq!(result.unmapped, ["src/x.py#Mailers", "src/x.py#total"]);
+    }
+
+    #[test]
+    fn a_folder_can_have_a_hash_in_its_name() {
+        let map = map(&[("a", "'src/C#'")]).unwrap();
+        let files = files(&["src/C#/Total.cs"]);
+        assert!(map.classify(&files).unmapped.is_empty());
+        assert!(map.scripts(&files).is_empty());
+    }
+
+    #[test]
+    fn a_removed_function_goes_back_to_the_component_of_its_file() {
+        let former = map(&[("a", "src"), ("b", "src/x.py")]).unwrap();
+        let mut result = former.classify(&files(&["src/x.py", "src/x.py#old"]));
+        assert_eq!(result.unmapped, ["src/x.py#old"]);
+
+        result.recover(&former, &files(&["src/x.py"]));
+
+        let components = &result.domains[0].components;
+        assert_eq!(components[1].files, ["src/x.py", "src/x.py#old"]);
     }
 
     #[test]

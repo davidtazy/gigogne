@@ -209,8 +209,57 @@ fn only_component(p: &mut Project, name: String, count: usize) {
     assert_eq!(found, [(&name, count)]);
 }
 
+/// Un script Python, avec une ligne hors des fonctions.
+const SCRIPT: &str = "facture.py";
+
+#[given(regex = r"^un script « facture.py » avec les fonctions « ([^»]+) » et « ([^»]+) »$")]
+fn script_with_functions(p: &mut Project, first: String, second: String) {
+    let function = |name| format!("def {name}():\n    return 1\n\n");
+    let script = format!("import os\n\n{}{}", function(first), function(second));
+    p.write(SCRIPT, &script);
+}
+
+#[given(
+    regex = r"^un script « facture.py » avec une classe « ([^»]+) » qui contient « ([^»]+) » et « ([^»]+) »$"
+)]
+fn script_with_class(p: &mut Project, class: String, first: String, second: String) {
+    let method = |name| format!("    def {name}(self):\n        return 1\n\n");
+    let script = format!("class {class}:\n{}{}", method(first), method(second));
+    p.write(SCRIPT, &script);
+}
+
+#[given(regex = r"^une carte où « ([^»]+) » couvre « ([^»]+) » et « ([^»]+) » couvre « ([^»]+) »$")]
+fn two_components_cover(p: &mut Project, first: String, a: String, second: String, b: String) {
+    component_covers(p, first, a);
+    component_covers(p, second, b);
+}
+
+#[then(regex = r"^« ([^»]+) » contient seulement la fonction « ([^»]+) »$")]
+fn contains_only_the_function(p: &mut Project, component: String, function: String) {
+    assert_eq!(
+        p.component(&component).files,
+        [format!("{SCRIPT}#{function}")]
+    );
+}
+
+#[then(regex = r"^« ([^»]+) » contient « ([^»]+/[^»]+) » et « ([^»]+) »$")]
+fn contains_functions(p: &mut Project, component: String, first: String, second: String) {
+    let files = &p.component(&component).files;
+    for function in [first, second] {
+        assert!(files.contains(&format!("{SCRIPT}#{function}")), "{files:?}");
+    }
+}
+
 #[when("je demande la carte du projet")]
 fn ask_for_map(p: &mut Project) {
+    if let Some(repository) = &p.repository {
+        // Les fonctions se lisent dans de vrais fichiers.
+        let root = repository.path();
+        fs::create_dir(root.join(".gigogne")).unwrap();
+        fs::write(root.join(MAP_FILE), p.map_file()).unwrap();
+        p.result = extraction::read_project(root).unwrap();
+        return;
+    }
     if let Some(map) = &p.written_map {
         match ProjectMap::parse(map) {
             Ok(map) => p.result = map.classify(&p.files),
