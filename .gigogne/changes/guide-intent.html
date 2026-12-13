@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gigogne : les écarts sur la page</title>
+<style>
+  :root { color-scheme: light dark;
+    --bg: light-dark(#fafaf8, #17181a); --box: light-dark(#fff, #202225);
+    --text: light-dark(#1d1f21, #e8e8e6); --soft: light-dark(#5c6166, #a3a8ad);
+    --line: light-dark(#d9dad6, #3a3d41);
+    --add: light-dark(#1a7f45, #5cc98a); --mod: light-dark(#a85b00, #f0a64b); --alert: light-dark(#b3261e, #ff8a80); }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 56rem; margin: 0 auto; padding: 2rem 1rem 4rem; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin: 0 0 .25rem; }
+  h2 { font-size: 1.15rem; margin: 2.25rem 0 .75rem; }
+  p { margin: .4rem 0; } .soft { color: var(--soft); }
+  code { font-size: .9em; overflow-wrap: anywhere; }
+  .box { background: var(--box); border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .6rem 0; }
+  .add { border-color: var(--add); } .mod { border-color: var(--mod); } .alert { border-color: var(--alert); }
+  summary { cursor: pointer; font-weight: 600; }
+  .tag { font-size: .8rem; font-weight: 600; margin-left: .4rem; }
+  .add > summary .tag { color: var(--add); } .mod > summary .tag { color: var(--mod); } .alert strong { color: var(--alert); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .6rem; align-items: start; }
+  .grid .box { margin: .6rem 0 0; }
+  ul { margin: .4rem 0; padding-left: 1.2rem; }
+  table { border-collapse: collapse; width: 100%; } th, td { text-align: left; padding: .35rem .75rem .35rem 0; border-bottom: 1px solid var(--line); }
+  pre { margin: 0; overflow-x: auto; font-size: .85rem; }
+  blockquote { margin: .4rem 0; padding-left: .8rem; border-left: 3px solid var(--line); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Voir les écarts, et décider avant le code</h1>
+  <p class="soft">Évolutions 4c1, 4c2 et 4d · domaines Restitution et Accompagnement · branches <code>feat/gaps-data</code>, <code>feat/gaps-page</code>, puis <code>feat/guide-intent</code></p>
+  <p class="box"><strong>Page faite à la main par l'agent</strong>, pour ce que Gigogne ne montre pas encore. L'architecture et les scénarios se lisent sur la page générée : <code>gigogne build main</code>, puis ouvrir <code>.gigogne/page.html</code>.</p>
+
+  <h2>À regarder</h2>
+  <p>Aucun écart avec l'intention, dans les trois évolutions, d'après Gigogne : voir le constat ci-dessous.</p>
+  <p><strong>La page générée des trois branches réunies</strong> additionne les trois intentions.</p>
+  <p><strong>Essai sur une copie de soft_solar_router</strong> : avec une intention volontairement incomplète, la page affiche en haut les 3 composants non annoncés.</p>
+  <p><strong>Essai du guide</strong> : ses exemples, recopiés dans un projet vide, donnent une page avant de coder, puis une page sans écart. Aucun agent n'a encore suivi cette consigne dans un vrai projet.</p>
+  <p><strong>Choix non prévus dans les scénarios :</strong> sans écart, la page écrit « Écarts avec l'intention : aucun ». Le guide interdit de coder avant l'accord, et de réécrire l'intention pour faire disparaître un écart. Le développeur valide les scénarios et l'évolution en une seule fois, au lieu des scénarios seuls.</p>
+
+  <h2>Constat calculé par Gigogne</h2>
+  <div class="box"><pre>DONNÉES (feat/gaps-data)
+ÉCARTS AVEC L'INTENTION  aucun
+
+Restitution           modifié
+  Données de la page  modifié  2 modifiés
+Socle                 modifié
+  Ligne de commande   modifié  2 modifiés
+  Projet              modifié  1 ajouté, 2 modifiés
+
+FLUX
+  Comparaison → Restitution  modifié
+      - constat
+      + constat et écarts
+
+PAGE (feat/gaps-page)
+ÉCARTS AVEC L'INTENTION  aucun
+
+Restitution   modifié
+  Génération  modifié  1 modifié
+  Page        modifié  3 ajoutés, 2 modifiés
+Socle         modifié
+  Projet      modifié  1 ajouté
+
+GUIDE (feat/guide-intent)
+ÉCARTS AVEC L'INTENTION  aucun
+
+Accompagnement           modifié
+  Guide pour les agents  modifié  1 ajouté, 2 modifiés
+Socle                    modifié
+  Projet                 modifié  2 ajoutés, 1 modifié</pre></div>
+
+  <h2>Nouveaux tests</h2>
+  <table>
+    <tr><th>Couche</th><th>Réussis</th><th>Ce qui est vérifié</th></tr>
+    <tr><td>Acceptation</td><td>3 sur 3</td><td>RENDERING-48, RENDERING-49 et GUIDANCE-6</td></tr>
+    <tr><td>Page</td><td>3 sur 3</td><td>Les mots de chaque sorte d'écart ; aucun écart ; données plus anciennes</td></tr>
+    <tr><td>Unitaire</td><td>1 sur 1</td><td>Écarts connus ou non, au format publié</td></tr>
+  </table>
+  <p>Un test existant de la ligne de commande vérifie en plus que les écarts sont sur la page après le code, pas avant. Son message attendu sans intention a changé : « Rien à présenter : la branche n'a pas d'intention ».</p>
+
+  <h2>Budget mental</h2>
+  <table>
+    <tr><th>Limite</th><th>Données</th><th>Page</th><th>Guide</th></tr>
+    <tr><td>Domaines, sur 1 (le Socle ne compte pas)</td><td>1</td><td>1</td><td>1</td></tr>
+    <tr><td>Composants, sur 3</td><td>3</td><td>3</td><td>2</td></tr>
+    <tr><td>Scénarios, sur 5</td><td>0</td><td>2</td><td>1</td></tr>
+    <tr><td>Évolutions du modèle de données, sur 1</td><td>1</td><td>0</td><td>0</td></tr>
+  </table>
+</main>
+</body>
+</html>
