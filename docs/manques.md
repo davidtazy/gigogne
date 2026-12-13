@@ -7,7 +7,6 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 |---|---|---|
 | Montrer sur la page les explications de l'agent | Évolution 1 | Étape 1 |
 | Vérifier qu'un scénario validé n'a pas changé | Évolution 1 | Étape 4 |
-| Lire les résultats des tests Rust de Gigogne, qui ne produisent pas de rapport JUnit | Évolution 1 | J |
 | Comparer depuis le point de départ de la branche, même si `main` a avancé | Évolution 2b | À planifier |
 | Signaler un comportement ajouté sans scénario | Étape S1 | A |
 | Signaler des tests lancés sur du code non commité : leur résultat est attribué au dernier commit | Étape S3a | À planifier |

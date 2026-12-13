@@ -1,0 +1,9 @@
+{
+  "goal": "La page de Gigogne montre le résultat de tous ses scénarios, y compris ceux que vérifient ses tests Rust",
+  "scenarios": [],
+  "expected": ["shared.project"],
+  "notes": [
+    "Suite du refactor du lancement des tests : seul le Socle change",
+    "Aucun comportement de Gigogne ne change : seul l'outillage de ses tests change, donc aucun scénario"
+  ]
+}
