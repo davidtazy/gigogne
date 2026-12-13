@@ -257,6 +257,7 @@ fn page_data(
         .map(|intent| gaps::compare(&intent, &delta, &paths.components, &scenarios, map));
     Ok(
         PageData::new(before, after, &delta, &arrival.classification)
+            .with_name(inventory::name(path, after)?)
             .with_paths(&paths)
             .with_flows(&flows)
             .with_gaps(&gaps)

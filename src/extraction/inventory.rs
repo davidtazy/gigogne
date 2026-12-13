@@ -55,6 +55,37 @@ pub fn project_root(path: &Path) -> Result<PathBuf, InventoryError> {
     Ok(PathBuf::from(top.trim_end_matches(['\r', '\n'])))
 }
 
+/// Comment nommer un commit au développeur.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Revision {
+    Branch(String),
+    /// Le commit tel que demandé, ou son numéro court : « HEAD » ne dit rien.
+    Commit(String),
+}
+
+pub fn name(root: &Path, revision: &str) -> Result<Revision, InventoryError> {
+    let full = git(
+        root,
+        &[
+            "rev-parse",
+            "--symbolic-full-name",
+            "--verify",
+            "--end-of-options",
+            revision,
+        ],
+    )?;
+    if let Some(branch) = full.trim_end().strip_prefix("refs/heads/") {
+        return Ok(Revision::Branch(branch.to_owned()));
+    }
+    let commit = match revision {
+        "HEAD" => git(root, &["rev-parse", "--short", "HEAD"])?
+            .trim_end()
+            .to_owned(),
+        _ => revision.to_owned(),
+    };
+    Ok(Revision::Commit(commit))
+}
+
 /// Les fichiers d'un commit, avec l'empreinte Git de leur contenu.
 pub fn read_commit(
     root: &Path,

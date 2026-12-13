@@ -60,6 +60,8 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 4c1 | Mettre les écarts dans les données de la page | Rien de visible |
 | 4c2 | Montrer les écarts en haut de la page | Non annoncé, ou annoncé mais absent |
 | 4d | Demander aux agents d'écrire l'intention et de présenter la page avant de coder | Une consigne du guide |
+| 4e1 | Mettre le nom de la branche dans les données de la page | Rien de visible |
+| 4e2 | Afficher le nom de la branche, au lieu de `HEAD` | « Branche feat/x, comparée à main » |
 
 ## Mesures
 

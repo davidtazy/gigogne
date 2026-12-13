@@ -1,0 +1,11 @@
+{
+  "goal": "Mettre le nom de la branche dans les données de la page",
+  "domain": "rendering",
+  "scenarios": [],
+  "expected": ["extraction.inventory", "rendering.page_data", "shared.cli", "shared.project"],
+  "data_changes": ["branch : nom de la branche montrée, facultatif ; after ne vaut plus jamais HEAD"],
+  "notes": [
+    "Rien de visible : RENDERING-50 et 51 viennent dans l'évolution suivante, sur la page",
+    "Budget mental dépassé d'un domaine et d'un composant : seul l'Inventaire interroge Git"
+  ]
+}
