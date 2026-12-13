@@ -63,6 +63,7 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 4e1 | Mettre le nom de la branche dans les données de la page | Rien de visible |
 | 4e2 | Afficher le nom de la branche, au lieu de `HEAD` | « Branche feat/x, comparée à main » |
 | 4f | Demander à l'agent d'envoyer la page elle-même, et de ne pas deviner le découpage | Deux consignes du guide |
+| 4g | Garder le schéma sur un téléphone, réduit puis agrandissable | Le schéma, au lieu d'une liste de cadres |
 
 ## Mesures
 
