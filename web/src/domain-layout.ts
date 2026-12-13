@@ -42,7 +42,16 @@ const ISOLATED_PER_ROW = 3
 /** Nombre de lignes d'un texte, estimé large : mieux vaut un peu de vide qu'un débordement. */
 const lines = (text: string, perLine: number) => Math.max(1, Math.ceil(text.length / perLine))
 
-export function layoutDomains(domains: PageDomain[], flows: PageFlow[]): Layout {
+/** Hauteur que demande vraiment un texte, quand elle est connue : le lecteur a pu l'agrandir. */
+export type Heights = Map<PageDomain | PageFlow, number>
+
+export function layoutDomains(
+  domains: PageDomain[],
+  flows: PageFlow[],
+  heights: Heights = new Map(),
+): Layout {
+  const boxHeight = (domain: PageDomain) => Math.max(boxEstimate(domain), heights.get(domain) ?? 0)
+  const labelHeight = (flow: PageFlow) => Math.max(labelEstimate(flow), heights.get(flow) ?? 0)
   const edges = orient(domains, flows)
   const levels = findLevels(domains, edges)
   const rows: Node[][] = []
@@ -106,13 +115,13 @@ export function layoutDomains(domains: PageDomain[], flows: PageFlow[]): Layout 
   }
 }
 
-function boxHeight(domain: PageDomain): number {
+function boxEstimate(domain: PageDomain): number {
   // Un nom court laisse la place au statut sur sa ligne ; sinon, le statut passe en dessous.
   const title = domain.name.length <= 12 ? 1 : lines(domain.name, 20) + 1
   return 24 + 24 * title + 20 * lines(domain.responsibility ?? '', 26)
 }
 
-function labelHeight(flow: PageFlow): number {
+function labelEstimate(flow: PageFlow): number {
   const former = flow.former ? lines(flow.former, 20) : 0
   const status = isChanged(flow) ? 1 : 0
   return 4 + 18 * (former + lines(flow.data, 20) + status)

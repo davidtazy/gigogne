@@ -39,7 +39,7 @@ async function openOn(width: number) {
   return {
     root,
     full,
-    shown: () => full * Number(canvas.style.zoom),
+    shown: () => full * Number(/scale\((.+)\)/.exec(canvas.style.transform)![1]),
     button: () => root.querySelector<HTMLButtonElement>('[data-enlarge]'),
   }
 }
@@ -73,4 +73,25 @@ test('un écran assez large ne propose pas d’agrandir', async () => {
   const { full, shown, button } = await openOn(2000)
   expect(button()).toBeNull()
   expect(shown()).toBe(full)
+})
+
+test('les cadres suivent la taille des textes choisie sur le téléphone', async () => {
+  // Les textes agrandis demandent plus de hauteur que le schéma n'en prévoit.
+  const needed = 260
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(needed)
+  const { root } = await openOn(343)
+
+  const items = [...root.querySelectorAll<HTMLElement>('[data-domain], [data-flow]')]
+  const rects = items.map(({ style }) => {
+    const [left, top, width, height] = [style.left, style.top, style.width, style.height].map(parseFloat)
+    return { left: left!, top: top!, right: left! + width!, bottom: top! + height! }
+  })
+  expect(rects).toHaveLength(9)
+  for (const [i, a] of rects.entries()) {
+    expect(a.bottom - a.top).toBe(needed)
+    for (const b of rects.slice(i + 1)) {
+      const apart = a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top
+      expect(apart, JSON.stringify([a, b])).toBe(true)
+    }
+  }
 })
