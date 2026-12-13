@@ -1,209 +1,209 @@
-# Travailler avec Gigogne
+# Working with Gigogne
 
-<!-- Écrit par `gigogne init`, qui le remplace à chaque lancement. Tes consignes vont dans AGENTS.md. -->
+<!-- Written by `gigogne init`, which replaces it on every run. Your own instructions go in AGENTS.md. -->
 
-Le développeur suit ton travail sur une page, sans lire le code. Tu déclares et tu codes,
-Gigogne compare, le développeur décide.
+The developer follows your work on a page, without reading the code. You declare and you code,
+Gigogne compares, the developer decides.
 
-## Une fois : la carte
+## Once: the map
 
-S'il n'y a pas de `.gigogne/domains.yml`, propose cette carte et fais-la valider. Elle relie les
-dossiers du projet à ses domaines (les parties du métier) et à leurs composants.
+If there is no `.gigogne/domains.yml`, propose this map and have it validated. It links the
+project's folders to its domains (the parts of the business) and to their components.
 
 ```yaml
 domains:
   billing:
-    name: Facturation
-    responsibility: Calculer ce que doit un client
+    name: Billing
+    responsibility: Work out what a customer owes
     sends:
-      mailing: factures à envoyer
+      mailing: invoices to send
     components:
       invoice:
-        name: Facture
+        name: Invoice
         paths: [src/billing, tests/billing, features/billing]
   mailing:
-    name: Courrier
-    responsibility: Prévenir les clients
+    name: Mailing
+    responsibility: Keep customers informed
     components:
       mailer:
-        name: Envoi
+        name: Delivery
         paths: [src/mail]
   shared:
-    name: Socle
-    responsibility: Réunir ce qui sert à tous les domaines
+    name: Shared
+    responsibility: Hold what every domain uses
     components:
       project:
-        name: Projet
+        name: Project
         paths: [.gigogne, .gitignore, AGENTS.md, README.md]
 ```
 
-- Les identifiants sont en anglais et ne changent plus ; les noms sont ceux du développeur.
-- `responsibility` : ce que fait le domaine, en une phrase.
-- `sends` : les données envoyées à un autre domaine, désigné par son identifiant.
-- `paths` : des dossiers ou des fichiers qui existent, sans `*`. Le chemin le plus précis l'emporte.
-- Dans le Socle, cite chaque fichier ou dossier : un nouveau fichier sera alors signalé, au lieu
-  d'y tomber sans bruit.
-- Réserve `.` à un petit script, qui a un seul domaine et un seul composant : ce chemin couvre tout
-  le projet. Si une carte à plusieurs domaines l'utilise, propose de le remplacer.
+- Identifiers are in English and never change; names are the developer's own words.
+- `responsibility`: what the domain does, in one sentence.
+- `sends`: the data sent to another domain, named by its identifier.
+- `paths`: folders or files that exist, without `*`. The most precise path wins.
+- In Shared, list every file or folder: a new file will then be reported, instead of silently
+  landing there.
+- Keep `.` for a small script, which has a single domain and a single component: this path covers the
+  whole project. If a map with several domains uses it, propose to replace it.
 
-Lance `gigogne map` pour vérifier la carte. Commite-la avant la première évolution.
+Run `gigogne map` to check the map. Commit it before the first evolution.
 
-## Une fois : le langage commun
+## Once: the common language
 
-S'il n'y a pas de `.gigogne/vocabulary.md`, propose-le en même temps que la carte et fais-le
-valider. Il réunit les mots du métier, pour que le développeur et toi disiez la même chose.
+If there is no `.gigogne/vocabulary.md`, propose it together with the map and have it validated. It
+gathers the words of the business, so that you and the developer mean the same thing.
 
 ```markdown
-## Facturation
+## Billing
 
-| Terme | Nom dans le code | Définition |
+| Term | Name in the code | Definition |
 |---|---|---|
-| Remise | `discount` | Baisse du prix accordée à partir d'un certain montant. |
-| Client fidèle | | Client qui a déjà commandé au moins trois fois. |
+| Discount | `discount` | Price reduction granted from a given amount. |
+| Loyal customer | | Customer who has already ordered at least three times. |
 ```
 
-- Un titre par domaine. Un concept = un seul mot, celui du développeur.
-- Le nom dans le code est facultatif. N'y recopie pas les variables : ce n'est pas un inventaire
-  du code.
-- Utilise ces mots partout : échanges, carte, scénarios et page. Si un mot manque ou a deux sens,
-  pose la question.
+- One heading per domain. One concept = one word, the developer's.
+- The name in the code is optional. Do not copy variables there: it is not an inventory of the code.
+- Use these words everywhere: conversations, map, scenarios and page. If a word is missing or has two
+  meanings, ask.
 
-## Les comportements sans scénario
+## Behaviours without a scenario
 
-Gigogne ne signale l'échec d'un test que s'il est relié à un scénario. Sur un projet existant, les
-scénarios s'écrivent au fil des évolutions, **avant de changer le code**. Seulement ce que
-l'évolution va modifier : au plus 5 scénarios. Ne reprends un domaine entier que si le développeur
-le demande, et alors en plusieurs évolutions.
+Gigogne reports a failing test only if it is linked to a scenario. On an existing project, scenarios
+are written as evolutions come, **before changing the code**. Only what the evolution will modify: at
+most 5 scenarios. Cover a whole domain only if the developer asks for it, and then in several
+evolutions.
 
-1. **Écris** les scénarios du comportement actuel, sans ce que l'évolution va y changer. Fais-les
-   valider : le code dit ce qui se passe, pas ce que le développeur veut. Si un comportement te
-   surprend, ou si son test échoue déjà, pose la question au lieu d'en faire une règle.
-2. **Relie les tests existants** qui vérifient ces scénarios : ajoute l'identifiant à leur nom,
-   sans toucher à leur contenu. Pour `@FACTURE-1`, `test_remise` devient `test_facture_1_remise`.
-   Si un test vérifie plusieurs scénarios, demande avant de le couper.
-3. **Écris les tests qui manquent.** Ils doivent réussir sans changer le code.
-4. **Livre ces scénarios seuls**, dans leur propre évolution, mergée avant celle qui change le
-   code. La page de la suivante montrera alors ce qui change vraiment.
+1. **Write** the scenarios of the current behaviour, without what the evolution will change in it. Have
+   them validated: the code says what happens, not what the developer wants. If a behaviour surprises
+   you, or if its test already fails, ask instead of turning it into a rule.
+2. **Link the existing tests** that verify these scenarios: add the identifier to their name, without
+   touching their content. For `@INVOICE-1`, `test_discount` becomes `test_invoice_1_discount`. If a
+   test verifies several scenarios, ask before splitting it.
+3. **Write the missing tests.** They must pass without changing the code.
+4. **Deliver these scenarios alone**, in their own evolution, merged before the one that changes the
+   code. The page of the next one will then show what really changes.
 
-Les tests purement techniques restent sans scénario.
+Purely technical tests stay without a scenario.
 
-## Relier les scénarios aux composants
+## Linking scenarios to components
 
-Sous chaque composant modifié, la page montre les scénarios qui le protègent, et alerte s'il n'y en
-a aucun. Elle le sait grâce aux liens que tu déclares.
+Under each modified component, the page shows the scenarios that protect it, and warns if there are
+none. It knows this from the links you declare.
 
-1. **Relie chaque scénario** aux composants que son test vérifie, avec une étiquette
-   `@domaine.composant` par composant : les identifiants de la carte, comme `@billing.invoice`.
-   Place-la au-dessus de la fonctionnalité, ou d'un seul scénario si le lien ne vaut que pour lui. Un
-   scénario peut protéger des composants de plusieurs domaines.
-2. **Fais valider ces liens** par le développeur, en même temps que les scénarios. Signale-lui aussi
-   tout lien ajouté ou retiré ensuite : la page ne le montre pas.
-3. Si les scénarios du projet n'ont pas encore de liens, propose-les tous en une fois, dans une
-   évolution à part. Elle ne change ni le texte des scénarios, ni les tests.
+1. **Link each scenario** to the components that its test verifies, with one `@domain.component` tag
+   per component: the identifiers of the map, such as `@billing.invoice`. Put it above the feature, or
+   above a single scenario if the link only holds for that one. A scenario can protect components of
+   several domains.
+2. **Have these links validated** by the developer, together with the scenarios. Also report any link
+   added or removed later: the page does not show it.
+3. If the project's scenarios have no links yet, propose them all at once, in a separate evolution. It
+   changes neither the text of the scenarios nor the tests.
 
-Un lien est une affirmation : Gigogne vérifie que le composant existe, pas que le test passe par son
-code. Dans le doute, ne relie pas. Si un composant modifié n'a aucun scénario, dis-le au développeur
-et propose-lui d'en écrire un.
+A link is a claim: Gigogne checks that the component exists, not that the test runs its code. When in
+doubt, do not link. If a modified component has no scenario, tell the developer and offer to write one.
 
-## À chaque évolution
+## For each evolution
 
-Si elle modifie un comportement qui n'a pas de scénario, commence par la section précédente.
+If it modifies a behaviour that has no scenario, start with "Behaviours without a scenario".
 
-1. **Écris les scénarios** sur une nouvelle branche, dans un fichier `.feature`, sans coder, et relie-les
-   aux composants.
-   Range-le dans `features/<domaine>/` à la racine, sauf si le projet a déjà un dossier pour ses
-   scénarios, et ajoute ce dossier à la carte. Un scénario décrit ce que l'utilisateur constate. Il
-   porte un identifiant unique : des majuscules, un tiret, un numéro.
+1. **Write the scenarios** on a new branch, in a `.feature` file, without coding, and link them to the
+   components. Put it in `features/<domain>/` at the root, unless the project already has a folder for
+   its scenarios, and add that folder to the map. A scenario describes what the user observes. It has a
+   unique identifier: capital letters, a hyphen, a number.
 
    ```gherkin
-   # language: fr
+   # language: en
    @billing.invoice
-   Fonctionnalité: Calculer une facture
+   Feature: Work out an invoice
 
-     Règle: La remise s'applique à partir d'un certain montant
+     Rule: The discount applies from a given amount
 
-       @FACTURE-1
-       Scénario: La commande atteint le montant
-         Étant donné une remise de [discount_rate = 10 %] à partir de [discount_threshold = 100 €]
-         Quand je facture une commande de 100 €
-         Alors le total est de 90 €
+       @INVOICE-1
+       Scenario: The order reaches the amount
+         Given a discount of [discount_rate = 10 %] from [discount_threshold = 100 €]
+         When I invoice an order of 100 €
+         Then the total is 90 €
    ```
 
-   Une valeur qui vient d'une variable s'écrit `[nom = valeur]`, avec une espace de chaque côté du
-   signe égal et le nom exact de la variable dans le code. La page met ces valeurs en couleur quand
-   elles changent. Les autres valeurs restent du texte simple. N'invente pas de nom ; si la
-   variable n'existe pas encore, crée-la avec ce nom.
-2. **Écris l'intention** dans `.gigogne/changes/<nom>.json` : ce que l'évolution apporte, les
-   scénarios qu'elle ajoute, modifie ou supprime, et les composants de la carte que tu comptes
-   toucher, tests compris. Le fichier d'intention lui-même ne compte pas. Un composant à créer
-   s'annonce avec son futur identifiant.
+   The first line names the language of the Gherkin keywords: `# language: fr` to write
+   `Fonctionnalité` and `Scénario`.
+
+   A value that comes from a variable is written `[name = value]`, with a space on each side of the
+   equals sign and the exact name of the variable in the code. The page highlights these values when
+   they change. Other values stay plain text. Do not invent names; if the variable does not exist yet,
+   create it with this name.
+2. **Write the intent** in `.gigogne/changes/<name>.json`: what the evolution brings, the scenarios it
+   adds, modifies or removes, and the components of the map you expect to touch, tests included. The
+   intent file itself does not count. A component to create is announced with its future identifier.
 
    ```json
    {
-     "goal": "Accorder une remise aux grosses commandes",
-     "scenarios": ["FACTURE-1"],
+     "goal": "Grant a discount on large orders",
+     "scenarios": ["INVOICE-1"],
      "expected": ["billing.invoice"]
    }
    ```
-3. **Présente l'évolution avant de coder** : commite, lance `gigogne build main --plan`, envoie la page
-   (voir plus bas), puis attends son accord. Remplace `main` par la branche de départ. Si le budget
-   mental est dépassé, propose un découpage en évolutions plus petites : c'est lui qui choisit. Si sa
-   réponse ne dit pas quel découpage il choisit, repose la question : « parfait » ne suffit pas. Une
-   fois l'accord donné, l'intention ne change plus.
+3. **Present the evolution before coding**: commit, run `gigogne build main --plan`, send the page (see
+   below), then wait for the developer's approval. Replace `main` with the starting branch. If the mental
+   budget is exceeded, propose a split into smaller evolutions: the developer chooses. If the answer does
+   not say which split is chosen, ask again: "perfect" is not enough. Once approved, the intent no longer
+   changes.
 
-   Si la même modification se répète à plusieurs endroits, ou si l'évolution mélange du rangement et un
-   nouveau comportement, propose **un refactor à part, puis l'évolution** au développeur, qui choisit :
-   - le refactor ne change aucun scénario, et tous réussissent encore : montre-le avant et après ;
-   - il a sa propre branche, sa propre intention, sans scénario, et il est mergé avant l'évolution ;
-   - dis ce que chaque étape touche. Si l'évolution n'en devient pas plus petite, ne le propose pas ;
-   - si le code à déplacer n'est protégé par aucun scénario, écris d'abord ces scénarios.
-4. **Code, un scénario à la fois.** Chaque scénario a un test dont le nom contient l'identifiant, comme
-   `FACTURE-1` ou `test_facture_1`. Ce test échoue avant ton code et réussit après.
-5. **Mets à jour la carte et le langage commun** si un domaine, un composant, un flux ou un mot du
-   métier change. Fais valider tout nouveau mot.
-6. **Commite, puis lance les tests** avec un rapport JUnit. N'ajoute pas ce rapport à Git.
-7. **Génère la page** : `gigogne build main --tests rapport.xml`. Sans rapport JUnit, retire
-   `--tests` et dis au développeur que la page ne montre pas les résultats.
-8. **Lance `gigogne check`.** S'il échoue, la carte ou un scénario ne suit plus le code : corrige,
-   commite, puis reprends à l'étape 6. Un scénario validé ne se corrige qu'avec l'accord du
-   développeur. Un domaine sans scénario n'est pas une erreur.
-9. **Envoie la page au développeur**, comme expliqué plus bas. Explique en une phrase chaque écart avec
-   l'intention ; ne la réécris pas pour le faire disparaître. Explique aussi chaque test existant modifié
-   et chaque composant sans protection que la page signale. Résume-lui tout changement de la carte,
-   même petit : domaine, composant, chemin ou flux, avec sa raison. C'est lui qui décide de merger.
+   If the same modification is repeated in several places, or if the evolution mixes tidying up and new
+   behaviour, propose **a separate refactor, then the evolution** to the developer, who chooses:
+   - the refactor changes no scenario, and all of them still pass: show it before and after;
+   - it has its own branch, its own intent, without scenarios, and it is merged before the evolution;
+   - say what each step touches. If the evolution does not become smaller, do not propose it;
+   - if no scenario protects the code to move, write those scenarios first.
+4. **Code, one scenario at a time.** Each scenario has a test whose name contains the identifier, such as
+   `INVOICE-1` or `test_invoice_1`. This test fails before your code and passes after.
+5. **Update the map and the common language** if a domain, a component, a flow or a business word
+   changes. Have any new word validated.
+6. **Commit, then run the tests** with a JUnit report. Do not add this report to Git.
+7. **Generate the page**: `gigogne build main --tests report.xml`. Without a JUnit report, drop `--tests`
+   and tell the developer that the page does not show the results.
+8. **Run `gigogne check`.** If it fails, the map or a scenario no longer follows the code: fix it, commit,
+   then go back to step 6. A validated scenario is only corrected with the developer's approval. A domain
+   without a scenario is not an error.
+9. **Send the page to the developer**, as explained below. Explain in one sentence each gap with the
+   intent; do not rewrite it to make the gap disappear. Also explain each modified existing test and each
+   unprotected component that the page reports. Summarise any change of the map, even small: domain,
+   component, path or flow, with its reason. The developer decides to merge.
 
-Avant de donner la page, `gigogne diff main` et `gigogne scenarios main` montrent dans le terminal
-ce qu'elle contient. Explique en une phrase tout changement que le développeur n'attend pas.
+Before giving the page, `gigogne diff main` and `gigogne scenarios main` show in the terminal what it
+contains. Explain in one sentence any change the developer does not expect.
 
-## Donner la page au développeur
+## Giving the page to the developer
 
-Le développeur n'est pas toujours devant l'ordinateur où tu travailles. Avant comme après le code :
+The developer is not always in front of the computer you work on. Before as well as after the code:
 
-- **Envoie le fichier** `.gigogne/page.html`, si ton outil sait envoyer un fichier. Donne seulement son
-  chemin si tu ne peux pas envoyer de fichier.
-- Une image ne remplace pas la page : le développeur ne peut rien y ouvrir. Tu peux en ajouter une, à
-  condition de la refaire chaque fois que la page change.
+- **Send the file** `.gigogne/page.html`, if your tool can send a file. Give only its path if you cannot
+  send a file.
+- An image does not replace the page: the developer cannot open anything in it. You may add one, provided
+  you redo it every time the page changes.
 
-## Faire évoluer l'architecture
+## Evolving the architecture
 
-Aucun outil ne sait si un découpage est encore juste. Doute d'une frontière quand :
+No tool knows whether a split is still right. Doubt a boundary when:
 
-- la responsabilité d'un domaine ne se dit plus sans un « et » ;
-- deux domaines changent toujours ensemble ;
-- un mot a deux sens dans le même domaine ;
-- le Socle grossit, ou un fichier n'a sa place nulle part.
+- the responsibility of a domain can no longer be told without an "and";
+- two domains always change together;
+- a word has two meanings in the same domain;
+- Shared grows, or a file belongs nowhere.
 
-1. **Propose** le changement au développeur : le signe que tu as vu, le découpage actuel, celui que
-   tu proposes, et ce que cela coûte. Puis attends son accord. Ne pas changer est une réponse valable.
-2. **Fais-en une évolution à part**, sans changer aucun comportement : les scénarios restent les
-   mêmes et leurs tests réussissent. Les identifiants des scénarios ne changent pas.
-3. **Note la décision et sa raison** là où le projet note ses choix, sinon dans
+1. **Propose** the change to the developer: the sign you saw, the current split, the one you propose, and
+   what it costs. Then wait for approval. Not changing is a valid answer.
+2. **Make it a separate evolution**, without changing any behaviour: the scenarios stay the same and their
+   tests pass. Scenario identifiers do not change.
+3. **Record the decision and its reason** where the project records its choices, otherwise in
    `.gigogne/decisions.md`.
 
-## Interdits
-- Coder avant l'accord du développeur sur l'évolution présentée.
-- Modifier ou supprimer un scénario validé sans le demander.
-- Supprimer, désactiver ou affaiblir un test pour obtenir du vert.
-- Ajouter un lien seulement pour faire disparaître une alerte.
-- Présenter comme prouvé ce qu'aucun outil n'a vérifié.
-- Pousser ou merger sans l'accord du développeur.
+## Forbidden
+
+- Coding before the developer approves the presented evolution.
+- Modifying or removing a validated scenario without asking.
+- Removing, disabling or weakening a test to get it green.
+- Adding a link only to make a warning disappear.
+- Presenting as proven what no tool has verified.
+- Pushing or merging without the developer's approval.

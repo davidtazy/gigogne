@@ -70,6 +70,9 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 4k | Proposer un refactor à part quand il rend l'évolution plus petite | Une consigne du guide |
 | J1 | Refactor : lancer les tests d'acceptation Rust depuis le Socle | Rien de visible |
 | J2 | Écrire leur rapport JUnit, dans le Socle | Tous les scénarios de Gigogne ont un résultat sur la page |
+| G1 | Écrire le guide en anglais | Rien d'autre ne change |
+| G2 | Installer des skills dans `.gigogne/skills`, depuis le binaire, et dire à l'agent quand les ouvrir | `gigogne init` |
+| G3 | Relier les fonctions d'un script aux composants, par leur nom | À découper : lire les fonctions, les comparer, puis les demander dans le guide |
 
 ## Mesures
 
