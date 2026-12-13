@@ -1,0 +1,7 @@
+{
+  "goal": "Demander à l'agent de ranger chaque fonction d'un script qui sert à plusieurs domaines, sans en changer les noms",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-14", "GUIDANCE-15"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": ["Ajoute aussi aux décisions et au vocabulaire ce qui a été choisi pour les fonctions, le guide et les skills"]
+}
