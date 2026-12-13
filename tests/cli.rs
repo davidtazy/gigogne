@@ -540,6 +540,9 @@ CHEMINS DE LA CARTE
       + README.md
 ";
     assert!(text.ends_with(expected), "{text}");
+    let json = stdout(&gigogne(&root, &["diff", "v1", "--json"]));
+    let paths = r#""paths":{"added":["src/fax"],"removed":[]}"#;
+    assert!(json.contains(paths), "{json}");
 
     write(&root, "src/fax/a", "2");
     commit_all(&root, "v3");
