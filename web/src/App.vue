@@ -3,6 +3,7 @@ import { nextTick, ref } from 'vue'
 import ComponentBox from './ComponentBox.vue'
 import DomainDiagram from './DomainDiagram.vue'
 import FileList from './FileList.vue'
+import GapList from './GapList.vue'
 import logo from './logo.png?inline'
 import MapBox from './MapBox.vue'
 import PlanBudget from './PlanBudget.vue'
@@ -72,6 +73,7 @@ function onlyComponent(domain: PageDomain) {
         <template v-else>{{ tests }}</template>
       </p>
       <p v-else-if="scenarios && !data.plan">Tests : aucun résultat fourni</p>
+      <GapList v-if="data.gaps" :gaps="data.gaps" />
       <PlanBudget v-if="data.plan" :budget="data.plan.budget" />
     </header>
 
