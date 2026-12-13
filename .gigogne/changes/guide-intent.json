@@ -1,0 +1,7 @@
+{
+  "goal": "L'agent d'un projet annonce ce qu'il compte faire, et le développeur décide avant le code",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-6"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": ["La branche part de feat/gaps-page : c'est son point de comparaison"]
+}

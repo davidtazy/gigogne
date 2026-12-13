@@ -91,7 +91,7 @@ Les tests purement techniques restent sans scénario.
 
 Si elle modifie un comportement qui n'a pas de scénario, commence par la section précédente.
 
-1. **Écris les scénarios** dans un fichier `.feature`, puis attends que le développeur les valide.
+1. **Écris les scénarios** sur une nouvelle branche, dans un fichier `.feature`, sans coder.
    Range-le dans `features/<domaine>/` à la racine, sauf si le projet a déjà un dossier pour ses
    scénarios, et ajoute ce dossier à la carte. Un scénario décrit ce que l'utilisateur constate. Il
    porte un identifiant unique : des majuscules, un tiret, un numéro.
@@ -113,18 +113,34 @@ Si elle modifie un comportement qui n'a pas de scénario, commence par la sectio
    signe égal et le nom exact de la variable dans le code. La page met ces valeurs en couleur quand
    elles changent. Les autres valeurs restent du texte simple. N'invente pas de nom ; si la
    variable n'existe pas encore, crée-la avec ce nom.
-2. **Code sur une branche.** Chaque scénario a un test dont le nom contient l'identifiant, comme
+2. **Écris l'intention** dans `.gigogne/changes/<nom>.json` : ce que l'évolution apporte, les
+   scénarios qu'elle ajoute, modifie ou supprime, et les composants de la carte que tu comptes
+   toucher, tests compris. Le fichier d'intention lui-même ne compte pas. Un composant à créer
+   s'annonce avec son futur identifiant.
+
+   ```json
+   {
+     "goal": "Accorder une remise aux grosses commandes",
+     "scenarios": ["FACTURE-1"],
+     "expected": ["billing.invoice"]
+   }
+   ```
+3. **Présente l'évolution avant de coder** : commite, lance `gigogne build main --plan`, donne au
+   développeur le chemin de `.gigogne/page.html`, puis attends son accord. Remplace `main` par la
+   branche de départ. Si le budget mental est dépassé, propose un découpage en évolutions plus
+   petites : c'est lui qui choisit. Une fois l'accord donné, l'intention ne change plus.
+4. **Code, un scénario à la fois.** Chaque scénario a un test dont le nom contient l'identifiant, comme
    `FACTURE-1` ou `test_facture_1`. Ce test échoue avant ton code et réussit après.
-3. **Mets à jour la carte et le langage commun** si un domaine, un composant, un flux ou un mot du
+5. **Mets à jour la carte et le langage commun** si un domaine, un composant, un flux ou un mot du
    métier change. Fais valider tout nouveau mot.
-4. **Commite, puis lance les tests** avec un rapport JUnit. N'ajoute pas ce rapport à Git.
-5. **Génère la page** : `gigogne build main --tests rapport.xml`. Remplace `main` par la branche
-   de départ. Sans rapport JUnit, retire `--tests` et dis au développeur que la page ne montre
-   pas les résultats.
-6. **Lance `gigogne check`.** S'il échoue, la carte ou un scénario ne suit plus le code : corrige,
-   commite, puis reprends à l'étape 4. Un scénario validé ne se corrige qu'avec l'accord du
+6. **Commite, puis lance les tests** avec un rapport JUnit. N'ajoute pas ce rapport à Git.
+7. **Génère la page** : `gigogne build main --tests rapport.xml`. Sans rapport JUnit, retire
+   `--tests` et dis au développeur que la page ne montre pas les résultats.
+8. **Lance `gigogne check`.** S'il échoue, la carte ou un scénario ne suit plus le code : corrige,
+   commite, puis reprends à l'étape 6. Un scénario validé ne se corrige qu'avec l'accord du
    développeur. Un domaine sans scénario n'est pas une erreur.
-7. **Donne au développeur** le chemin de `.gigogne/page.html`. Résume-lui tout changement de la carte,
+9. **Donne au développeur** le chemin de `.gigogne/page.html`. Explique en une phrase chaque écart avec
+   l'intention ; ne la réécris pas pour le faire disparaître. Résume-lui tout changement de la carte,
    même petit : domaine, composant, chemin ou flux, avec sa raison. C'est lui qui décide de merger.
 
 Avant de donner la page, `gigogne diff main` et `gigogne scenarios main` montrent dans le terminal
@@ -147,6 +163,7 @@ Aucun outil ne sait si un découpage est encore juste. Doute d'une frontière qu
    `.gigogne/decisions.md`.
 
 ## Interdits
+- Coder avant l'accord du développeur sur l'évolution présentée.
 - Modifier ou supprimer un scénario validé sans le demander.
 - Supprimer, désactiver ou affaiblir un test pour obtenir du vert.
 - Présenter comme prouvé ce qu'aucun outil n'a vérifié.

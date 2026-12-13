@@ -5,8 +5,7 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 
 | Manque | Fait à la main depuis | Évolution prévue |
 |---|---|---|
-| Montrer sur la page ce qu'il faut regarder | Évolution 1 | 4b, 4c et étape 1 |
-| Comparer l'intention au constat sur la page | Évolution 1 | 4c |
+| Montrer sur la page les explications de l'agent | Évolution 1 | Étape 1 |
 | Vérifier qu'un scénario validé n'a pas changé | Évolution 1 | Étape 4 |
 | Lire les résultats des tests Rust de Gigogne, qui ne produisent pas de rapport JUnit | Évolution 1 | J |
 | Comparer depuis le point de départ de la branche, même si `main` a avancé | Évolution 2b | À planifier |
