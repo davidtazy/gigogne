@@ -2,6 +2,7 @@
 import FileList from './FileList.vue'
 import MapBox from './MapBox.vue'
 import PathList from './PathList.vue'
+import ProtectionList from './ProtectionList.vue'
 import { changedFiles, count, type PageComponent } from './page-data'
 
 const props = defineProps<{ component: PageComponent }>()
@@ -22,7 +23,10 @@ const detail = props.component.paths ? `${files}, frontière changée` : files
     :detail="detail"
     :openable="changed > 0"
   >
-    <template v-if="component.paths" #always><PathList :paths="component.paths" /></template>
+    <template v-if="component.paths || component.protection" #always>
+      <PathList v-if="component.paths" :paths="component.paths" />
+      <ProtectionList v-if="component.protection" :scenarios="component.protection" />
+    </template>
     <FileList :files="component.files" />
   </MapBox>
 </template>

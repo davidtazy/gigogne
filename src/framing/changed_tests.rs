@@ -6,7 +6,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use super::scenarios::ScenarioChanges;
+use super::scenarios::{ScenarioChanges, is_code};
 use crate::extraction::inventory::{self, InventoryError};
 
 /// Ce qui a changé dans le test d'un scénario.
@@ -103,11 +103,6 @@ fn loses_a_line(before: &[String], after: &[String]) -> bool {
         }
         _ => true,
     })
-}
-
-/// Les scénarios et les documents citent des identifiants sans rien tester.
-fn is_code(file: &str) -> bool {
-    !file.ends_with(".feature") && !file.ends_with(".md") && !file.starts_with(".gigogne/")
 }
 
 /// Un fichier découpé d'après les identifiants qu'il cite.
@@ -276,13 +271,5 @@ mod tests {
         assert_eq!(changed(test, ""), ["PAY-1"]);
         // Un test nouveau n'existait pas avant.
         assert!(changed("", test).is_empty());
-    }
-
-    #[test]
-    fn scenarios_and_documents_are_not_tests() {
-        assert!(is_code("tests/test_pay.py"));
-        for file in ["a.feature", "docs/plan.md", ".gigogne/changes/a.json"] {
-            assert!(!is_code(file), "{file}");
-        }
     }
 }

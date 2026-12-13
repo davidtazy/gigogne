@@ -8,7 +8,7 @@ use std::time::SystemTime;
 use roxmltree::{Document, Node};
 
 use super::changed_tests::TestChanges;
-use super::scenarios::{self, FeatureFile, Scenario, ScenarioChanges};
+use super::scenarios::{self, Scenario, ScenarioChanges};
 use crate::extraction::inventory;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -269,18 +269,7 @@ pub fn read(path: &Path, revision: &str, reports: &[PathBuf]) -> Result<Results,
     });
     let reports = reports.collect::<Result<Vec<_>, String>>()?;
 
-    let mut features = Vec::new();
-    for (path, hash) in commit
-        .into_iter()
-        .filter(|(path, _)| path.ends_with(".feature"))
-    {
-        let content = inventory::read_blob(&inventory.root, &hash)?;
-        features.push(FeatureFile { path, content });
-    }
-    // Par rapport à un projet vide, tous les scénarios sont présents.
-    let all = scenarios::compare(&[], &features).scenarios;
-    let all = all.into_iter().map(|delta| delta.scenario).collect();
-    Ok(Results::new(all, reports))
+    Ok(Results::new(scenarios::read_all(path, revision)?, reports))
 }
 #[cfg(test)]
 mod tests {
@@ -293,6 +282,7 @@ mod tests {
             title: title.into(),
             feature: feature.into(),
             text: Vec::new(),
+            components: Vec::new(),
         }
     }
 
