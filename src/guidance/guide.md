@@ -124,7 +124,8 @@ Si elle modifie un comportement qui n'a pas de scénario, commence par la sectio
 6. **Lance `gigogne check`.** S'il échoue, la carte ou un scénario ne suit plus le code : corrige,
    commite, puis reprends à l'étape 4. Un scénario validé ne se corrige qu'avec l'accord du
    développeur. Un domaine sans scénario n'est pas une erreur.
-7. **Donne au développeur** le chemin de `.gigogne/page.html`. C'est lui qui décide de merger.
+7. **Donne au développeur** le chemin de `.gigogne/page.html`. Résume-lui tout changement de la carte,
+   même petit : domaine, composant, chemin ou flux, avec sa raison. C'est lui qui décide de merger.
 
 Avant de donner la page, `gigogne diff main` et `gigogne scenarios main` montrent dans le terminal
 ce qu'elle contient. Explique en une phrase tout changement que le développeur n'attend pas.

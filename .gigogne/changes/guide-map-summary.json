@@ -1,0 +1,7 @@
+{
+  "goal": "L'agent dit au développeur ce qu'il a changé dans la carte, au lieu de le laisser le découvrir",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-5"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": ["La branche part de feat/path-changes-page : c'est son point de comparaison"]
+}

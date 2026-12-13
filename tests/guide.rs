@@ -239,6 +239,13 @@ fn guide_keeps_the_root_for_scripts(p: &mut Project) {
     assert_contains(&section, &["Réserve `.` à un petit script"]);
 }
 
+#[then("le guide demande de résumer au développeur tout changement de la carte")]
+fn guide_wants_map_changes_told(p: &mut Project) {
+    let section = p.section("À chaque évolution");
+    let (_, delivery) = section.split_once("**Donne au développeur**").unwrap();
+    assert_contains(delivery, &["Résume-lui tout changement de la carte"]);
+}
+
 const ARCHITECTURE: &str = "Faire évoluer l'architecture";
 
 #[then("le guide dit quels signes doivent faire douter d'une frontière")]

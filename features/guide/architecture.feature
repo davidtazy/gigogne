@@ -18,6 +18,11 @@ Fonctionnalité: Garder une architecture juste
 
   Règle: Le développeur décide des changements d'architecture
 
+    @GUIDANCE-5
+    Scénario: L'agent parle des changements de la carte
+      Étant donné un projet
+      Quand j'installe Gigogne
+      Alors le guide demande de résumer au développeur tout changement de la carte
     @GUIDANCE-3
     Scénario: L'architecture ne convient plus
       Étant donné un projet
