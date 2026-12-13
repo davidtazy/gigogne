@@ -46,6 +46,23 @@ domains:
 
 Lance `gigogne map` pour vérifier la carte. Commite-la avant la première évolution.
 
+## Une fois : les tests existants
+
+Gigogne ne signale l'échec d'un test que s'il est relié à un scénario. Si le projet a déjà des
+tests, propose au développeur de les relier, **un domaine à la fois**, en commençant par celui qui
+va changer. Au plus 5 scénarios par évolution.
+
+1. **Choisis** les tests qui vérifient ce que l'utilisateur constate. Les autres restent de simples
+   tests techniques, sans scénario.
+2. **Écris** un scénario par comportement, avec les valeurs du test. Fais-les valider : un test dit
+   ce que le code fait, pas ce que le développeur veut. Si un comportement te surprend, ou si le
+   test échoue déjà, pose la question au lieu d'en faire une règle.
+3. **Ajoute l'identifiant au nom du test**, sans toucher à son contenu : pour `@FACTURE-1`,
+   `test_remise` devient `test_facture_1_remise`. Si un test vérifie plusieurs scénarios, demande
+   avant de le couper.
+4. **Livre ces scénarios seuls**, dans leur propre évolution, sans changer le code. Sinon, la page
+   de l'évolution suivante les montrerait comme des nouveautés.
+
 ## À chaque évolution
 
 1. **Écris les scénarios** dans un fichier `.feature`, puis attends que le développeur les valide.

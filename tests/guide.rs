@@ -118,6 +118,19 @@ fn guide_explains(p: &mut Project) {
     }
 }
 
+#[then("le guide explique comment relier les tests existants à des scénarios")]
+fn guide_explains_existing_tests(p: &mut Project) {
+    let guide = p.read(GUIDE);
+    let (_, section) = guide
+        .split_once("## Une fois : les tests existants")
+        .expect("section absente");
+    let section = section.split("\n## ").next().unwrap();
+    // Le nom d'un test, avant et après avoir reçu l'identifiant de son scénario.
+    for text in ["@FACTURE-1", "`test_remise`", "`test_facture_1_remise`"] {
+        assert!(section.contains(text), "{text}");
+    }
+}
+
 #[then(regex = r"^(\S+) dit toujours « ([^»]+) »$")]
 fn still_says(p: &mut Project, file: String, text: String) {
     assert!(p.read(&file).starts_with(&(text + "\n")));
