@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used)]
 
+mod support;
+
 use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
@@ -91,8 +93,5 @@ fn page_is_intact(p: &mut Project) {
 
 #[tokio::main]
 async fn main() {
-    Project::cucumber()
-        .fail_on_skipped()
-        .run_and_exit("features/cli")
-        .await;
+    support::run::<Project>("features/cli").await;
 }

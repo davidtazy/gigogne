@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used)]
 
+mod support;
+
 use std::collections::BTreeMap;
 
 use cucumber::{World, given, then, when};
@@ -91,8 +93,5 @@ fn page_is_alone(p: &mut Project) {
 
 #[tokio::main]
 async fn main() {
-    Project::cucumber()
-        .fail_on_skipped()
-        .run_and_exit("features/page")
-        .await;
+    support::run::<Project>("features/page").await;
 }

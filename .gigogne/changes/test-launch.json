@@ -1,0 +1,16 @@
+{
+  "goal": "Refactor, sans changer aucun comportement : lancer les tests d'acceptation Rust depuis un seul endroit, le Socle, au lieu de 9 copies. Ailleurs, seul le lancement des tests change, pas le code",
+  "scenarios": [],
+  "expected": [
+    "comparison.delta", "comparison.check",
+    "extraction.map",
+    "framing.scenarios", "framing.results",
+    "guidance.guide",
+    "rendering.generation", "rendering.page_data",
+    "shared.cli", "shared.project"
+  ],
+  "notes": [
+    "Prépare le rapport des tests Rust, qui ne touchera ensuite que le Socle",
+    "La page ne peut pas encore prouver la non-régression des tests Rust : leurs résultats seront donnés avant et après"
+  ]
+}

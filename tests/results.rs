@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used)]
 
+mod support;
+
 use std::time::{Duration, SystemTime};
 
 use cucumber::{World, given, then, when};
@@ -114,8 +116,5 @@ fn file_is_the_reason(p: &mut Project, file: String) {
 
 #[tokio::main]
 async fn main() {
-    Project::cucumber()
-        .fail_on_skipped()
-        .run_and_exit("features/results")
-        .await;
+    support::run::<Project>("features/results").await;
 }

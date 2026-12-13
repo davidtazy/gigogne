@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used)]
 
+mod support;
+
 use std::fs;
 use std::process::{Command, Output};
 
@@ -176,8 +178,5 @@ fn exit_status(p: &mut Project, expected: String) {
 
 #[tokio::main]
 async fn main() {
-    Project::cucumber()
-        .fail_on_skipped()
-        .run_and_exit("features/check")
-        .await;
+    support::run::<Project>("features/check").await;
 }
