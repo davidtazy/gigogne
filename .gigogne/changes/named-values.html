@@ -36,7 +36,9 @@
   <p class="box"><strong>Page faite à la main par l'agent</strong>, pour ce que Gigogne ne montre pas encore. L'architecture et les scénarios se lisent sur la page générée : <code>gigogne build main</code>, puis ouvrir <code>.gigogne/page.html</code>.</p>
 
   <h2>À regarder</h2>
-  <p>Dans un scénario, <code>[import maximal = 1000 W]</code> s'affiche maintenant en pastille : le nom en petit, la valeur en gras.</p>
+  <p>Dans un scénario, <code>[too_much_import_watts = 1000 W]</code> s'affiche maintenant en pastille : le nom en petit, la valeur en gras.</p>
+  <p>Si seules des valeurs nommées changent dans une phrase, elle apparaît une seule fois : l'ancienne valeur en rouge et barrée, la nouvelle en vert.</p>
+  <p><strong>Ajouté pendant l'évolution, à la demande du développeur :</strong> RENDERING-39 a été modifié et RENDERING-41 ajouté. Les noms sont maintenant ceux du code ; Gigogne ne le vérifie pas encore.</p>
   <p>Aucun écart : les 3 composants annoncés ont changé, et aucun autre.</p>
   <p><strong>Correction non prévue dans l'intention :</strong> sur un petit écran, un grand schéma élargissait toute la page. Elle a son propre commit et a été contrôlée à l'œil, sans test automatique.</p>
   <p><strong>Limite :</strong> Gigogne affiche la valeur écrite dans le scénario. Il ne vérifie pas que le test utilise la même. C'est noté dans les manques.</p>
@@ -45,16 +47,16 @@
   <h2>Constat calculé par Gigogne</h2>
   <div class="box"><pre>Restitution   modifié
   Génération  modifié  1 modifié
-  Page        modifié  4 ajoutés, 2 modifiés
+  Page        modifié  5 ajoutés, 2 modifiés
 Socle         modifié
   Projet      modifié  2 ajoutés, 3 modifiés</pre></div>
 
   <h2>Nouveaux tests</h2>
   <table>
     <tr><th>Couche</th><th>Réussis</th><th>Ce qui est vérifié</th></tr>
-    <tr><td>Acceptation</td><td>3 sur 3</td><td>RENDERING-38 à 40</td></tr>
+    <tr><td>Acceptation</td><td>4 sur 4</td><td>RENDERING-38 à 41</td></tr>
     <tr><td>Intégration</td><td>1 sur 1</td><td>Les valeurs nommées d'une régression</td></tr>
-    <tr><td>Unitaire</td><td>2 sur 2</td><td>Plusieurs valeurs dans une phrase, textes proches de la notation laissés intacts</td></tr>
+    <tr><td>Unitaire</td><td>4 sur 4</td><td>Plusieurs valeurs dans une phrase, textes proches de la notation laissés intacts, avant et après réunis dans le bon ordre, valeur renommée jamais confondue avec une valeur changée</td></tr>
   </table>
 
   <h2>Budget mental</h2>
@@ -62,7 +64,7 @@ Socle         modifié
     <tr><th>Limite</th><th>Mesuré</th></tr>
     <tr><td>Domaines</td><td>1 sur 1 (le Socle ne compte pas)</td></tr>
     <tr><td>Composants</td><td>3 sur 3</td></tr>
-    <tr><td>Scénarios</td><td>3 sur 5</td></tr>
+    <tr><td>Scénarios</td><td>4 sur 5</td></tr>
     <tr><td>Évolutions du modèle de données</td><td>0 sur 1</td></tr>
   </table>
 </main>
