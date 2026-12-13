@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use super::read_maps;
+use super::{Status, read_maps, status};
 use crate::extraction::inventory::InventoryError;
 use crate::extraction::map::{ComponentPaths, ProjectMap};
 
@@ -17,6 +17,10 @@ pub struct PathChanges {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct PathDelta {
+    /// Identifiants du domaine et du composant.
+    pub id: (String, String),
+    /// Ajouté ou supprimé si le composant n'est que dans une des deux cartes.
+    pub status: Status,
     pub domain: String,
     pub component: String,
     pub removed: Vec<String>,
@@ -43,6 +47,8 @@ pub fn compare(before: &ProjectMap, after: &ProjectMap) -> Vec<PathDelta> {
             paths(&new).unwrap_or_default(),
         );
         (before != after).then(|| PathDelta {
+            id: (named.id.0.to_owned(), named.id.1.to_owned()),
+            status: status(old.is_none(), new.is_none()),
             domain: named.domain.to_owned(),
             component: named.name.to_owned(),
             removed: before.difference(&after).cloned().collect(),

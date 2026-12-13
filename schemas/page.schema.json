@@ -16,7 +16,7 @@
     },
     "unreadable_map": {
       "type": "string",
-      "description": "Commit dont la carte est illisible : les flux n'ont pas pu être comparés"
+      "description": "Commit dont la carte est illisible : ni les flux ni les chemins n'ont pu être comparés"
     },
     "unmapped": {
       "$ref": "#/$defs/files",
@@ -178,7 +178,17 @@
           "minimum": 0,
           "description": "Nombre de fichiers au commit d'arrivée"
         },
-        "files": { "$ref": "#/$defs/files" }
+        "files": { "$ref": "#/$defs/files" },
+        "paths": {
+          "type": "object",
+          "description": "Chemins que la carte ajoute ou retire à ce composant. Absent si elle n'a pas changé pour lui",
+          "additionalProperties": false,
+          "required": ["added", "removed"],
+          "properties": {
+            "added": { "$ref": "#/$defs/paths" },
+            "removed": { "$ref": "#/$defs/paths" }
+          }
+        }
       }
     }
   }

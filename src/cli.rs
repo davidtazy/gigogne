@@ -230,10 +230,12 @@ fn page_data(
     let arrival = extraction::snapshot(path, after)?;
     let delta = comparison::compare(&departure, &arrival);
     let flows = flows::read_changes(path, before, after)?;
+    let paths = paths::read_changes(path, before, after)?;
     let scenarios = scenarios::read_changes(path, before, after)?;
     let results = read_results(path, after, tests)?;
     Ok(
         PageData::new(before, after, &delta, &arrival.classification)
+            .with_paths(&paths)
             .with_flows(&flows)
             .with_scenarios(&scenarios, results.as_ref()),
     )

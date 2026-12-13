@@ -68,6 +68,8 @@ export interface PageComponent {
   status: Status
   file_count: number
   files: PageFiles
+  /** Chemins que la carte ajoute ou retire. Absent si elle n'a pas changé pour ce composant. */
+  paths?: { added: string[]; removed: string[] }
 }
 
 export interface PageFiles {

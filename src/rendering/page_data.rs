@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::comparison::flows::FlowChanges;
+use crate::comparison::paths::{PathChanges, PathDelta};
 use crate::comparison::{ComponentDelta, Delta, FileChanges, Status};
 use crate::extraction::map::Classification;
 use crate::framing::results::{Outcome, Results};
@@ -145,6 +146,16 @@ pub struct PageComponent {
     /// Nombre de fichiers au commit d'arrivée.
     pub file_count: usize,
     pub files: PageFiles,
+    /// Absent si la carte n'a pas changé pour ce composant.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub paths: Option<PagePaths>,
+}
+
+/// Chemins que la carte ajoute ou retire à un composant.
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct PagePaths {
+    pub added: Vec<String>,
+    pub removed: Vec<String>,
 }
 
 /// Fichiers qui ont changé.
@@ -180,6 +191,7 @@ impl PageData {
                     status: PageStatus::Unchanged,
                     file_count: component.files.len(),
                     files: PageFiles::default(),
+                    paths: None,
                 })
                 .collect();
             if !components.is_empty() {
@@ -264,6 +276,28 @@ impl PageData {
         self
     }
 
+    /// Signale les composants dont la carte a changé les chemins.
+    #[must_use]
+    pub fn with_paths(mut self, changes: &PathChanges) -> Self {
+        for delta in &changes.components {
+            let (id, _) = &delta.id;
+            let position = self.domains.binary_search_by(|d| d.id.cmp(id));
+            let position = position.unwrap_or_else(|position| {
+                let domain = PageDomain {
+                    id: id.clone(),
+                    name: delta.domain.clone(),
+                    responsibility: None,
+                    status: delta.status.into(),
+                    components: Vec::new(),
+                };
+                self.domains.insert(position, domain);
+                position
+            });
+            self.domains[position].apply_paths(delta);
+        }
+        self
+    }
+
     /// Ajoute les scénarios changés, regroupés par fonctionnalité, et ce que les tests en disent.
     #[must_use]
     pub fn with_scenarios(mut self, changes: &ScenarioChanges, results: Option<&Results>) -> Self {
@@ -314,8 +348,40 @@ impl PageDomain {
                     status,
                     file_count: 0,
                     files,
+                    paths: None,
                 },
             ),
+        }
+    }
+}
+
+impl PageDomain {
+    /// Reporte des chemins changés. Le statut que donnent les fichiers l'emporte.
+    fn apply_paths(&mut self, delta: &PathDelta) {
+        let id = &delta.id.1;
+        let position = self.components.binary_search_by(|c| c.id.cmp(id));
+        let position = position.unwrap_or_else(|position| {
+            let component = PageComponent {
+                id: id.clone(),
+                name: delta.component.clone(),
+                status: delta.status.into(),
+                file_count: 0,
+                files: PageFiles::default(),
+                paths: None,
+            };
+            self.components.insert(position, component);
+            position
+        });
+        let component = &mut self.components[position];
+        component.paths = Some(PagePaths {
+            added: delta.added.clone(),
+            removed: delta.removed.clone(),
+        });
+        if component.status == PageStatus::Unchanged {
+            component.status = delta.status.into();
+        }
+        if self.status == PageStatus::Unchanged {
+            self.status = PageStatus::Modified;
         }
     }
 }
@@ -430,7 +496,7 @@ impl From<&FileChanges> for PageFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::comparison::{compare, flows};
+    use crate::comparison::{compare, flows, paths};
     use crate::extraction::Snapshot;
     use crate::extraction::map::ProjectMap;
     use crate::framing::results::Report;
@@ -617,6 +683,73 @@ domains:
         assert_eq!(page.flows[0].former.as_deref(), Some("vrac"));
         assert_follows_schema(&page);
     }
+
+    /// La page d'une branche qui passe de la carte `before` à la carte `after`.
+    fn page_of_maps(before: &str, after: &str, files: [&[(&str, &str)]; 2]) -> PageData {
+        // Les deux commits sont rangés selon la carte actuelle.
+        let [old, new] = files.map(|files| snapshot(after, files));
+        let map = |yaml| ProjectMap::parse(yaml).unwrap();
+        page(&old, &new).with_paths(&PathChanges {
+            components: paths::compare(&map(before), &map(after)),
+            unreadable: None,
+        })
+    }
+
+    #[test]
+    fn a_boundary_that_moves_alone_modifies_its_component_and_domain() {
+        use PageStatus::{Modified, Unchanged};
+        let files: &[_] = &[("src/invoice/a", "1"), ("src/mail/a", "1")];
+        let page = page_of_maps(
+            &MAP.replace("[src/mail]", "[src/mail, src/fax]"),
+            MAP,
+            [files, files],
+        );
+
+        assert_eq!(
+            outline(&page),
+            [
+                ("Facturation", Unchanged, "Facture", Unchanged, 1),
+                ("Courrier", Modified, "Envoi", Modified, 1),
+            ]
+        );
+        let paths = page.domains[1].components[0].paths.as_ref().unwrap();
+        assert_eq!(
+            (paths.added.len(), &*paths.removed),
+            (0, &["src/fax".to_owned()][..])
+        );
+        assert!(page.domains[0].components[0].paths.is_none());
+        assert_follows_schema(&page);
+    }
+
+    #[test]
+    fn a_component_removed_from_the_map_stays_on_the_page() {
+        use PageStatus::{Deleted, Modified};
+        // « Envoi » reprend les fichiers du domaine « Fax », qui disparaît de la carte.
+        let before = format!("{MAP}{}", FORMER_MAP.trim_start_matches("domains:\n"));
+        let after = MAP.replace("[src/mail]", "[src/mail, src/fax]");
+        let files: &[_] = &[("src/fax/a", "1")];
+
+        let page = page_of_maps(&before, &after, [files, files]);
+
+        assert_eq!(
+            outline(&page),
+            [
+                ("Fax", Deleted, "Envoi", Deleted, 0),
+                ("Courrier", Modified, "Envoi", Modified, 1),
+            ]
+        );
+        assert_follows_schema(&page);
+    }
+
+    #[test]
+    fn a_status_given_by_the_files_is_kept() {
+        let before = MAP.replace("[src/mail]", "[src/fax]");
+        let page = page_of_maps(&before, MAP, [&[], &[("src/mail/a", "1")]]);
+
+        let added = PageStatus::Added;
+        assert_eq!(outline(&page), [("Courrier", added, "Envoi", added, 1)]);
+    }
+
     #[test]
     fn results_follow_the_published_schema() {
         let files = [feature(
