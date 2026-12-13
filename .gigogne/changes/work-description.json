@@ -1,0 +1,26 @@
+{
+  "goal": "Lire sur la page ce que l'agent va faire, puis ce qu'il dit avoir fait",
+  "work": [
+    "Avant de coder, l'agent décrit ses travaux en quelques phrases, sous l'objectif.",
+    "Après le code, il dit ce qu'il a fait et ce qu'il n'a pas fait, dans un texte séparé du plan.",
+    "La page précise que ce texte vient de l'agent et n'est pas vérifié. S'il manque, elle le dit.",
+    "Le guide demande ces deux textes à l'agent."
+  ],
+  "scenarios": [
+    "FRAMING-25", "FRAMING-26", "FRAMING-27",
+    "RENDERING-59", "RENDERING-60", "RENDERING-61",
+    "GUIDANCE-19", "GUIDANCE-20"
+  ],
+  "expected": [
+    "framing.intent",
+    "guidance.guide",
+    "rendering.generation",
+    "rendering.page",
+    "rendering.page_data",
+    "shared.cli",
+    "shared.project"
+  ],
+  "notes": [
+    "Choix du développeur : une seule évolution, au lieu de trois, malgré le dépassement du budget mental"
+  ]
+}

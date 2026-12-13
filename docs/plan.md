@@ -75,6 +75,7 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | G3 | Ranger les fonctions d'un script dans les composants, selon la carte | « `facture.py#total` modifié », et `gigogne check` signale une fonction non rangée |
 | G4 | Aider le développeur à choisir entre ranger des fichiers et ranger des fonctions | Une consigne du guide |
 | G6 | Lire les fonctions dans 15 langages, au lieu de six | Java, PHP, Ruby, C, C++… |
+| T1 | Décrire les travaux de l'agent, prévus puis faits | « Ce que l'agent va faire », puis « Ce que l'agent dit avoir fait » |
 | G5 | Compter les fonctions à part des fichiers | « 2 fonctions », au lieu de « 2 fichiers » |
 
 ## Mesures

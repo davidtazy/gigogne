@@ -41,7 +41,7 @@ domains:
         paths: [src/framing, features/framing, tests/framing.rs]
       intent:
         name: Intention
-        paths: [src/framing/intent.rs]
+        paths: [src/framing/intent.rs, src/framing/summary.rs, features/summary, tests/summary.rs]
       results:
         name: Résultats de tests
         paths: [src/framing/results.rs, src/framing/changed_tests.rs, features/results, tests/results.rs]
