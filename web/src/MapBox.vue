@@ -43,6 +43,8 @@ defineExpose({ open: () => (isOpen.value = props.openable) })
         <StatusTag :status="status" />
       </span>
     </component>
+    <!-- Ce qui se voit sans ouvrir la boîte. -->
+    <slot name="always" />
     <div v-if="isOpen" :id="contentId" class="content"><slot /></div>
   </section>
 </template>
