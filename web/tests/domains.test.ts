@@ -134,3 +134,10 @@ test('le trait arrive droit dans la pointe, dans les deux sens', () => {
     expect(Math.min(Math.abs(tip! - end!), Math.abs(tip! - curveY!))).toBe(8)
   }
 })
+
+test('un nom trop long pour tenir à côté du statut agrandit sa boîte', () => {
+  const height = (name: string) => layoutDomains([described(name, 'Aider')], []).boxes[0]!.height
+
+  expect(height('Accompagnement')).toBeGreaterThan(height('Restitution'))
+  expect(height("Suivi détaillé de l'utilisateur")).toBeGreaterThan(height('Accompagnement'))
+})
