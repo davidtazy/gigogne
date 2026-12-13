@@ -45,7 +45,7 @@ Un concept = un seul mot, dans les échanges, l'interface et le code.
 |---|---|---|
 | Règle | `rule` | Ce que le métier impose. |
 | Scénario | `scenario` | Exemple concret d'une règle, en Étant donné / Quand / Alors. Validé par le développeur. |
-| Valeur nommée | `named_value` | Valeur d'un scénario, écrite avec son nom métier : `[import maximal = 1000 W]`. |
+| Valeur nommée | `named_value` | Valeur d'un scénario, écrite avec le nom de sa variable dans le code : `[too_much_import_watts = 1000 W]`. |
 | Test | `test` | Code exécutable qui vérifie un scénario ou un détail technique. |
 | Couche | `layer` | Type de test : E2E, contrat, intégration, acceptation, unitaire. |
 | Forme | `shape` | Répartition visée entre les couches : pyramide ou diamant. |

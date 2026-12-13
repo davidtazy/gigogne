@@ -6,6 +6,7 @@
   "notes": [
     "Notation : [nom = valeur], avec une espace de chaque côté du signe égal",
     "Génération change seulement parce que la page compilée est commitée",
-    "Le guide pour les agents est modifié dans l'évolution suivante"
+    "Le guide pour les agents est modifié dans l'évolution suivante",
+    "Ajouté pendant l'évolution, à la demande du développeur : RENDERING-39 modifié et RENDERING-41, pour ne colorer que les valeurs qui changent"
   ]
 }

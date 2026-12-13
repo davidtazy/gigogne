@@ -12,10 +12,17 @@ Fonctionnalité: Repérer les valeurs d'un scénario
 
     @RENDERING-39
     Scénario: Une valeur nommée a changé
-      Étant donné un « import maximal » passé de « 1000 W » à « 1200 W »
+      Étant donné un « too_much_import_watts » passé de « 1000 W » à « 1200 W »
       Quand j'ouvre la page
-      Alors l'ancienne ligne montre « 1000 W »
-      Et la nouvelle ligne montre « 1200 W »
+      Alors la phrase apparaît une seule fois, sans couleur
+      Et « 1000 W » est en rouge, suivi de « 1200 W » en vert
+
+    @RENDERING-41
+    Scénario: La phrase a changé avec sa valeur
+      Étant donné une phrase dont un mot et une valeur nommée ont changé
+      Quand j'ouvre la page
+      Alors l'ancienne phrase est en rouge, en entier
+      Et la nouvelle est en vert, en entier
 
   Règle: Les autres textes restent intacts
 
