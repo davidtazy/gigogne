@@ -107,7 +107,9 @@ export function layoutDomains(domains: PageDomain[], flows: PageFlow[]): Layout 
 }
 
 function boxHeight(domain: PageDomain): number {
-  return 24 + 24 * lines(domain.name, 14) + 20 * lines(domain.responsibility ?? '', 26)
+  // Un nom court laisse la place au statut sur sa ligne ; sinon, le statut passe en dessous.
+  const title = domain.name.length <= 12 ? 1 : lines(domain.name, 20) + 1
+  return 24 + 24 * title + 20 * lines(domain.responsibility ?? '', 26)
 }
 
 function labelHeight(flow: PageFlow): number {

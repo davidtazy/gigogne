@@ -2,7 +2,7 @@
 domains:
   comparison:
     name: Comparaison
-    responsibility: Trouver ce qui a changé
+    responsibility: Trouver les différences
     sends:
       rendering: constat
     components:

@@ -1,0 +1,11 @@
+{
+  "goal": "Afficher en entier le nom et la responsabilité d'un domaine au nom long, et corriger la responsabilité de Comparaison",
+  "domain": "rendering",
+  "scenarios": [],
+  "expected": ["rendering.generation", "rendering.page", "shared.project"],
+  "notes": [
+    "Correction d'affichage, sans nouveau scénario",
+    "Génération change seulement parce que la page compilée est commitée",
+    "Comparaison contrôle maintenant aussi la dérive : « Trouver les différences »"
+  ]
+}
