@@ -7,7 +7,7 @@
 | 0. Prototype | Carte, constat, page, intention et écarts, affichage du budget | La page aide à comprendre une évolution plus vite que le diff Git |
 | 1. MVP | Scénarios et résultats de tests, lien dans la merge request | Une vraie merge request est mergée sans ouvrir le code |
 | 2. Découpage | Négociation, redécoupage vérifié, calibration | Une grosse demande devient plusieurs évolutions indépendantes |
-| 3. Poupées russes | Tests par zoom, forme pyramide ou diamant | Un déséquilibre est détecté |
+| 3. Poupées russes | Tests par zoom, forme pyramide ou diamant, tests sans scénario en échec ou modifiés | Un déséquilibre est détecté |
 | 4. Données et confiance | Constat de schéma, scénarios verrouillés, mutation testing | Une migration risquée et un test creux sont repérés |
 | 5. Extension | Autres langages, contract testing | Selon l'usage |
 

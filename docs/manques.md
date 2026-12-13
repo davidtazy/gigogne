@@ -19,3 +19,4 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Vérifier qu'une valeur nommée d'un scénario est bien celle que son test utilise | Valeurs nommées | À planifier |
 | Reconnaître un déplacement : des fichiers déplacés apparaissent supprimés d'un composant et ajoutés à un autre | Domaine Accompagnement | À planifier |
 | Lister les composants sans aucun scénario ; `gigogne check` ne le dit que des domaines | Essai sur un projet existant | À planifier |
+| Signaler un test sans scénario qui échoue, ou un test existant dont l'attendu a changé | Essai sur soft_solar_router | Étape 3 |
