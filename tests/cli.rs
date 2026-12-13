@@ -192,6 +192,8 @@ fn a_diff_shows_what_changed_between_two_commits() {
     assert_eq!(
         stdout(&output),
         "\
+ÉCARTS AVEC L'INTENTION  non calculés : la branche n'a pas d'intention
+
 Facturation      modifié
   Facture        modifié  2 ajoutés, 1 modifié
   Remboursement  ajouté   1 ajouté
@@ -212,7 +214,14 @@ fn a_diff_goes_up_to_the_last_commit_by_default() {
 
     let output = gigogne(&root, &["diff", "v1"]);
 
-    assert_eq!(stdout(&output), "sauvegarde  modifié  1 modifié\n");
+    assert_eq!(
+        stdout(&output),
+        "\
+ÉCARTS AVEC L'INTENTION  non calculés : la branche n'a pas d'intention
+
+sauvegarde  modifié  1 modifié
+"
+    );
 }
 
 #[test]
@@ -452,6 +461,8 @@ fn a_diff_shows_the_flows_that_changed() {
     assert_eq!(
         stdout(&output),
         "\
+ÉCARTS AVEC L'INTENTION  non calculés : la branche n'a pas d'intention
+
 A    modifié
   X  modifié  1 modifié
 

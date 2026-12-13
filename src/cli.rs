@@ -8,11 +8,13 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use gigogne::comparison::check::{self, Drift};
 use gigogne::comparison::flows::{self, FlowChanges};
+use gigogne::comparison::gaps::{self, Component, Gaps};
 use gigogne::comparison::paths::{self, PathChanges};
 use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
 use gigogne::extraction::map::Classification;
+use gigogne::framing::intent::{self, Declared};
 use gigogne::framing::results::{self, Outcome, Results};
 use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
 use gigogne::guidance::guide;
@@ -216,6 +218,19 @@ fn diff(
     if blocks.is_empty() {
         return Ok(format!("Aucun changement entre {before} et {after}.\n"));
     }
+    let gaps = match intent::read(path, before, after)? {
+        Declared::Intent(intent) => {
+            let scenarios = scenarios::read_changes(path, before, after)?;
+            let map = &arrival.classification;
+            let gaps = gaps::compare(&intent, &delta, &paths.components, &scenarios, map);
+            render_gaps(&gaps)
+        }
+        Declared::Nothing => unknown_gaps("la branche n'a pas d'intention"),
+        Declared::Unreadable(u) => {
+            unknown_gaps(&format!("{} est illisible ({})", u.file, u.reason))
+        }
+    };
+    blocks.insert(0, gaps);
     Ok(blocks.join("\n"))
 }
 
@@ -435,6 +450,44 @@ fn render_delta(delta: &Delta) -> String {
         );
     }
     text
+}
+
+const GAPS_TITLE: &str = "ÉCARTS AVEC L'INTENTION";
+
+fn unknown_gaps(reason: &str) -> String {
+    format!("{GAPS_TITLE}  non calculés : {reason}\n")
+}
+
+/// Ce qui a changé sans être annoncé, et ce qui est annoncé mais absent.
+fn render_gaps(gaps: &Gaps) -> String {
+    if *gaps == Gaps::default() {
+        return format!("{GAPS_TITLE}  aucun\n");
+    }
+    let component = |label: &str, component: &Component| {
+        let name = match component {
+            Component::Known { domain, name } => format!("{domain} / {name}"),
+            Component::Unknown(id) => format!("{id}, absent de la carte"),
+        };
+        vec![label.to_owned(), name]
+    };
+    let mut rows = Vec::new();
+    rows.extend(gaps.unannounced.iter().map(|c| component("Non annoncé", c)));
+    rows.extend(
+        gaps.unchanged
+            .iter()
+            .map(|c| component("Annoncé, inchangé", c)),
+    );
+    for (id, title) in &gaps.unannounced_scenarios {
+        let id = id.as_ref().map_or(String::new(), |id| format!("{id}  "));
+        rows.push(vec![
+            "Scénario non annoncé".to_owned(),
+            format!("{id}{title}"),
+        ]);
+    }
+    for id in &gaps.missing_scenarios {
+        rows.push(vec!["Scénario annoncé, absent".to_owned(), id.clone()]);
+    }
+    format!("{GAPS_TITLE}\n{}", align(&rows).concat())
 }
 
 /// Les chemins que la branche retire ou ajoute à chaque composant de la carte.

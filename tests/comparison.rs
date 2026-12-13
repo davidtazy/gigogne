@@ -3,6 +3,9 @@
 #![allow(clippy::unwrap_used)]
 
 use std::collections::BTreeMap;
+use std::fs;
+use std::path::Path;
+use std::process::Command;
 
 use cucumber::{World, given, then, when};
 use gigogne::comparison::flows::{self, FlowDelta};
@@ -27,6 +30,10 @@ struct Project {
     map_v1: Vec<(String, String)>,
     map_v2: Vec<(String, String)>,
     moved: Vec<PathDelta>,
+    /// Composants et scénarios annoncés. Absent si la branche n'a pas d'intention.
+    intent: Option<(Vec<String>, Vec<String>)>,
+    /// Ce que répond `gigogne diff`.
+    answer: String,
 }
 
 impl Project {
@@ -214,6 +221,14 @@ fn branch_moves_path(p: &mut Project, component: String) {
 }
 
 #[when("je demande le constat")]
+fn ask_for_the_delta(p: &mut Project) {
+    if p.map_v1.is_empty() {
+        diff_branch(p, &["src/billing/a"], &[]);
+    } else {
+        compare_paths(p);
+    }
+}
+
 fn compare_paths(p: &mut Project) {
     // Les deux cartes ont les mêmes composants, avec ou sans chemin.
     let map = |paths: &[(String, String)]| {
@@ -258,6 +273,145 @@ fn path_moved(p: &mut Project, path: String, from: String, to: String) {
 #[then("il ne parle pas des chemins de la carte")]
 fn no_path_changed(p: &mut Project) {
     assert!(p.moved.is_empty(), "{:?}", p.moved);
+}
+
+const MAP: &str = "\
+domains:
+  billing: { name: Facturation, components: { invoice: { name: Facture, paths: [src/billing, features] } } }
+  mail: { name: Courrier, components: { send: { name: Envoi, paths: [src/mail] } } }
+  shared: { name: Socle, components: { project: { name: Projet, paths: [.gigogne] } } }
+";
+
+/// Lance `gigogne diff` dans un vrai dépôt, après une branche qui change ces fichiers et
+/// ajoute ces scénarios.
+fn diff_branch(p: &mut Project, files: &[&str], scenarios: &[String]) {
+    let dir = tempfile::TempDir::new().unwrap();
+    let write = |file: &str, content: &str| {
+        let path = dir.path().join(file);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, content).unwrap();
+    };
+    write(".gigogne/domains.yml", MAP);
+    write("src/billing/a", "avant");
+    write("src/mail/a", "avant");
+    git(dir.path(), &["init", "-q"]);
+    commit(dir.path(), "v1");
+
+    for file in files {
+        write(file, "après");
+    }
+    if !scenarios.is_empty() {
+        let mut feature = String::from("# language: fr\nFonctionnalité: F\n");
+        for id in scenarios {
+            feature += &format!("  @{id}\n  Scénario: Titre de {id}\n    Quand j'agis\n");
+        }
+        write("features/f.feature", &feature);
+    }
+    if let Some((expected, announced)) = &p.intent {
+        let intent = format!(
+            r#"{{"goal": "Essayer", "expected": {expected:?}, "scenarios": {announced:?}}}"#
+        );
+        write(".gigogne/changes/essai.json", &intent);
+    }
+    commit(dir.path(), "v2");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_gigogne"))
+        .args(["diff", "v1"])
+        .current_dir(dir.path())
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    p.answer = String::from_utf8(output.stdout).unwrap();
+}
+
+fn commit(root: &Path, tag: &str) {
+    git(root, &["add", "."]);
+    git(root, &["commit", "-q", "-m", tag]);
+    git(root, &["tag", tag]);
+}
+
+fn git(root: &Path, args: &[&str]) {
+    let status = Command::new("git")
+        .env("GIT_CONFIG_GLOBAL", "/dev/null")
+        .args(["-c", "user.name=Test", "-c", "user.email=test@example.com"])
+        .arg("-C")
+        .arg(root)
+        .args(args)
+        .status();
+    assert!(status.unwrap().success(), "git {args:?}");
+}
+
+/// Les lignes du bloc des écarts, sans leurs espaces en trop.
+fn gaps(p: &Project) -> Vec<String> {
+    let block = p.answer.split("\n\n").next().unwrap();
+    let mut lines = block.lines().map(|line| {
+        let words: Vec<_> = line.split_whitespace().collect();
+        words.join(" ")
+    });
+    let title = lines.next().unwrap();
+    assert!(title.starts_with("ÉCARTS AVEC L'INTENTION"), "{}", p.answer);
+    lines.collect()
+}
+
+#[given(regex = r"^une intention qui annonce (?:« ([^»]+) »)?(?: et )?(?:le scénario (\S+))?$")]
+fn an_intent(p: &mut Project, component: String, scenario: String) {
+    let one = |text: String| if text.is_empty() { vec![] } else { vec![text] };
+    let component = component.replace("Facture", "billing.invoice");
+    p.intent = Some((one(component), one(scenario)));
+}
+
+#[given("une branche sans intention")]
+fn no_intent(p: &mut Project) {
+    assert!(p.intent.is_none());
+}
+
+#[when(regex = r"^la branche (?:ne change que|change) « ([^»]+) »(?: et « ([^»]+) »)?$")]
+fn branch_changes(p: &mut Project, first: String, second: String) {
+    let file = |name: &str| match name {
+        "Facture" => "src/billing/a",
+        "Envoi" => "src/mail/a",
+        _ => panic!("composant inconnu : {name}"),
+    };
+    let names = [first, second];
+    let files = names.iter().filter(|name| !name.is_empty());
+    diff_branch(p, &files.map(|name| file(name)).collect::<Vec<_>>(), &[]);
+}
+
+#[when(regex = r"^la branche ajoute (\S+) et (\S+)$")]
+fn branch_adds_scenarios(p: &mut Project, first: String, second: String) {
+    diff_branch(p, &[], &[first, second]);
+}
+
+#[then("« Envoi » est signalé comme non annoncé")]
+fn mail_is_unannounced(p: &mut Project) {
+    assert_eq!(gaps(p), ["Non annoncé Courrier / Envoi"]);
+}
+
+#[then(regex = r"^(\S+-\d+) est signalé comme non annoncé$")]
+fn scenario_is_unannounced(p: &mut Project, id: String) {
+    let gaps = gaps(p);
+    let gaps: Vec<_> = gaps.iter().filter(|gap| gap.contains("Scénario")).collect();
+    assert_eq!(gaps, [&format!("Scénario non annoncé {id} Titre de {id}")]);
+}
+
+#[then(regex = r"^(\S+) est signalé comme annoncé, mais absent$")]
+fn scenario_is_missing(p: &mut Project, id: String) {
+    assert_eq!(gaps(p), [format!("Scénario annoncé, absent {id}")]);
+}
+
+#[then("le constat dit qu'il n'y a aucun écart")]
+fn no_gap(p: &mut Project) {
+    let title = p.answer.lines().next().unwrap();
+    assert_eq!(title, "ÉCARTS AVEC L'INTENTION  aucun");
+}
+
+#[then("il dit que les écarts ne peuvent pas être calculés")]
+fn gaps_are_unknown(p: &mut Project) {
+    let title = p.answer.lines().next().unwrap();
+    assert_eq!(
+        title,
+        "ÉCARTS AVEC L'INTENTION  non calculés : la branche n'a pas d'intention"
+    );
 }
 
 #[tokio::main]

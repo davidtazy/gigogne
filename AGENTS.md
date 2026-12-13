@@ -39,7 +39,7 @@ marque-la « fait à la main » et ajoute le manque à `docs/manques.md`.
 - `gigogne init`, dans cet autre projet : y installe le guide pour son agent (`src/guidance/guide.md`)
 - `cargo run -q -- map` : domaines, composants, flux déclarés, et ce que la carte oublie
 - `cargo run -q -- check` : ce qui, dans la carte et les scénarios, ne suit plus le code ; échoue s'il faut corriger
-- `cargo run -q -- diff main` : composants, chemins de la carte et flux changés depuis `main`, travail commité seulement
+- `cargo run -q -- diff main` : écarts avec l'intention, composants, chemins de la carte et flux changés depuis `main`, travail commité seulement
 - `cargo run -q -- scenarios main` : scénarios ajoutés, modifiés ou supprimés depuis `main` ;
   avec `--tests rapport.xml` (JUnit), dit aussi s'ils réussissent
 - `cargo run -q -- build main` : écrit la page de la branche dans `.gigogne/page.html` ;

@@ -2,6 +2,7 @@
 
 pub mod check;
 pub mod flows;
+pub mod gaps;
 pub mod paths;
 
 use std::collections::BTreeMap;
