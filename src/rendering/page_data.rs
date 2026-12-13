@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::comparison::check::SHARED;
+use crate::comparison::file_diffs::FileDiff;
 use crate::comparison::flows::FlowChanges;
 use crate::comparison::gaps::{Component, Gaps};
 use crate::comparison::paths::{PathChanges, PathDelta};
@@ -51,6 +52,9 @@ pub struct PageData {
     pub unreadable_map: Option<String>,
     /// Changements dans des fichiers qu'aucun composant ne couvre.
     pub unmapped: PageFiles,
+    /// Les lignes changées de chaque fichier. Absentes hors de la page : elles sont longues.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    pub diffs: BTreeMap<String, PageDiff>,
     pub scenarios: PageScenarios,
     /// Aucun scénario n'est relié à un composant : on ne sait pas ce qui est protégé.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -58,6 +62,31 @@ pub struct PageData {
     /// Absent sans rapport de tests.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub results: Option<PageResults>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct PageDiff {
+    /// Nombre de lignes ajoutées et retirées, même si le diff est coupé.
+    pub added: usize,
+    pub removed: usize,
+    pub hunks: Vec<PageHunk>,
+    /// Lignes du diff que la page n'a pas reçues, parce qu'il est trop long.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hidden: Option<usize>,
+    /// Le contenu n'est pas du texte.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unreadable: bool,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct PageHunk {
+    /// Numéros de la première ligne, avant et après, s'ils sont connus.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub old: Option<usize>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub new: Option<usize>,
+    /// Chaque ligne commence par `+`, `-` ou une espace.
+    pub lines: Vec<String>,
 }
 
 /// Écrit par l'agent : une affirmation, que rien ne vérifie.
@@ -376,6 +405,7 @@ impl PageData {
             gaps: None,
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
+            diffs: BTreeMap::new(),
             scenarios: PageScenarios::default(),
             unlinked: false,
             results: None,
@@ -431,6 +461,14 @@ impl PageData {
                 found: Vec::new(),
             },
         });
+        self
+    }
+
+    /// Ajoute les lignes changées de chaque fichier. La page contient alors du code source.
+    #[must_use]
+    pub fn with_diffs(mut self, diffs: BTreeMap<String, FileDiff>) -> Self {
+        let diffs = diffs.into_iter();
+        self.diffs = diffs.map(|(file, diff)| (file, diff.into())).collect();
         self
     }
 
@@ -863,6 +901,23 @@ impl From<Status> for PageStatus {
     }
 }
 
+impl From<FileDiff> for PageDiff {
+    fn from(diff: FileDiff) -> Self {
+        let hunks = diff.hunks.into_iter().map(|hunk| PageHunk {
+            old: hunk.old,
+            new: hunk.new,
+            lines: hunk.lines,
+        });
+        Self {
+            added: diff.added,
+            removed: diff.removed,
+            hunks: hunks.collect(),
+            hidden: (diff.hidden > 0).then_some(diff.hidden),
+            unreadable: diff.is_unreadable,
+        }
+    }
+}
+
 impl From<&FileChanges> for PageFiles {
     fn from(changes: &FileChanges) -> Self {
         Self {
@@ -876,6 +931,7 @@ impl From<&FileChanges> for PageFiles {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::comparison::file_diffs::Hunk;
     use crate::comparison::{compare, flows, paths};
     use crate::extraction::Snapshot;
     use crate::extraction::map::ProjectMap;
@@ -1126,6 +1182,34 @@ domains:
         let page = empty().with_gaps(&Err("pas d'intention".into()));
         let gaps = page.gaps.as_ref().unwrap();
         assert_eq!(gaps.unknown.as_deref(), Some("pas d'intention"));
+        assert_follows_schema(&page);
+    }
+
+    #[test]
+    fn the_changed_lines_follow_the_schema() {
+        let hunk = |old, new| Hunk {
+            old,
+            new,
+            lines: vec!["+a".into()],
+        };
+        let long = FileDiff {
+            added: 2,
+            hunks: vec![hunk(Some(1), Some(1)), hunk(None, None)],
+            hidden: 1,
+            ..FileDiff::default()
+        };
+        let image = FileDiff {
+            is_unreadable: true,
+            ..FileDiff::default()
+        };
+        let diffs = [("a.rs".into(), long), ("a.png".into(), image)];
+        let page = PageData {
+            version: VERSION,
+            ..PageData::default()
+        };
+        let page = page.with_diffs(diffs.into());
+        assert_eq!(page.diffs["a.rs"].hidden, Some(1));
+        assert!(page.diffs["a.png"].unreadable);
         assert_follows_schema(&page);
     }
 

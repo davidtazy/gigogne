@@ -1,0 +1,13 @@
+{
+  "done": [
+    "Chaque fichier changé montre son nombre de lignes ajoutées et supprimées, et s'ouvre d'un clic sur son diff.",
+    "Quand la carte range les fonctions, chaque fonction montre ses propres lignes.",
+    "Un diff de plus de 500 lignes est coupé, et une ligne de plus de 400 caractères aussi.",
+    "La page contient maintenant du code source. La commande du terminal, que lit l'agent, n'en contient pas.",
+    "Deux tests techniques existants ont été adaptés : la page et le terminal donnent les mêmes données, sauf ces lignes."
+  ],
+  "not_done": [
+    "Les mots du langage ne sont pas colorés, seulement les lignes ajoutées et retirées.",
+    "Une classe dont les méthodes sont rangées à part peut montrer ses lignes sans numéro."
+  ]
+}

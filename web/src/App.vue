@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { nextTick, provide, ref } from 'vue'
 import ComponentBox from './ComponentBox.vue'
 import DomainDiagram from './DomainDiagram.vue'
 import FileList from './FileList.vue'
@@ -11,9 +11,10 @@ import PlanBudget from './PlanBudget.vue'
 import ProtectionAlert from './ProtectionAlert.vue'
 import ScenarioList from './ScenarioList.vue'
 import WorkDescription from './WorkDescription.vue'
-import { changedFiles, count, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
+import { changedFiles, count, diffsKey, scenarioSummary, statusSummary, testSummary, type PageData, type PageDomain } from './page-data'
 
 const props = defineProps<{ data: PageData }>()
+provide(diffsKey, props.data.diffs ?? {})
 
 const components = props.data.domains.flatMap((domain) => domain.components)
 const changed = components.filter(({ status }) =>
@@ -178,6 +179,8 @@ code {
 }
 .domains {
   display: grid;
+  /* Sans minimum, un diff ouvert élargirait toute la page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 h3 {
@@ -190,6 +193,10 @@ h3 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   align-items: start;
   gap: 0.6rem;
+}
+/* Du code se lit mal dans une demi-largeur. */
+.components > :deep(:has([data-diff])) {
+  grid-column: 1 / -1;
 }
 .unmapped {
   padding: 0.75rem 0.9rem;

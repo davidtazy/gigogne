@@ -1,5 +1,6 @@
 //! La ligne de commande, seule interface entre Gigogne et un agent.
 
+use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -7,6 +8,7 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 use gigogne::comparison::check::{self, Drift};
+use gigogne::comparison::file_diffs::{self, FileDiff};
 use gigogne::comparison::flows::{self, FlowChanges};
 use gigogne::comparison::gaps::{self, Component, Gaps};
 use gigogne::comparison::paths::{self, PathChanges};
@@ -276,7 +278,21 @@ fn render_work(planned: &[String], summary: &Summary) -> Vec<String> {
     blocks.into_iter().flatten().collect()
 }
 
-/// Tout ce que la page affiche : composants, scénarios et résultats de tests.
+/// Les lignes changées ne servent qu'à la page : elles coûteraient trop de tokens à un agent.
+fn read_file_diffs(
+    path: &Path,
+    before: &str,
+    after: &str,
+) -> Result<BTreeMap<String, FileDiff>, Box<dyn Error>> {
+    let departure = extraction::snapshot(path, before)?;
+    let arrival = extraction::snapshot(path, after)?;
+    let delta = comparison::compare(&departure, &arrival);
+    let commits = [(before, &departure), (after, &arrival)];
+    Ok(file_diffs::read(path, commits, &delta)?)
+}
+
+/// Tout ce que la page affiche, sauf les lignes changées : composants, scénarios et résultats de
+/// tests.
 fn page_data(
     path: &Path,
     before: &str,
@@ -462,6 +478,8 @@ fn build(
         })?;
         let map = extraction::snapshot(&root, after)?.classification;
         data = data.with_plan(&intent, &map);
+    } else {
+        data = data.with_diffs(read_file_diffs(&root, before, after)?);
     }
     let html = page::render(&data)?;
     // L'écriture vient en dernier : une erreur laisse la page précédente intacte.

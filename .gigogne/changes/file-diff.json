@@ -1,0 +1,19 @@
+{
+  "goal": "Voir le diff d'un fichier en cliquant sur son nom dans la page",
+  "work": [
+    "À côté de chaque fichier changé, la page montre le nombre de lignes ajoutées et supprimées.",
+    "Un clic sur le fichier ouvre son diff, un second le referme. Quand la carte range les fonctions, on voit le diff de la fonction seule.",
+    "Un diff trop long est coupé, et un fichier qui n'est pas du texte est signalé.",
+    "Le code source n'est que dans la page : l'agent ne le reçoit pas dans le terminal."
+  ],
+  "scenarios": ["RENDERING-62", "RENDERING-63", "RENDERING-64", "RENDERING-65", "RENDERING-66", "RENDERING-67"],
+  "expected": [
+    "comparison.delta",
+    "rendering.generation",
+    "rendering.page",
+    "rendering.page_data",
+    "shared.cli",
+    "shared.project"
+  ],
+  "notes": ["Le calcul du diff est dans Comparaison, qui trouve les différences, et non dans Extraction comme proposé d'abord"]
+}

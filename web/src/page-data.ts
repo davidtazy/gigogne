@@ -1,3 +1,5 @@
+import type { InjectionKey } from 'vue'
+
 /** Les données de la page. Format décrit par `schemas/page.schema.json`. */
 export interface PageData {
   version: number
@@ -17,12 +19,37 @@ export interface PageData {
   /** Commit dont la carte est illisible : les flux n'ont pas pu être comparés. */
   unreadable_map?: string
   unmapped: PageFiles
+  /** Les lignes changées, par nom de fichier ou de fonction. Absent avant le code et des données plus anciennes. */
+  diffs?: Record<string, FileDiff>
   scenarios?: PageScenarios
   /** Aucun scénario n'est relié à un composant : on ne sait pas ce qui est protégé. */
   unlinked?: boolean
   /** Absent sans rapport de tests. */
   results?: PageResults
 }
+
+export interface FileDiff {
+  /** Nombre de lignes ajoutées et retirées, même si le diff est coupé. */
+  added: number
+  removed: number
+  hunks: Hunk[]
+  /** Lignes que la page n'a pas reçues, parce que le diff est trop long. */
+  hidden?: number
+  /** Le contenu n'est pas du texte. */
+  unreadable?: boolean
+}
+
+/** Des lignes qui se suivent. */
+export interface Hunk {
+  /** Numéros de la première ligne, avant et après, s'ils sont connus. */
+  old?: number
+  new?: number
+  /** Chaque ligne commence par `+`, `-` ou une espace. */
+  lines: string[]
+}
+
+/** Donne les diffs aux listes de fichiers, sans passer par chaque boîte. */
+export const diffsKey: InjectionKey<Record<string, FileDiff>> = Symbol('diffs')
 
 /** Écrit par l'agent : une affirmation, que rien ne vérifie. */
 export interface PageSummary {
