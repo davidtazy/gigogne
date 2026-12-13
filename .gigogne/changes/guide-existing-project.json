@@ -1,0 +1,10 @@
+{
+  "goal": "Dire à l'agent d'un projet existant de construire le langage commun et d'écrire les scénarios qui manquent au fil des évolutions, avec les noms du code",
+  "domain": "framing",
+  "scenarios": ["FRAMING-20", "FRAMING-21", "FRAMING-22", "FRAMING-23", "FRAMING-24"],
+  "expected": ["framing.guide", "shared.cli", "shared.project"],
+  "notes": [
+    "Le vocabulaire contient les mots du métier ; le nom d'une variable n'a pas à y figurer",
+    "Détecter les domaines sans scénario et contrôler les noms du code sont deux évolutions suivantes"
+  ]
+}
