@@ -41,6 +41,13 @@ Fonctionnalité: Contrôler que la carte et les scénarios suivent le code
       Alors « Courrier » est signalé comme sans scénario
       Et le contrôle réussit
 
+    @COMPARISON-24
+    Scénario: Un domaine est protégé par un scénario rangé ailleurs
+      Étant donné un domaine « Courrier » sans fichier de scénarios
+      Et un scénario de « Facturation » relié à un composant de « Courrier »
+      Quand je lance « gigogne check »
+      Alors « Courrier » n'est pas signalé comme sans scénario
+
     @COMPARISON-14
     Scénario: Rien n'a dérivé
       Étant donné un projet dont la carte et les scénarios sont à jour
