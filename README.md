@@ -64,9 +64,8 @@ Pour mettre à jour Gigogne, refais ces étapes : le fichier est remplacé.
 La page construite, `src/rendering/page.html`, est déjà dans le dépôt. Si tu n'as rien changé dans
 `web/`, tu peux donc passer directement à `cargo build --release`, sans Node.
 
-Ce seul fichier contient tout ce qu'il faut, page et guide
-compris : sur une autre machine du même type, au Linux aussi récent, il suffit de le copier. Seul Git
-reste nécessaire.
+Le fichier `~/.local/bin/gigogne` contient tout ce qu'il faut, page et guide compris : sur une autre
+machine du même type, au Linux aussi récent, il suffit de le copier. Seul Git reste nécessaire.
 
 ## Getting started
 
