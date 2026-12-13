@@ -7,7 +7,7 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 |---|---|---|
 | Montrer sur la page ce qu'il faut regarder | Évolution 1 | 4b, 4c et étape 1 |
 | Comparer l'intention au constat sur la page | Évolution 1 | 4c |
-| Mesurer le budget mental | Évolution 1 | 4b |
+| Mesurer le budget mental | Évolution 1 | 4b2 |
 | Vérifier qu'un scénario validé n'a pas changé | Évolution 1 | Étape 4 |
 | Lire les résultats des tests Rust de Gigogne, qui ne produisent pas de rapport JUnit | Évolution 1 | J |
 | Comparer depuis le point de départ de la branche, même si `main` a avancé | Évolution 2b | À planifier |

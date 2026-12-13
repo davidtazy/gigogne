@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::Path;
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 
 use super::scenarios::Unreadable;
 use crate::extraction::inventory::{self, InventoryError};
@@ -14,12 +14,47 @@ const FOLDER: &str = ".gigogne/changes/";
 /// Les autres champs du fichier s'adressent au développeur.
 #[derive(Debug, Default, PartialEq, Eq, Deserialize)]
 pub struct Intent {
+    /// Ce que l'évolution apporte. Plusieurs si la branche a plusieurs intentions.
+    #[serde(default, rename = "goal", deserialize_with = "one_goal")]
+    pub goals: Vec<String>,
     /// Composants annoncés, comme `billing.invoice`.
     #[serde(default)]
     pub expected: BTreeSet<String>,
     /// Identifiants des scénarios annoncés.
     #[serde(default)]
     pub scenarios: BTreeSet<String>,
+}
+
+fn one_goal<'de, D: Deserializer<'de>>(source: D) -> Result<Vec<String>, D::Error> {
+    Ok(vec![String::deserialize(source)?])
+}
+
+/// Le budget mental d'une évolution : ce qu'elle annonce, et la limite.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Budget {
+    pub domains: Share,
+    pub components: Share,
+    pub scenarios: Share,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Share {
+    pub used: usize,
+    pub limit: usize,
+}
+
+impl Intent {
+    pub fn budget(&self) -> Budget {
+        // Le Socle sert à tous les domaines : il ne compte pas comme un domaine de plus.
+        let domains = self.expected.iter().filter_map(|id| id.split('.').next());
+        let domains: BTreeSet<_> = domains.filter(|domain| *domain != "shared").collect();
+        let share = |used, limit| Share { used, limit };
+        Budget {
+            domains: share(domains.len(), 1),
+            components: share(self.expected.len(), 3),
+            scenarios: share(self.scenarios.len(), 5),
+        }
+    }
 }
 
 /// Ce qu'on sait de l'intention d'une branche.
@@ -58,6 +93,7 @@ fn merge(files: Vec<(String, String)>) -> Declared {
     for (content, file) in files {
         match serde_json::from_str::<Intent>(&content) {
             Ok(intent) => {
+                all.goals.extend(intent.goals);
                 all.expected.extend(intent.expected);
                 all.scenarios.extend(intent.scenarios);
             }
@@ -87,6 +123,26 @@ mod tests {
         };
         assert!(intent.expected.iter().eq(["a.b", "c.d"]));
         assert!(intent.scenarios.iter().eq(["A-1"]));
+        assert_eq!(intent.goals, ["x"]);
+    }
+
+    #[test]
+    fn the_budget_counts_what_is_announced() {
+        let ids = |ids: &[&str]| ids.iter().map(|id| id.to_string()).collect();
+        let intent = Intent {
+            expected: ids(&["a.x", "a.y", "b.z", "shared.project"]),
+            scenarios: ids(&["A-1"]),
+            ..Intent::default()
+        };
+        let Budget {
+            domains,
+            components,
+            scenarios,
+        } = intent.budget();
+        // Le Socle ne compte pas comme domaine, mais son composant compte.
+        assert_eq!((domains.used, domains.limit), (2, 1));
+        assert_eq!((components.used, components.limit), (4, 3));
+        assert_eq!((scenarios.used, scenarios.limit), (1, 5));
     }
 
     #[test]

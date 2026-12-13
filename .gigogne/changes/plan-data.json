@@ -1,0 +1,12 @@
+{
+  "goal": "Mettre dans les données de la page ce que l'agent compte faire, et le budget mental de l'évolution",
+  "domain": "rendering",
+  "scenarios": [],
+  "expected": ["rendering.page_data", "framing.intent", "shared.cli", "shared.project"],
+  "data_changes": ["plan : objectif et budget mental, facultatif ; statuts planned et planned_new"],
+  "notes": [
+    "Rien de visible : RENDERING-44 à 47 viennent dans l'évolution suivante, sur la page",
+    "Flux modifié : Cadrage vers Restitution porte aussi l'intention",
+    "Budget mental dépassé d'un domaine et d'un composant : l'intention et le budget se lisent dans Cadrage"
+  ]
+}
