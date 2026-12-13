@@ -1,6 +1,6 @@
 //! La carte : relie les dossiers d'un projet à ses domaines et composants.
 
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::fmt;
 
 use serde::Deserialize;
@@ -66,6 +66,16 @@ pub struct ComponentFiles {
     pub id: String,
     pub name: String,
     pub files: Vec<String>,
+}
+
+/// Les chemins que la carte donne à un composant.
+#[derive(Debug)]
+pub struct ComponentPaths<'a> {
+    /// Identifiants du domaine et du composant.
+    pub id: (&'a str, &'a str),
+    pub domain: &'a str,
+    pub name: &'a str,
+    pub paths: BTreeSet<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -181,6 +191,24 @@ impl ProjectMap {
     /// Vrai si le projet n'a pas de carte, et que Gigogne en a supposé une.
     pub fn is_automatic(&self) -> bool {
         self.automatic
+    }
+
+    /// Chaque composant, dans l'ordre de la carte, avec ses chemins tels qu'on les écrit.
+    pub fn components(&self) -> Vec<ComponentPaths<'_>> {
+        let written = |path: &String| match path.as_str() {
+            PROJECT_ROOT => ".".to_owned(),
+            path => path.to_owned(),
+        };
+        let domains = self.domains.iter().flat_map(|(domain_id, domain)| {
+            let components = domain.components.iter();
+            components.map(move |(id, component)| ComponentPaths {
+                id: (domain_id, id),
+                domain: &domain.name,
+                name: &component.name,
+                paths: component.paths.iter().map(written).collect(),
+            })
+        });
+        domains.collect()
     }
 
     /// Les chemins de la carte où ne se trouve aucun de ces fichiers, avec le nom du composant.

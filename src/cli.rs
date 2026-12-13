@@ -8,6 +8,7 @@ use std::process::ExitCode;
 use clap::{Parser, Subcommand};
 use gigogne::comparison::check::{self, Drift};
 use gigogne::comparison::flows::{self, FlowChanges};
+use gigogne::comparison::paths::{self, PathChanges};
 use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
@@ -205,7 +206,12 @@ fn diff(
     let arrival = extraction::snapshot(path, after)?;
     let delta = comparison::compare(&departure, &arrival);
     let flows = flows::read_changes(path, before, after)?;
-    let mut blocks = vec![render_delta(&delta), render_flows(&flows)];
+    let paths = paths::read_changes(path, before, after)?;
+    let mut blocks = vec![
+        render_delta(&delta),
+        render_paths(&paths),
+        render_flows(&flows),
+    ];
     blocks.retain(|block| !block.is_empty());
     if blocks.is_empty() {
         return Ok(format!("Aucun changement entre {before} et {after}.\n"));
@@ -425,6 +431,27 @@ fn render_delta(delta: &Delta) -> String {
             summary(&delta.unmapped),
             list(&unmapped)
         );
+    }
+    text
+}
+
+/// Les chemins que la branche retire ou ajoute à chaque composant de la carte.
+fn render_paths(changes: &PathChanges) -> String {
+    const TITLE: &str = "CHEMINS DE LA CARTE";
+    if let Some(revision) = &changes.unreadable {
+        return format!("{TITLE}  non comparés : la carte de {revision} est illisible\n");
+    }
+    if changes.components.is_empty() {
+        return String::new();
+    }
+    let mut text = format!("{TITLE}\n");
+    for delta in &changes.components {
+        text += &format!("  {} / {}\n", delta.domain, delta.component);
+        for (sign, paths) in [('-', &delta.removed), ('+', &delta.added)] {
+            for path in paths {
+                text += &format!("      {sign} {path}\n");
+            }
+        }
     }
     text
 }

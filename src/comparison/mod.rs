@@ -2,11 +2,14 @@
 
 pub mod check;
 pub mod flows;
+pub mod paths;
 
 use std::collections::BTreeMap;
+use std::path::Path;
 
-use crate::extraction::Snapshot;
-use crate::extraction::map::{ComponentFiles, DomainFiles};
+use crate::extraction::inventory::{self, InventoryError};
+use crate::extraction::map::{ComponentFiles, DomainFiles, ProjectMap};
+use crate::extraction::{MAP_FILE, Snapshot};
 
 /// Le constat : différence entre deux instantanés. Ne contient que ce qui a changé.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -94,6 +97,23 @@ pub fn compare(before: &Snapshot, after: &Snapshot) -> Delta {
         domains,
         unmapped: changes(&old.unmapped, &new.unmapped),
     }
+}
+
+/// Les cartes de deux commits, si elles existent ; ou le commit dont la carte est illisible.
+type Maps = Result<[Option<ProjectMap>; 2], String>;
+
+fn read_maps(path: &Path, before: &str, after: &str) -> Result<Maps, InventoryError> {
+    let root = inventory::project_root(path)?;
+    let mut maps = [None, None];
+    for (map, revision) in maps.iter_mut().zip([before, after]) {
+        if let Some(hash) = inventory::read_commit(&root, revision)?.remove(MAP_FILE) {
+            match ProjectMap::parse(&inventory::read_blob(&root, &hash)?) {
+                Ok(found) => *map = Some(found),
+                Err(_) => return Ok(Err(revision.to_owned())),
+            }
+        }
+    }
+    Ok(Ok(maps))
 }
 
 /// Statut d'un élément qui a changé, selon qu'il était vide avant et après.
