@@ -1,0 +1,12 @@
+{
+  "goal": "Donner au guide pour les agents son propre domaine, Accompagnement, sans changer ce que fait Gigogne",
+  "domain": "guidance",
+  "scenarios": [],
+  "expected": ["guidance.guide", "framing.scenarios", "shared.cli", "shared.project"],
+  "notes": [
+    "Restructuration : aucun scénario ajouté ou modifié, les scénarios existants doivent passer tels quels",
+    "framing.scenarios change seulement parce que deux fichiers quittent src/framing, son dossier",
+    "Les identifiants FRAMING-14 à 24 restent : un identifiant ne change plus, même si le domaine change",
+    "Budget mental dépassé d'un domaine et d'un composant : un déplacement touche son départ et son arrivée"
+  ]
+}

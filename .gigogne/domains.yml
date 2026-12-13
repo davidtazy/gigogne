@@ -29,15 +29,19 @@ domains:
     sends:
       rendering: scénarios et résultats
     components:
-      guide:
-        name: Guide pour les agents
-        paths: [src/framing/guide.rs, src/framing/guide.md, features/guide, tests/guide.rs]
       scenarios:
         name: Scénarios
         paths: [src/framing, features/framing, tests/framing.rs]
       results:
         name: Résultats de tests
         paths: [src/framing/results.rs, features/results, tests/results.rs]
+  guidance:
+    name: Accompagnement
+    responsibility: Dire à l'agent comment travailler avec Gigogne
+    components:
+      guide:
+        name: Guide pour les agents
+        paths: [src/guidance, features/guide, tests/guide.rs]
   rendering:
     name: Restitution
     responsibility: Rendre l'évolution lisible sans lire le code
