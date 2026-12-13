@@ -1,0 +1,10 @@
+{
+  "goal": "Voir sur la page, avant de coder, ce que l'agent compte toucher et si l'évolution tient dans le budget mental",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-44", "RENDERING-45", "RENDERING-46", "RENDERING-47"],
+  "expected": ["rendering.page", "rendering.generation", "shared.project"],
+  "notes": [
+    "Génération change seulement parce que la page compilée est commitée",
+    "La branche part de feat/plan-data : c'est son point de comparaison"
+  ]
+}
