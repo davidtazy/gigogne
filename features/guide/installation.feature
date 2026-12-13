@@ -17,6 +17,12 @@ Fonctionnalité: Installer Gigogne dans un projet
       Alors CLAUDE.md dit toujours « Répondre court »
       Et il renvoie à AGENTS.md
 
+    @FRAMING-19
+    Scénario: Un projet a déjà des tests
+      Étant donné un projet
+      Quand j'installe Gigogne
+      Alors le guide explique comment relier les tests existants à des scénarios
+
   Règle: L'installation n'abîme pas le projet
 
     @FRAMING-15

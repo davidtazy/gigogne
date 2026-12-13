@@ -1,0 +1,10 @@
+{
+  "goal": "Dire à l'agent d'un projet existant comment relier ses tests à des scénarios, pour que Gigogne signale ceux qui échouent",
+  "domain": "framing",
+  "scenarios": ["FRAMING-19"],
+  "expected": ["framing.guide", "shared.project"],
+  "notes": [
+    "Seul le guide change : Gigogne sait déjà relier un test à un scénario par l'identifiant",
+    "Besoin découvert en essayant Gigogne sur un projet existant"
+  ]
+}
