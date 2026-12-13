@@ -1,0 +1,11 @@
+{
+  "goal": "Mettre les écarts avec l'intention dans les données de la page",
+  "domain": "rendering",
+  "scenarios": [],
+  "expected": ["rendering.page_data", "shared.cli", "shared.project"],
+  "data_changes": ["gaps : les écarts, ou la raison pour laquelle on ne les connaît pas ; facultatif"],
+  "notes": [
+    "Rien de visible : RENDERING-48 et 49 viennent dans l'évolution suivante, sur la page",
+    "Flux modifié : Comparaison vers Restitution porte aussi les écarts"
+  ]
+}
