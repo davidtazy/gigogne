@@ -178,6 +178,14 @@ fn render_drift(drift: &Drift) -> String {
         let rows = align(&rows.collect::<Vec<_>>()).concat();
         blocks.push(format!("NOM INTROUVABLE dans le code\n{rows}"));
     }
+    if !drift.unknown_components.is_empty() {
+        let rows = drift.unknown_components.iter();
+        let rows = rows.map(|(id, scenarios)| vec![id.clone(), scenarios.join(", ")]);
+        let rows = align(&rows.collect::<Vec<_>>()).concat();
+        blocks.push(format!(
+            "COMPOSANT INTROUVABLE dans la carte, cité par un scénario\n{rows}"
+        ));
+    }
     if !drift.unreadable.is_empty() {
         let rows = drift.unreadable.iter();
         let rows = rows.map(|u| format!("  {} ({})\n", u.file, u.reason));
@@ -252,6 +260,7 @@ fn page_data(
     let flows = flows::read_changes(path, before, after)?;
     let paths = paths::read_changes(path, before, after)?;
     let scenarios = scenarios::read_changes(path, before, after)?;
+    let all = scenarios::read_all(path, after)?;
     let mut results = read_results(path, after, tests)?;
     if let Some(results) = &mut results {
         let current = results.outcomes.iter().map(|(scenario, _)| &scenario.id);
@@ -267,7 +276,8 @@ fn page_data(
             .with_paths(&paths)
             .with_flows(&flows)
             .with_gaps(&gaps)
-            .with_scenarios(&scenarios, results.as_ref()),
+            .with_scenarios(&scenarios, results.as_ref())
+            .with_protection(&all, &scenarios, results.as_ref()),
     )
 }
 

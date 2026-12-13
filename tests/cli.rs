@@ -469,6 +469,77 @@ fn the_page_tells_what_still_works_and_which_existing_tests_changed() {
     );
 }
 
+/// `v2` change les deux composants de « heating », le Socle et la documentation de « web ».
+fn project_with_links(links: &str) -> (TempDir, PathBuf) {
+    let map = "domains:\n\
+        \x20 heating:\n    name: Pilotage\n    components:\n\
+        \x20     loop: { name: Boucle, paths: [loop] }\n\
+        \x20     rules: { name: Règles, paths: [rules] }\n\
+        \x20 web: { name: Suivi, components: { page: { name: Page, paths: [web] } } }\n\
+        \x20 shared: { name: Socle, components: { all: { name: Projet, paths: [.gigogne, .gitignore] } } }\n";
+    let old = "Feature: Heat\n  @HEAT-1\n  Scenario: Night\n    Then it heats\n";
+    let (dir, root) = project(&[
+        (".gigogne/domains.yml", map),
+        (".gitignore", "*.xml"),
+        ("loop/a.py", "1"),
+        ("rules/a.py", "1"),
+        ("web/heat.feature", old),
+        ("web/README.md", "1"),
+    ]);
+    commit_all(&root, "v1");
+    let new = "  @HEAT-2\n  Scenario: Now\n    Then it heats now\n";
+    write(&root, "web/heat.feature", &format!("{links}{old}{new}"));
+    for file in ["loop/a.py", "rules/a.py", "web/README.md"] {
+        write(&root, file, "2");
+    }
+    write(&root, ".gitignore", "*.xml\n*.log");
+    commit_all(&root, "v2");
+    let report = "<testsuite><testcase name='HEAT-1'/><testcase name='HEAT-2'/></testsuite>";
+    write(&root, "report.xml", report);
+    (dir, root)
+}
+
+#[test]
+fn the_page_links_changed_components_to_their_scenarios() {
+    let (_dir, root) = project_with_links("@heating.loop\n");
+
+    let json = stdout(&gigogne(
+        &root,
+        &["diff", "v1", "--json", "--tests", "report.xml"],
+    ));
+
+    let data: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let component = |domain: usize, rank: usize| &data["domains"][domain]["components"][rank];
+    assert_eq!(
+        component(0, 0)["protection"],
+        serde_json::json!([
+            { "id": "HEAT-1", "title": "Night", "status": "unchanged", "outcome": "passed" },
+            { "id": "HEAT-2", "title": "Now", "status": "added", "outcome": "passed" },
+        ])
+    );
+    assert_eq!(component(0, 1)["protection"], serde_json::json!([]));
+    // Ni le Socle, ni un composant dont aucun code n'a changé.
+    for domain in [1, 2] {
+        assert_eq!(component(domain, 0)["status"], "modified");
+        assert!(component(domain, 0).get("protection").is_none());
+    }
+    assert!(data.get("unlinked").is_none());
+    // Relier un scénario ne change pas ce qu'il dit.
+    let changed = &data["scenarios"]["features"][0]["scenarios"];
+    assert_eq!(changed.as_array().unwrap().len(), 1);
+}
+
+#[test]
+fn without_any_link_the_protection_is_unknown() {
+    let (_dir, root) = project_with_links("");
+
+    let json = stdout(&gigogne(&root, &["diff", "v1", "--json"]));
+
+    let data: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(data["unlinked"], true);
+    assert!(!json.contains("\"protection\""));
+}
+
 /// `v1` puis `v2` : un flux ajouté, un modifié et un supprimé.
 fn project_with_changed_flows() -> (TempDir, PathBuf) {
     let map = |a: &str, b: &str| {

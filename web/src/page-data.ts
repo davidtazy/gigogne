@@ -16,6 +16,8 @@ export interface PageData {
   unreadable_map?: string
   unmapped: PageFiles
   scenarios?: PageScenarios
+  /** Aucun scénario n'est relié à un composant : on ne sait pas ce qui est protégé. */
+  unlinked?: boolean
   /** Absent sans rapport de tests. */
   results?: PageResults
 }
@@ -114,6 +116,33 @@ export interface PageComponent {
   files: PageFiles
   /** Chemins que la carte ajoute ou retire. Absent si elle n'a pas changé pour ce composant. */
   paths?: { added: string[]; removed: string[] }
+  /** Scénarios reliés, si son code a changé. Le lien est déclaré, pas mesuré. */
+  protection?: LinkedScenario[]
+}
+
+export interface LinkedScenario extends ExistingScenario {
+  /** `unchanged` : il existait avant. */
+  status: 'added' | 'modified' | 'unchanged'
+  /** Absent sans rapport de tests. */
+  outcome?: Outcome
+}
+
+/** « 4 existants réussis, 5 nouveaux réussis ». */
+export function protectionSummary(scenarios: LinkedScenario[]): string {
+  const words = { unchanged: ['existant', 'existants'], modified: ['modifié', 'modifiés'], added: ['nouveau', 'nouveaux'] }
+  return (['unchanged', 'modified', 'added'] as const)
+    .map((status) => {
+      const group = scenarios.filter((scenario) => scenario.status === status)
+      const passed = group.filter((scenario) => scenario.outcome === 'passed').length
+      const tested = group.some((scenario) => scenario.outcome)
+      const shown = tested ? passed : group.length
+      const text = `${shown} ${words[status][shown > 1 ? 1 : 0]}`
+      if (!group.length || !tested) return group.length ? text : ''
+      const result = `${text} réussi${passed > 1 ? 's' : ''}`
+      return passed < group.length ? `${result} sur ${group.length}` : result
+    })
+    .filter(Boolean)
+    .join(', ')
 }
 
 export interface PageFiles {

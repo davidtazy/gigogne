@@ -18,6 +18,9 @@ pub struct Scenario {
     /// Tout ce qui lui donne son sens, ligne par ligne : étiquettes, règle, contexte,
     /// étapes et exemples.
     pub text: Vec<String>,
+    /// Composants de la carte qu'il protège, comme `billing.invoice`. C'est une déclaration : les
+    /// changer ne change pas ce que dit le scénario.
+    pub components: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -172,6 +175,16 @@ pub fn read_changes(
     ))
 }
 
+/// Tous les scénarios d'un commit du projet qui contient `path`.
+pub fn read_all(path: &Path, revision: &str) -> Result<Vec<Scenario>, InventoryError> {
+    let root = inventory::project_root(path)?;
+    let commit = inventory::read_commit(&root, revision)?;
+    let files = changed_files(&root, &commit, &BTreeMap::new())?;
+    // Par rapport à un projet vide, tous les scénarios sont présents.
+    let all = compare(&[], &files).scenarios;
+    Ok(all.into_iter().map(|delta| delta.scenario).collect())
+}
+
 /// Les fichiers de scénarios d'un commit, sauf ceux qui sont identiques dans l'autre.
 fn changed_files(
     root: &Path,
@@ -262,6 +275,10 @@ impl Scenario {
         let id = id.map(|i| tags.remove(i));
         tags.extend(rule.iter().flat_map(|r| r.tags.clone()));
         tags.extend(feature.tags.clone());
+        let (mut components, tags): (Vec<_>, Vec<_>) =
+            tags.into_iter().partition(|tag| is_component(tag));
+        components.sort_unstable();
+        components.dedup();
 
         let mut text: Vec<_> = tags.iter().map(|tag| format!("@{tag}")).collect();
         text.extend(rule.map(|r| format!("{} : {}", r.keyword.trim(), r.name)));
@@ -287,6 +304,7 @@ impl Scenario {
             title: scenario.name.clone(),
             feature: feature.name.clone(),
             text,
+            components,
         }
     }
 }
@@ -333,6 +351,23 @@ fn is_id(tag: &str) -> bool {
             && !number.is_empty()
             && number.chars().all(|c| c.is_ascii_digit())
     })
+}
+
+/// Les scénarios, la documentation et les fichiers de Gigogne décrivent le code sans en être.
+pub fn is_code(file: &str) -> bool {
+    !file.ends_with(".feature") && !file.ends_with(".md") && !file.starts_with(".gigogne/")
+}
+
+/// `billing.invoice` : l'identifiant d'un domaine, un point, celui d'un composant.
+fn is_component(tag: &str) -> bool {
+    let is_name = |name: &str| {
+        name.starts_with(|c: char| c.is_ascii_lowercase())
+            && name
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || "_-".contains(c))
+    };
+    tag.split_once('.')
+        .is_some_and(|(domain, component)| is_name(domain) && is_name(component))
 }
 
 #[cfg(test)]
@@ -419,6 +454,17 @@ mod tests {
             .map(|line| line.text.trim())
             .collect();
         assert_eq!(removed, ["x"]);
+    }
+
+    #[test]
+    fn links_to_components_are_kept_apart_from_the_meaning() {
+        let linked = format!("@billing.invoice @tax.rates @ignore @v1.2 {TOTAL}");
+        let found = compare(&[], &[file("panier.feature", &linked)]);
+        let scenario = &found.scenarios[0].scenario;
+        assert_eq!(scenario.id.as_deref(), Some("PANIER-1"));
+        assert_eq!(scenario.components, ["billing.invoice", "tax.rates"]);
+        assert_eq!(scenario.text[..2], ["@ignore", "@v1.2"]);
+        assert_eq!(changes(TOTAL, &format!("@billing.invoice {TOTAL}")), []);
     }
 
     #[test]

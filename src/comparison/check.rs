@@ -6,10 +6,10 @@ use std::fs;
 use std::path::Path;
 
 use crate::extraction::{self, inventory, map::ProjectMap};
-use crate::framing::scenarios::{self, FeatureFile, Unreadable};
+use crate::framing::scenarios::{self, FeatureFile, Unreadable, is_code};
 
 /// Le Socle réunit du code partagé : il n'a pas de comportement à décrire.
-const SHARED: &str = "shared";
+pub const SHARED: &str = "shared";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Drift {
@@ -19,6 +19,8 @@ pub struct Drift {
     pub missing_paths: Vec<(String, String)>,
     /// Noms de valeurs introuvables dans le code, avec les scénarios qui les citent.
     pub unknown_names: BTreeMap<String, Vec<String>>,
+    /// Composants absents de la carte, avec les scénarios qui disent les protéger.
+    pub unknown_components: BTreeMap<String, Vec<String>>,
     /// Fichiers de scénarios que Gigogne n'a pas su lire : on ne sait pas s'ils ont dérivé.
     pub unreadable: Vec<Unreadable>,
     /// Domaines sans aucun scénario. C'est un manque accepté, pas une erreur.
@@ -31,6 +33,7 @@ impl Drift {
         !(self.unmapped.is_empty()
             && self.missing_paths.is_empty()
             && self.unknown_names.is_empty()
+            && self.unknown_components.is_empty()
             && self.unreadable.is_empty())
     }
 }
@@ -65,6 +68,10 @@ fn detect(
         ..Drift::default()
     };
 
+    let domains = classification.domains.iter();
+    let components: BTreeSet<_> = domains
+        .flat_map(|d| d.components.iter().map(|c| format!("{}.{}", d.id, c.id)))
+        .collect();
     let mut described = BTreeSet::new();
     let mut names: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for feature in features {
@@ -77,6 +84,12 @@ fn detect(
         for scenario in found.scenarios.into_iter().map(|delta| delta.scenario) {
             let text = format!("{}\n{}", scenario.title, scenario.text.join("\n"));
             let label = scenario.id.unwrap_or(scenario.title);
+            for component in scenario.components {
+                if !map.is_automatic() && !components.contains(&component) {
+                    let cited = drift.unknown_components.entry(component).or_default();
+                    cited.push(label.clone());
+                }
+            }
             for name in value_names(&text) {
                 let cited = names.entry(name.to_owned()).or_default();
                 if !cited.contains(&label) {
@@ -103,11 +116,6 @@ fn detect(
         drift.without_scenario = silent.map(|domain| domain.name).collect();
     }
     drift
-}
-
-/// Les scénarios, la documentation et les fichiers de Gigogne citent des noms sans les définir.
-fn is_code(file: &str) -> bool {
-    !file.ends_with(".feature") && !file.ends_with(".md") && !file.starts_with(".gigogne/")
 }
 
 /// Les noms des valeurs écrites `[nom = valeur]`. La page reconnaît la même notation

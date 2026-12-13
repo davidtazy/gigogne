@@ -76,6 +76,10 @@
         "unreadable": { "type": "array", "items": { "$ref": "#/$defs/unreadable" } }
       }
     },
+    "unlinked": {
+      "type": "boolean",
+      "description": "Vrai si du code a changé alors qu'aucun scénario n'est relié à un composant : la protection est inconnue"
+    },
     "results": {
       "type": "object",
       "description": "Ce que disent les rapports de tests. Absent sans rapport",
@@ -277,6 +281,27 @@
           "description": "Nombre de fichiers au commit d'arrivée"
         },
         "files": { "$ref": "#/$defs/files" },
+        "protection": {
+          "type": "array",
+          "description": "Scénarios reliés à ce composant, dont le code a changé. Lien déclaré, pas mesuré. Vide si aucun ne le protège",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "status"],
+            "properties": {
+              "id": { "type": ["string", "null"] },
+              "title": { "type": "string" },
+              "status": {
+                "enum": ["added", "modified", "unchanged"],
+                "description": "unchanged : il existait avant"
+              },
+              "outcome": {
+                "enum": ["passed", "failed", "untested", "outdated"],
+                "description": "Absent sans rapport de tests"
+              }
+            }
+          }
+        },
         "paths": {
           "type": "object",
           "description": "Chemins que la carte ajoute ou retire à ce composant. Absent si elle n'a pas changé pour lui",

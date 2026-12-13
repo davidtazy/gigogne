@@ -108,10 +108,19 @@ fn domain_without_scenario(p: &mut Project) {
     p.write(MAILING, "");
 }
 
+#[given(regex = r"^un scénario relié à « ([^»]+) », absent de la carte$")]
+fn scenario_with_an_unknown_component(p: &mut Project, component: String) {
+    let feature = feature("FACTURE-1", "une facture");
+    // Un lien juste, à côté, ne doit pas être signalé.
+    let links = format!("@billing.invoice @{component}\nFonctionnalité");
+    p.write(BILLING, &feature.replace("Fonctionnalité", &links));
+}
+
 #[given("un projet dont la carte et les scénarios sont à jour")]
 fn project_up_to_date(_: &mut Project) {}
 
 #[when("je contrôle le projet")]
+#[when("je lance « gigogne check »")]
 fn check(p: &mut Project) {
     let output = Command::new(env!("CARGO_BIN_EXE_gigogne"))
         .arg("check")
@@ -142,6 +151,15 @@ fn reported_without_scenario(p: &mut Project, domain: String) {
     let block = p.block("SANS SCÉNARIO");
     assert!(block.contains(&domain), "{block}");
     assert!(!block.contains("Facturation") && !block.contains("Socle"));
+}
+
+#[then("il échoue et cite ce scénario")]
+fn fails_and_names_the_scenario(p: &mut Project) {
+    let block = p.block("COMPOSANT INTROUVABLE");
+    assert!(block.contains("heating.inconnu"), "{block}");
+    assert!(block.contains("FACTURE-1"), "{block}");
+    assert!(!block.contains("billing.invoice"), "{block}");
+    assert!(!p.output.as_ref().unwrap().status.success());
 }
 
 #[then("la réponse dit que tout est à jour")]

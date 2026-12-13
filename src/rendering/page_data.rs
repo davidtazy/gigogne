@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 
 use serde::Serialize;
 
+use crate::comparison::check::SHARED;
 use crate::comparison::flows::FlowChanges;
 use crate::comparison::gaps::{Component, Gaps};
 use crate::comparison::paths::{PathChanges, PathDelta};
@@ -16,7 +17,9 @@ use crate::extraction::map::Classification;
 use crate::framing::changed_tests::TestChange;
 use crate::framing::intent::{Budget, Intent, Share};
 use crate::framing::results::{Outcome, Results};
-use crate::framing::scenarios::{Line, LineStatus, Scenario, ScenarioChanges, ScenarioDelta};
+use crate::framing::scenarios::{
+    Line, LineStatus, Scenario, ScenarioChanges, ScenarioDelta, is_code,
+};
 
 pub const VERSION: u32 = 1;
 
@@ -45,6 +48,9 @@ pub struct PageData {
     /// Changements dans des fichiers qu'aucun composant ne couvre.
     pub unmapped: PageFiles,
     pub scenarios: PageScenarios,
+    /// Aucun scénario n'est relié à un composant : on ne sait pas ce qui est protégé.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub unlinked: bool,
     /// Absent sans rapport de tests.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub results: Option<PageResults>,
@@ -232,6 +238,20 @@ pub struct PageComponent {
     /// Absent si la carte n'a pas changé pour ce composant.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub paths: Option<PagePaths>,
+    /// Les scénarios reliés à ce composant, dont le code a changé. Le lien est déclaré, pas mesuré.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub protection: Option<Vec<PageLinkedScenario>>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PageLinkedScenario {
+    pub id: Option<String>,
+    pub title: String,
+    /// `Unchanged` : il existait avant.
+    pub status: PageStatus,
+    /// Absent sans rapport de tests.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub outcome: Option<PageOutcome>,
 }
 
 /// Chemins que la carte ajoute ou retire à un composant.
@@ -279,6 +299,7 @@ impl PageData {
                     file_count: component.files.len(),
                     files: PageFiles::default(),
                     paths: None,
+                    protection: None,
                 })
                 .collect();
             if !components.is_empty() {
@@ -336,6 +357,7 @@ impl PageData {
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
             scenarios: PageScenarios::default(),
+            unlinked: false,
             results: None,
         }
     }
@@ -425,6 +447,10 @@ impl PageData {
         } = intent.budget();
         // Avant le code, tout ce qui est annoncé manque encore : ce ne sont pas des écarts.
         self.gaps = None;
+        self.unlinked = false;
+        for component in self.domains.iter_mut().flat_map(|d| &mut d.components) {
+            component.protection = None;
+        }
         self.plan = Some(PagePlan {
             goals: intent.goals.clone(),
             budget: PageBudget {
@@ -454,6 +480,57 @@ impl PageData {
                 position
             });
             self.domains[position].apply_paths(delta);
+        }
+        self
+    }
+
+    /// Relie à ses scénarios chaque composant dont le code a changé. `all` : ceux de l'arrivée.
+    #[must_use]
+    pub fn with_protection(
+        mut self,
+        all: &[Scenario],
+        changes: &ScenarioChanges,
+        results: Option<&Results>,
+    ) -> Self {
+        // Un projet d'un seul composant n'a pas besoin de lien.
+        let only = self
+            .domains
+            .iter()
+            .map(|d| d.components.len())
+            .sum::<usize>()
+            == 1;
+        let unlinked = !only && all.iter().all(|scenario| scenario.components.is_empty());
+        for domain in self.domains.iter_mut().filter(|d| d.id != SHARED) {
+            for component in &mut domain.components {
+                let PageFiles {
+                    added,
+                    modified,
+                    deleted,
+                } = &component.files;
+                let mut files = added.iter().chain(modified).chain(deleted);
+                if component.status == PageStatus::Deleted || !files.any(|file| is_code(file)) {
+                    continue;
+                }
+                if unlinked {
+                    self.unlinked = true;
+                    continue;
+                }
+                let id = format!("{}.{}", domain.id, component.id);
+                let linked = all.iter().filter(|s| only || s.components.contains(&id));
+                let linked = linked.map(|scenario| PageLinkedScenario {
+                    id: scenario.id.clone(),
+                    title: scenario.title.clone(),
+                    status: changes
+                        .scenarios
+                        .iter()
+                        .find(|delta| delta.scenario == *scenario)
+                        .map_or(PageStatus::Unchanged, |delta| delta.status.into()),
+                    outcome: results
+                        .and_then(|results| results.outcome(scenario))
+                        .map(PageOutcome::from),
+                });
+                component.protection = Some(linked.collect());
+            }
         }
         self
     }
@@ -509,6 +586,7 @@ impl PageDomain {
                     file_count: 0,
                     files,
                     paths: None,
+                    protection: None,
                 },
             ),
         }
@@ -575,6 +653,7 @@ impl PageDomain {
                     file_count: 0,
                     files: PageFiles::default(),
                     paths: None,
+                    protection: None,
                 };
                 self.components.insert(i, component);
             }
@@ -596,6 +675,7 @@ impl PageDomain {
                 file_count: 0,
                 files: PageFiles::default(),
                 paths: None,
+                protection: None,
             };
             self.components.insert(position, component);
             position

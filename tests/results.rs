@@ -25,6 +25,7 @@ impl Project {
             title: "Payer".into(),
             feature: "Panier".into(),
             text: vec!["Quand je paie".into()],
+            components: Vec::new(),
         });
     }
 
