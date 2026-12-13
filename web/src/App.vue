@@ -179,6 +179,8 @@ code {
 }
 .domains {
   display: grid;
+  /* Sans minimum, un diff ouvert élargirait toute la page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
 }
 h3 {
@@ -191,6 +193,10 @@ h3 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   align-items: start;
   gap: 0.6rem;
+}
+/* Du code se lit mal dans une demi-largeur. */
+.components > :deep(:has([data-diff])) {
+  grid-column: 1 / -1;
 }
 .unmapped {
   padding: 0.75rem 0.9rem;
