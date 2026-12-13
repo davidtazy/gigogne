@@ -47,6 +47,9 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | J | Faire produire un rapport JUnit aux tests Rust de Gigogne | Gigogne affiche ses propres résultats |
 | A | Alerter quand un composant change sans qu'aucun scénario ne change | « Facture a été modifié, mais aucun scénario n'a changé » |
 | I | Installer les consignes pour les agents d'un autre projet | `gigogne init` |
+| D1 | Signaler ce qui ne correspond plus au code | `gigogne check` |
+| D2 | Montrer les domaines qui changent toujours ensemble | À définir |
+| D3 | Dire à l'agent comment faire évoluer l'architecture | Une section du guide |
 | 4 | Lire l'intention, calculer les écarts | Changements non annoncés |
 | 5 | Afficher le budget mental | « 4 composants sur 3 » |
 

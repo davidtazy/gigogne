@@ -38,6 +38,7 @@ Un concept = un seul mot, dans les échanges, l'interface et le code.
 | Instantané | `snapshot` | État du projet extrait par les outils à un commit donné. |
 | Constat | `delta` | Différence entre deux instantanés : ajouté, modifié, supprimé. |
 | Écart | `gap` | Différence entre intention et constat : non annoncé, ou annoncé mais absent. |
+| Dérive | `drift` | La carte, le langage commun ou les scénarios ne correspondent plus au code. |
 | Alerte | `alert` | Point qui demande l'attention du développeur. |
 
 ## Les tests
