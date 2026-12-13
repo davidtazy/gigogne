@@ -1,0 +1,7 @@
+{
+  "goal": "Le développeur reçoit la page elle-même, et son choix de découpage n'est jamais deviné",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-7", "GUIDANCE-8"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": ["Retour du premier essai de la page prévue sur soft_solar_router"]
+}

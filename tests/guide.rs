@@ -245,11 +245,45 @@ fn guide_splits_what_is_too_big(p: &mut Project) {
     );
 }
 
+const SEND_PAGE: &str = "Donner la page au développeur";
+
+#[then("le guide demande d'envoyer le fichier de la page, avant et après le code")]
+fn guide_sends_the_page_itself(p: &mut Project) {
+    assert_contains(
+        &p.section(SEND_PAGE),
+        &["**Envoie le fichier** `.gigogne/page.html`"],
+    );
+    let section = p.section("À chaque évolution");
+    let (before, after) = section.split_once("**Code").unwrap();
+    assert_contains(before, &["envoie la page"]);
+    assert_contains(after, &["**Envoie la page au développeur**"]);
+}
+
+#[then("il n'accepte le chemin seul que si l'agent ne peut pas envoyer de fichier")]
+fn guide_keeps_the_path_as_a_fallback(p: &mut Project) {
+    let words = ["Donne seulement son chemin si tu ne peux pas envoyer de fichier"];
+    assert_contains(&p.section(SEND_PAGE), &words);
+}
+
+#[then("il précise qu'une image ne remplace pas la page")]
+fn guide_refuses_a_picture_alone(p: &mut Project) {
+    assert_contains(
+        &p.section(SEND_PAGE),
+        &["Une image ne remplace pas la page"],
+    );
+}
+
+#[then("le guide demande de reposer la question si le développeur n'a pas choisi de découpage")]
+fn guide_never_guesses_the_split(p: &mut Project) {
+    let words = ["Si sa réponse ne dit pas quel découpage il choisit, repose la question"];
+    assert_contains(&p.section("À chaque évolution"), &words);
+}
+
 #[then("le guide demande de lancer « gigogne check » avant de donner la page")]
 fn guide_checks_before_the_page(p: &mut Project) {
     let section = p.section("À chaque évolution");
     let check = section.find("`gigogne check`").expect("gigogne check");
-    let page = section.find("**Donne au développeur**").unwrap();
+    let page = section.find("**Envoie la page au développeur**").unwrap();
     assert!(check < page, "{section}");
 }
 
@@ -277,7 +311,9 @@ fn guide_keeps_the_root_for_scripts(p: &mut Project) {
 #[then("le guide demande de résumer au développeur tout changement de la carte")]
 fn guide_wants_map_changes_told(p: &mut Project) {
     let section = p.section("À chaque évolution");
-    let (_, delivery) = section.split_once("**Donne au développeur**").unwrap();
+    let (_, delivery) = section
+        .split_once("**Envoie la page au développeur**")
+        .unwrap();
     assert_contains(delivery, &["Résume-lui tout changement de la carte"]);
 }
 
