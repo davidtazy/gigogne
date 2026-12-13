@@ -5,7 +5,6 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 
 | Manque | Fait à la main depuis | Évolution prévue |
 |---|---|---|
-| Montrer sur la page les explications de l'agent | Évolution 1 | Étape 1 |
 | Vérifier qu'un scénario validé n'a pas changé | Évolution 1 | Étape 4 |
 | Comparer depuis le point de départ de la branche, même si `main` a avancé | Évolution 2b | À planifier |
 | Signaler un comportement ajouté sans scénario | Étape S1 | A |

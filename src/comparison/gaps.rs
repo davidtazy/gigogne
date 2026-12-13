@@ -7,6 +7,7 @@ use super::{ComponentDelta, Delta};
 use crate::extraction::map::Classification;
 use crate::framing::intent::{Intent, is_intent};
 use crate::framing::scenarios::ScenarioChanges;
+use crate::framing::summary::is_summary;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Gaps {
@@ -43,20 +44,21 @@ pub fn compare(
         name: name.to_owned(),
     };
     let mut changed = BTreeMap::new();
-    // Écrire une intention change le composant qui la contient : ce n'est pas un écart.
-    let mut only_intents = BTreeSet::new();
+    // Écrire une intention, ou décrire ce qui est fait, change le composant qui contient ces
+    // fichiers : ce n'est pas un écart.
+    let mut only_declarations = BTreeSet::new();
     for domain in &delta.domains {
         for component in &domain.components {
             let id = format!("{}.{}", domain.id, component.id);
-            if holds_only_intents(component) {
-                only_intents.insert(id.clone());
+            if holds_only_declarations(component) {
+                only_declarations.insert(id.clone());
             }
             changed.insert(id, known(&domain.name, &component.name));
         }
     }
     for path in paths {
         let id = format!("{}.{}", path.id.0, path.id.1);
-        only_intents.remove(&id);
+        only_declarations.remove(&id);
         changed.insert(id, known(&path.domain, &path.component));
     }
 
@@ -70,7 +72,8 @@ pub fn compare(
             known(domain, name)
         })
     };
-    let is_unannounced = |id: &String| !intent.expected.contains(id) && !only_intents.contains(id);
+    let is_unannounced =
+        |id: &String| !intent.expected.contains(id) && !only_declarations.contains(id);
     let unchanged = intent.expected.iter();
     let unchanged = unchanged.filter(|id| !changed.contains_key(*id));
 
@@ -95,12 +98,12 @@ pub fn compare(
     }
 }
 
-fn holds_only_intents(component: &ComponentDelta) -> bool {
+fn holds_only_declarations(component: &ComponentDelta) -> bool {
     let changes = &component.changes;
     let mut files = [&changes.added, &changes.modified, &changes.deleted]
         .into_iter()
         .flatten();
-    files.all(|file| is_intent(file))
+    files.all(|file| is_intent(file) || is_summary(file))
 }
 
 #[cfg(test)]
@@ -144,6 +147,13 @@ mod tests {
             domain: "D".into(),
             name: name.into(),
         }
+    }
+
+    #[test]
+    fn describing_what_was_done_is_not_a_gap() {
+        let summary = ".gigogne/summaries/a.json";
+        assert_eq!(gaps(&[], &[summary], &[]), Gaps::default());
+        assert_eq!(gaps(&[], &[summary, "a/x"], &[]).unannounced.len(), 1);
     }
 
     #[test]

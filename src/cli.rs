@@ -18,9 +18,10 @@ use gigogne::framing::changed_tests;
 use gigogne::framing::intent::{self, Declared, Intent};
 use gigogne::framing::results::{self, Outcome, Results};
 use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
+use gigogne::framing::summary::{self, Summary};
 use gigogne::guidance::guide::{self, Change};
 use gigogne::rendering::page;
-use gigogne::rendering::page_data::PageData;
+use gigogne::rendering::page_data::{PageData, PageSummary};
 
 /// Emplacement de la page, depuis la racine du projet.
 const PAGE_FILE: &str = ".gigogne/page.html";
@@ -236,9 +237,10 @@ fn diff(
     }
     let scenarios = scenarios::read_changes(path, before, after)?;
     let map = &arrival.classification;
-    let gaps = match read_intent(path, before, after)? {
+    let intent = read_intent(path, before, after)?;
+    let gaps = match &intent {
         Ok(intent) => render_gaps(&gaps::compare(
-            &intent,
+            intent,
             &delta,
             &paths.components,
             &scenarios,
@@ -246,8 +248,33 @@ fn diff(
         )),
         Err(reason) => format!("{GAPS_TITLE}  non calculés : {reason}\n"),
     };
-    blocks.insert(0, gaps);
+    let planned = intent.map_or_else(|_| Vec::new(), |intent| intent.work);
+    let mut first = vec![gaps];
+    first.extend(render_work(&planned, &summary::read(path, before, after)?));
+    blocks.splice(0..0, first);
     Ok(blocks.join("\n"))
+}
+
+/// Ce que l'agent dit de ses travaux, avant puis après le code.
+fn render_work(planned: &[String], summary: &Summary) -> Vec<String> {
+    let list = |title: &str, work: &[String]| {
+        let lines: String = work.iter().map(|line| format!("  - {line}\n")).collect();
+        (!work.is_empty()).then(|| format!("{title}\n{lines}"))
+    };
+    let unreadable = summary.unreadable.iter();
+    let unreadable: Vec<_> = unreadable
+        .map(|u| format!("{} ({})", u.file, u.reason))
+        .collect();
+    let blocks = [
+        list("TRAVAUX PRÉVUS, d'après l'agent", planned),
+        list(
+            "TRAVAUX FAITS, d'après l'agent, non vérifiés",
+            &summary.done,
+        ),
+        list("PAS FAIT, d'après l'agent", &summary.not_done),
+        list("ILLISIBLE, description des travaux faits", &unreadable),
+    ];
+    blocks.into_iter().flatten().collect()
 }
 
 /// Tout ce que la page affiche : composants, scénarios et résultats de tests.
@@ -271,14 +298,18 @@ fn page_data(
         results.changed_tests = changed_tests::read(path, before, after, &ids)?;
     }
     let map = &arrival.classification;
-    let gaps = read_intent(path, before, after)?
-        .map(|intent| gaps::compare(&intent, &delta, &paths.components, &scenarios, map));
+    let intent = read_intent(path, before, after)?;
+    let goals = intent.as_ref().map_or(&[][..], |intent| &intent.goals);
+    let summary = PageSummary::new(goals, &summary::read(path, before, after)?);
+    let gaps =
+        intent.map(|intent| gaps::compare(&intent, &delta, &paths.components, &scenarios, map));
     Ok(
         PageData::new(before, after, &delta, &arrival.classification)
             .with_name(inventory::name(path, after)?)
             .with_paths(&paths)
             .with_flows(&flows)
             .with_gaps(&gaps)
+            .with_summary(summary)
             .with_scenarios(&scenarios, results.as_ref())
             .with_protection(&all, &scenarios, results.as_ref()),
     )

@@ -10,6 +10,8 @@ export interface PageData {
   flows?: PageFlow[]
   /** Ce que l'agent compte faire. Présent seulement avant le code. */
   plan?: PagePlan
+  /** Ce que l'agent dit avoir fait. Absent avant le code et des données plus anciennes. */
+  summary?: PageSummary
   /** Ce qui diffère de l'intention. Absent avant le code. */
   gaps?: PageGaps
   /** Commit dont la carte est illisible : les flux n'ont pas pu être comparés. */
@@ -20,6 +22,15 @@ export interface PageData {
   unlinked?: boolean
   /** Absent sans rapport de tests. */
   results?: PageResults
+}
+
+/** Écrit par l'agent : une affirmation, que rien ne vérifie. */
+export interface PageSummary {
+  goals: string[]
+  done: string[]
+  not_done: string[]
+  /** Les fichiers qui n'ont pas pu être lus, et pourquoi. */
+  unreadable?: string
 }
 
 export interface PageGaps {
@@ -36,6 +47,8 @@ export type GapKind =
 
 export interface PagePlan {
   goals: string[]
+  /** Les travaux prévus. Absent si l'agent ne les décrit pas. */
+  work?: string[]
   /** Ce que l'évolution annonce, et la limite pour rester compréhensible. */
   budget: Record<'domains' | 'components' | 'scenarios', { used: number; limit: number }>
 }

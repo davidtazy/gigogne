@@ -606,6 +606,48 @@ fn larger_project_splits_the_file(p: &mut Project) {
     );
 }
 
+#[when("l'agent prépare une évolution en suivant le guide")]
+fn agent_writes_the_intent(p: &mut Project) {
+    let section = p.section("For each evolution");
+    let (_, intent) = section.split_once("**Write the intent**").unwrap();
+    p.answer = intent.split("**Present").next().unwrap().to_owned();
+}
+
+#[then("il décrit les travaux prévus en phrases simples, sans parler du code")]
+fn planned_work_is_described(p: &mut Project) {
+    let words = [
+        r#""work": ["#,
+        "plain sentences",
+        "without naming files, functions or libraries",
+    ];
+    assert_contains(&p.answer, &words);
+}
+
+#[given("une évolution codée")]
+fn coded_evolution(p: &mut Project) {
+    installed(p);
+}
+
+#[when("l'agent prépare la page du résultat en suivant le guide")]
+fn agent_describes_the_result(p: &mut Project) {
+    let section = p.section("For each evolution");
+    let (_, summary) = section
+        .split_once("**Describe what you did**")
+        .expect("le guide ne demande pas de décrire les travaux faits");
+    p.answer = summary.split("**Commit, then").next().unwrap().to_owned();
+}
+
+#[then("il décrit les travaux faits et ce qui n'a pas été fait")]
+fn work_done_is_described(p: &mut Project) {
+    let words = [".gigogne/summaries/", r#""done": ["#, r#""not_done": ["#];
+    assert_contains(&p.answer, &words);
+}
+
+#[then("il ne modifie pas l'intention")]
+fn intent_is_kept(p: &mut Project) {
+    assert_contains(&p.answer, &["do not touch the intent"]);
+}
+
 #[when("l'agent code une nouvelle fonction en suivant le guide")]
 fn agent_adds_a_function(p: &mut Project) {
     let section = p.section("For each evolution");
