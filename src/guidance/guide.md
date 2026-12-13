@@ -57,6 +57,35 @@ domains:
 
 Run `gigogne map` to check the map. Commit it before the first evolution.
 
+### Files or functions
+
+The map usually assigns whole files. In a small project, about five source files without counting the
+tests, it can also assign the functions of a file one by one:
+
+```yaml
+invoice:
+  name: Invoice
+  paths: [invoice.py, "invoice.py#total", "invoice.py#Discount"]
+mailer:
+  name: Delivery
+  paths: ["invoice.py#send"]
+```
+
+When a file serves several domains, give your advice to the developer, who chooses:
+
+- **Small project**: recommend assigning functions. Say why: the page will show which domain changed,
+  without moving any code. Also present the other way, one file per domain, and what each one costs:
+  functions need a longer map, updated with every new function; files need the code to be split.
+- **Larger project**: keep whole files, and propose to split this file in a separate refactor.
+
+When the map assigns functions:
+
+- `invoice.py#total` is a function, `invoice.py#Discount` a class with all its methods, and `invoice.py`
+  what is outside of them.
+- Cite every function and every class of this file: `gigogne check` reports the missing ones.
+- Use the names of the code as they are: never rename a function for Gigogne.
+- If Gigogne cannot read the language of a file, it says so: assign the whole file.
+
 ## Once: the common language
 
 If there is no `.gigogne/vocabulary.md`, propose it together with the map and have it validated. It
@@ -170,7 +199,7 @@ If it modifies a behaviour that has no scenario, start with "Behaviours without 
    written, open `.gigogne/skills/review-fidelity/SKILL.md` and compare it with its scenario: if they
    differ, correct the test, not the scenario.
 5. **Update the map and the common language** if a domain, a component, a flow or a business word
-   changes. Have any new word validated.
+   changes. If the map assigns functions, add each new one to it. Have any new word validated.
 6. **Commit, then run the tests** with a JUnit report. Do not add this report to Git.
 7. **Generate the page**: `gigogne build main --tests report.xml`. Without a JUnit report, drop `--tests`
    and tell the developer that the page does not show the results.
@@ -180,7 +209,7 @@ If it modifies a behaviour that has no scenario, start with "Behaviours without 
 9. **Send the page to the developer**, as explained below. Explain in one sentence each gap with the
    intent; do not rewrite it to make the gap disappear. Also explain each modified existing test and each
    unprotected component that the page reports. Summarise any change of the map, even small: domain,
-   component, path or flow, with its reason. The developer decides to merge.
+   component, path, function or flow, with its reason. The developer decides to merge.
 
 Before giving the page, `gigogne diff main` and `gigogne scenarios main` show in the terminal what it
 contains. Explain in one sentence any change the developer does not expect.
@@ -201,7 +230,9 @@ No tool knows whether a split is still right. Doubt a boundary when:
 - the responsibility of a domain can no longer be told without an "and";
 - two domains always change together;
 - a word has two meanings in the same domain;
-- Shared grows, or a file belongs nowhere.
+- Shared grows, or a file belongs nowhere;
+- the map assigns functions, but the project has outgrown about five source files: propose to go back to
+  whole files.
 
 To find out why, open `.gigogne/skills/coupling-analysis/SKILL.md` and apply it to the domains in doubt
 only.

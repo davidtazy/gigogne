@@ -1,0 +1,10 @@
+{
+  "goal": "Aider le développeur à choisir entre ranger des fichiers et ranger des fonctions, réservé aux petits projets",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-14", "GUIDANCE-15", "GUIDANCE-16", "GUIDANCE-17"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": [
+    "Le guide ne cite aucun langage : Gigogne dit lui-même s'il ne sait pas lire un fichier",
+    "Ajoute aussi aux décisions et au vocabulaire ce qui a été choisi pour les fonctions, le guide et les skills"
+  ]
+}

@@ -275,8 +275,10 @@ fn refactor_changes_no_behaviour(p: &mut Project) {
 
 #[then("c'est le développeur qui choisit")]
 fn developer_chooses(p: &mut Project) {
-    let (_, refactor) = p.answer.split_once("**a separate refactor").unwrap();
-    assert_contains(refactor, &["to the developer, who chooses"]);
+    // Le conseil sur les fonctions, ou celui sur le refactor, que l'on vient de lire.
+    let advice = p.answer.split_once("**a separate refactor");
+    let advice = advice.map_or(p.answer.as_str(), |(_, refactor)| refactor);
+    assert_contains(advice, &["to the developer, who chooses"]);
 }
 
 const SEND_PAGE: &str = "Giving the page to the developer";
@@ -539,6 +541,91 @@ fn guide_opens_review_fidelity(p: &mut Project) {
 #[then("il précise que le guide l'emporte sur les skills")]
 fn guide_wins_over_skills(p: &mut Project) {
     assert_contains(&p.section("Skills"), &["this guide wins"]);
+}
+
+#[given(
+    regex = r"^un projet de (?:quelques|nombreux) fichiers sources, dont un sert à deux domaines$"
+)]
+#[given("un script dont la carte range les fonctions")]
+#[given("un script dont la carte range les fonctions, qui a maintenant de nombreux fichiers")]
+fn project_of_this_size(_: &mut Project) {}
+
+/// Aucun agent n'est lancé : on lit ce que le guide lui demande pour la carte.
+#[when("l'agent prépare la carte en suivant le guide")]
+fn agent_prepares_the_map(p: &mut Project) {
+    let section = p.section("Once: the map");
+    let (_, choice) = section
+        .split_once("### Files or functions")
+        .expect("le guide ne parle pas du choix");
+    p.answer = choice.to_owned();
+}
+
+/// Ce que le guide conseille pour un projet de cette taille.
+fn advice<'a>(p: &'a Project, size: &str) -> &'a str {
+    let (_, advice) = p.answer.split_once(size).unwrap();
+    advice.split(" - **").next().unwrap()
+}
+
+#[then("il conseille de ranger les fonctions de ce fichier, et dit pourquoi")]
+fn small_project_maps_functions(p: &mut Project) {
+    assert_contains(&p.answer, &["about five source files"]);
+    let words = ["recommend assigning functions", "Say why"];
+    assert_contains(advice(p, "**Small project**"), &words);
+}
+
+#[then("il présente aussi le rangement par fichier")]
+fn both_ways_are_shown(p: &mut Project) {
+    let words = ["Also present the other way", "one file per domain"];
+    assert_contains(advice(p, "**Small project**"), &words);
+}
+
+#[then("il garde le rangement par fichier")]
+fn larger_project_maps_files(p: &mut Project) {
+    assert_contains(advice(p, "**Larger project**"), &["keep whole files"]);
+}
+
+#[then("il propose de séparer ce fichier en deux")]
+fn larger_project_splits_the_file(p: &mut Project) {
+    assert_contains(
+        advice(p, "**Larger project**"),
+        &["propose to split this file"],
+    );
+}
+
+#[when("l'agent code une nouvelle fonction en suivant le guide")]
+fn agent_adds_a_function(p: &mut Project) {
+    let section = p.section("For each evolution");
+    let (_, after) = section.split_once("**Code, one scenario").unwrap();
+    p.answer = after.to_owned();
+}
+
+#[then("il la range dans la carte, sans renommer les autres")]
+fn new_function_is_mapped(p: &mut Project) {
+    let words = ["If the map assigns functions, add each new one to it"];
+    assert_contains(&p.answer, &words);
+    let words = ["never rename a function for Gigogne"];
+    assert_contains(&p.section("Once: the map"), &words);
+}
+
+#[then("il le dit au développeur")]
+fn new_function_is_told(p: &mut Project) {
+    let (_, delivery) = p.answer.split_once("**Send the page").unwrap();
+    let words = ["Summarise any change of the map", "path, function or flow"];
+    assert_contains(delivery, &words);
+}
+
+#[when("l'agent fait évoluer l'architecture en suivant le guide")]
+fn agent_evolves_the_architecture(p: &mut Project) {
+    p.answer = p.section(ARCHITECTURE);
+}
+
+#[then("il propose de revenir au rangement par fichier")]
+fn grown_script_goes_back_to_files(p: &mut Project) {
+    let words = [
+        "the map assigns functions, but the project has outgrown about five source files",
+        "propose to go back to whole files",
+    ];
+    assert_contains(&p.answer, &words);
 }
 
 #[tokio::main]
