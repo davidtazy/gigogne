@@ -46,6 +46,10 @@ marque-la « fait à la main » et ajoute le manque à `docs/manques.md`.
   avec `--tests rapport.xml`, elle affiche les résultats
 - `cargo run -q -- build main --plan` : la même page, avant de coder : objectif, composants annoncés et budget mental
 - `cargo test` : toutes les couches
+- Pour une page qui montre tous les résultats, après le dernier commit :
+  1. `JUNIT_DIR=target/junit cargo test --no-fail-fast`
+  2. dans `web/` : `npm test -- --reporter=junit --outputFile=../target/junit/web.xml`
+  3. `cargo run -q -- build main $(printf -- '--tests %s ' target/junit/*.xml)`
 - Dans `web/`, avec Node 22 ou plus : `npm ci --ignore-scripts`, puis `npm test`, `npm run check` et `npm run dev`
 - Après un changement de la page : `npm run build`, qui met à jour `src/rendering/page.html`
 - `cargo fmt --check` et `cargo clippy --all-targets -- -D warnings` : avant chaque commit
