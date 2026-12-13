@@ -1,0 +1,7 @@
+{
+  "goal": "gigogne check tient compte des liens : un domaine protégé par un scénario rangé ailleurs n'est plus signalé sans scénario",
+  "domain": "comparison",
+  "scenarios": ["COMPARISON-24"],
+  "expected": ["comparison.check", "shared.project"],
+  "notes": ["Défaut vu sur soft_solar_router, après l'ajout des liens par son agent"]
+}

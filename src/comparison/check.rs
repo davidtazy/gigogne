@@ -23,7 +23,7 @@ pub struct Drift {
     pub unknown_components: BTreeMap<String, Vec<String>>,
     /// Fichiers de scénarios que Gigogne n'a pas su lire : on ne sait pas s'ils ont dérivé.
     pub unreadable: Vec<Unreadable>,
-    /// Domaines sans aucun scénario. C'est un manque accepté, pas une erreur.
+    /// Domaines sans aucun scénario, ni rangé chez eux, ni relié à l'un de leurs composants. C'est un manque accepté, pas une erreur.
     pub without_scenario: Vec<String>,
 }
 
@@ -73,6 +73,7 @@ fn detect(
         .flat_map(|d| d.components.iter().map(|c| format!("{}.{}", d.id, c.id)))
         .collect();
     let mut described = BTreeSet::new();
+    let mut linked = BTreeSet::new();
     let mut names: BTreeMap<String, Vec<String>> = BTreeMap::new();
     for feature in features {
         // Par rapport à un projet vide, tous les scénarios sont présents.
@@ -88,6 +89,8 @@ fn detect(
                 if !map.is_automatic() && !components.contains(&component) {
                     let cited = drift.unknown_components.entry(component).or_default();
                     cited.push(label.clone());
+                } else {
+                    linked.insert(component);
                 }
             }
             for name in value_names(&text) {
@@ -110,8 +113,13 @@ fn detect(
     if !map.is_automatic() {
         let domains = classification.domains.into_iter();
         let silent = domains.filter(|domain| {
-            let mut files = domain.components.iter().flat_map(|c| &c.files);
-            domain.id != SHARED && !files.any(|file| described.contains(file))
+            // Un scénario le décrit, qu'il soit rangé ici ou relié depuis un autre domaine.
+            let mut components = domain.components.iter();
+            let has_scenario = components.any(|component| {
+                linked.contains(&format!("{}.{}", domain.id, component.id))
+                    || component.files.iter().any(|file| described.contains(file))
+            });
+            domain.id != SHARED && !has_scenario
         });
         drift.without_scenario = silent.map(|domain| domain.name).collect();
     }
