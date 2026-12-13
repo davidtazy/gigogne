@@ -11,6 +11,7 @@ const after = (existing?: PageExisting) =>
 const shown = (root: HTMLElement) => root.querySelector('header [data-existing]')
 const named = (count: number) =>
   Array.from({ length: count }, (_, i) => ({ id: `CHAUFFE-${i + 1}`, title: `Cas ${i + 1}` }))
+const changed = (shared: boolean) => named(1).map((scenario) => ({ ...scenario, shared }))
 
 checkScenarios(feature, {
   'RENDERING-54': () => {
@@ -29,7 +30,7 @@ checkScenarios(feature, {
   },
 
   'RENDERING-56': () => {
-    const alert = after({ ...all, test_changed: named(1) }).querySelector('header [data-test-changed]')!
+    const alert = after({ ...all, test_changed: changed(false) }).querySelector('header [data-test-changed]')!
 
     expect(alert.textContent).toMatch(/CHAUFFE-1 Cas 1 : test modifié, à justifier/)
   },
@@ -45,6 +46,11 @@ test('les nombres s’accordent', () => {
   expect(shown(after({ ...all, total: 0, passed: 0 }))!.textContent).toBe(
     "Non-régression : aucun scénario n'existait avant",
   )
+})
+
+test('un changement partagé par plusieurs tests est précisé', () => {
+  const alert = after({ ...all, test_changed: changed(true) }).querySelector('[data-test-changed]')!
+  expect(alert.textContent).toContain('test modifié (partie commune du fichier), à justifier')
 })
 
 test('une longue liste est repliée, mais reste complète', () => {

@@ -54,7 +54,10 @@ export interface PageExisting {
   /** Ceux qu'aucun test n'a vérifiés. */
   untested: ExistingScenario[]
   /** Ceux dont l'évolution a modifié un test. */
-  test_changed: ExistingScenario[]
+  test_changed: (ExistingScenario & {
+    /** Le test lui-même n'a pas changé, seulement le reste de son fichier. */
+    shared: boolean
+  })[]
 }
 
 export interface ExistingScenario {

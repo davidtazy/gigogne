@@ -464,7 +464,7 @@ fn the_page_tells_what_still_works_and_which_existing_tests_changed() {
             "total": 2,
             "passed": 1,
             "untested": [{ "id": "PAY-1", "title": "Case 1" }],
-            "test_changed": [{ "id": "PAY-2", "title": "Case 2" }],
+            "test_changed": [{ "id": "PAY-2", "title": "Case 2", "shared": false }],
         })
     );
 }

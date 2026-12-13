@@ -108,7 +108,7 @@
             "test_changed": {
               "type": "array",
               "description": "Ceux dont l'évolution a modifié un test",
-              "items": { "$ref": "#/$defs/existing" }
+              "items": { "$ref": "#/$defs/changed_test" }
             }
           }
         }
@@ -166,6 +166,19 @@
       "properties": {
         "id": { "type": ["string", "null"] },
         "title": { "type": "string" }
+      }
+    },
+    "changed_test": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "shared"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "shared": {
+          "type": "boolean",
+          "description": "Le test lui-même n'a pas changé, seulement le reste de son fichier"
+        }
       }
     },
     "outdated": {

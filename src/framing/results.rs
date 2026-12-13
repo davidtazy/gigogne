@@ -1,6 +1,5 @@
 //! Le résultat de chaque scénario, d'après les rapports JUnit des outils de test.
 
-use std::collections::BTreeSet;
 use std::error::Error;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -8,6 +7,7 @@ use std::time::SystemTime;
 
 use roxmltree::{Document, Node};
 
+use super::changed_tests::TestChanges;
 use super::scenarios::{self, FeatureFile, Scenario, ScenarioChanges};
 use crate::extraction::inventory;
 
@@ -44,8 +44,8 @@ struct Test {
 pub struct Results {
     pub outcomes: Vec<(Scenario, Outcome)>,
     pub reports: Vec<Report>,
-    /// Identifiants des scénarios dont l'évolution a modifié un test.
-    pub changed_tests: BTreeSet<String>,
+    /// Les scénarios dont l'évolution a modifié un test.
+    pub changed_tests: TestChanges,
 }
 
 impl Report {
@@ -119,7 +119,7 @@ impl Results {
         Self {
             outcomes: scenarios.into_iter().zip(judged).collect(),
             reports,
-            changed_tests: BTreeSet::new(),
+            changed_tests: TestChanges::new(),
         }
     }
 

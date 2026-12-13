@@ -35,7 +35,7 @@ const name = ({ id, title }: ExistingScenario) => [id, title].filter(Boolean).jo
       </summary>
       <ul>
         <li v-for="(scenario, rank) in testChanged" :key="rank"
-          ><b>{{ name(scenario) }}</b> : test modifié, à justifier</li
+          ><b>{{ name(scenario) }}</b> : test modifié{{ scenario.shared ? ' (partie commune du fichier)' : '' }}, à justifier</li
         >
       </ul>
     </details>

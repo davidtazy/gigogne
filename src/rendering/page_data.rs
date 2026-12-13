@@ -13,6 +13,7 @@ use crate::comparison::paths::{PathChanges, PathDelta};
 use crate::comparison::{ComponentDelta, Delta, FileChanges, Status};
 use crate::extraction::inventory::Revision;
 use crate::extraction::map::Classification;
+use crate::framing::changed_tests::TestChange;
 use crate::framing::intent::{Budget, Intent, Share};
 use crate::framing::results::{Outcome, Results};
 use crate::framing::scenarios::{Line, LineStatus, Scenario, ScenarioChanges, ScenarioDelta};
@@ -110,13 +111,21 @@ pub struct PageExisting {
     /// Ceux qu'aucun test n'a vérifiés.
     pub untested: Vec<PageExistingScenario>,
     /// Ceux dont l'évolution a modifié un test.
-    pub test_changed: Vec<PageExistingScenario>,
+    pub test_changed: Vec<PageChangedTest>,
 }
 
 #[derive(Debug, Serialize)]
 pub struct PageExistingScenario {
     pub id: Option<String>,
     pub title: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PageChangedTest {
+    pub id: String,
+    pub title: String,
+    /// Le test lui-même n'a pas changé, seulement le reste de son fichier.
+    pub shared: bool,
 }
 
 #[derive(Debug, Serialize)]
@@ -632,23 +641,26 @@ impl PageResults {
 impl PageExisting {
     fn new(results: &Results, changes: &ScenarioChanges) -> Self {
         let existing = results.existing(changes);
-        let named = |keep: &dyn Fn(&Scenario, Outcome) -> bool| {
-            let kept = existing.iter().filter(|(s, outcome)| keep(s, *outcome));
-            kept.map(|(scenario, _)| PageExistingScenario {
-                id: scenario.id.clone(),
+        let untested = existing.iter().filter(|(_, o)| *o == Outcome::Untested);
+        let untested = untested.map(|(scenario, _)| PageExistingScenario {
+            id: scenario.id.clone(),
+            title: scenario.title.clone(),
+        });
+        let test_changed = existing.iter().filter_map(|(scenario, _)| {
+            let id = scenario.id.as_ref()?;
+            let change = results.changed_tests.get(id)?;
+            Some(PageChangedTest {
+                id: id.clone(),
                 title: scenario.title.clone(),
+                shared: *change == TestChange::Shared,
             })
-            .collect()
-        };
+        });
         let passed = existing.iter().filter(|(_, o)| *o == Outcome::Passed);
         Self {
             total: existing.len(),
             passed: passed.count(),
-            untested: named(&|_, outcome| outcome == Outcome::Untested),
-            test_changed: named(&|scenario, _| {
-                let id = scenario.id.as_ref();
-                id.is_some_and(|id| results.changed_tests.contains(id))
-            }),
+            untested: untested.collect(),
+            test_changed: test_changed.collect(),
         }
     }
 }
