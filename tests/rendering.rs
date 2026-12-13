@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used)]
 
+mod support;
+
 use std::collections::BTreeMap;
 
 use cucumber::{World, given, then, when};
@@ -242,8 +244,5 @@ fn report_is_outdated(p: &mut Project, name: String, file: String) {
 }
 #[tokio::main]
 async fn main() {
-    Project::cucumber()
-        .fail_on_skipped()
-        .run_and_exit("features/rendering")
-        .await;
+    support::run::<Project>("features/rendering").await;
 }

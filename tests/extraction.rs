@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used)]
 
+mod support;
+
 use std::fmt::Write as _;
 use std::fs;
 use std::process::Command;
@@ -306,8 +308,5 @@ fn map_is_refused(p: &mut Project, domain: String) {
 }
 #[tokio::main]
 async fn main() {
-    Project::cucumber()
-        .fail_on_skipped()
-        .run_and_exit("features/extraction")
-        .await;
+    support::run::<Project>("features/extraction").await;
 }

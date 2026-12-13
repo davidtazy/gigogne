@@ -2,6 +2,8 @@
 
 #![allow(clippy::unwrap_used)]
 
+mod support;
+
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
@@ -416,8 +418,5 @@ fn gaps_are_unknown(p: &mut Project) {
 
 #[tokio::main]
 async fn main() {
-    Project::cucumber()
-        .fail_on_skipped()
-        .run_and_exit("features/comparison")
-        .await;
+    support::run::<Project>("features/comparison").await;
 }

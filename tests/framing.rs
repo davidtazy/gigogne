@@ -1,5 +1,7 @@
 //! Scénarios d'acceptation du domaine Cadrage (`features/framing`).
 
+mod support;
+
 use cucumber::{World, given, then, when};
 use gigogne::comparison::Status;
 use gigogne::framing::scenarios::{FeatureFile, LineStatus, ScenarioChanges, compare};
@@ -158,8 +160,5 @@ fn shows_both_titles(p: &mut Project, id: String) {
 
 #[tokio::main]
 async fn main() {
-    Project::cucumber()
-        .fail_on_skipped()
-        .run_and_exit("features/framing")
-        .await;
+    support::run::<Project>("features/framing").await;
 }
