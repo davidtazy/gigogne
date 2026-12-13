@@ -273,7 +273,8 @@ fn refactor_changes_no_behaviour(p: &mut Project) {
 
 #[then("c'est le développeur qui choisit")]
 fn developer_chooses(p: &mut Project) {
-    assert_contains(&p.answer, &["c'est lui qui choisit"]);
+    let (_, refactor) = p.answer.split_once("**un refactor à part").unwrap();
+    assert_contains(refactor, &["au développeur, qui choisit"]);
 }
 
 const SEND_PAGE: &str = "Donner la page au développeur";

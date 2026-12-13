@@ -152,7 +152,7 @@ Si elle modifie un comportement qui n'a pas de scénario, commence par la sectio
    fois l'accord donné, l'intention ne change plus.
 
    Si la même modification se répète à plusieurs endroits, ou si l'évolution mélange du rangement et un
-   nouveau comportement, propose **un refactor à part, puis l'évolution** :
+   nouveau comportement, propose **un refactor à part, puis l'évolution** au développeur, qui choisit :
    - le refactor ne change aucun scénario, et tous réussissent encore : montre-le avant et après ;
    - il a sa propre branche, sa propre intention, sans scénario, et il est mergé avant l'évolution ;
    - dis ce que chaque étape touche. Si l'évolution n'en devient pas plus petite, ne le propose pas ;
