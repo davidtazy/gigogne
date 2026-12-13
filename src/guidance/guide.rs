@@ -167,6 +167,7 @@ fn append(text: Option<&str>, addition: &str, apart: bool) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::extraction::functions;
     use crate::extraction::map::ProjectMap;
     use crate::framing::scenarios::{self, FeatureFile};
 
@@ -190,6 +191,33 @@ mod tests {
         let components = result.domains.iter().flat_map(|d| &d.components);
         assert!(components.into_iter().all(|c| c.files.len() == 1));
         assert_eq!(result.flows.len(), 1);
+    }
+
+    #[test]
+    fn the_functions_of_the_guide_are_all_mapped() {
+        let (_, rest) = GUIDE.split_once("### Files or functions").unwrap();
+        let example = rest.split("```yaml\n").nth(1).unwrap();
+        let components = example
+            .split("```")
+            .next()
+            .unwrap()
+            .replace('\n', "\n      ");
+        let map = format!("domains:\n  d:\n    name: D\n    components:\n      {components}");
+        let map = ProjectMap::parse(map.trim_end()).unwrap();
+        let script = "import os\ndef total(): pass\nclass Discount:\n  def rate(self): pass\n\
+                      def send(): pass\n";
+        let functions = functions::split("invoice.py", script).unwrap().functions;
+        let functions = functions.keys().map(|name| format!("invoice.py#{name}"));
+        let files: Vec<_> = ["invoice.py".to_owned()]
+            .into_iter()
+            .chain(functions)
+            .collect();
+
+        let result = map.classify(&files);
+
+        assert_eq!(files.len(), 5);
+        assert!(result.unmapped.is_empty(), "{result:?}");
+        assert!(map.missing_paths(&files).is_empty());
     }
 
     #[test]

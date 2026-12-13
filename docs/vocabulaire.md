@@ -28,7 +28,7 @@ Un concept = un seul mot, dans les échanges, l'interface et le code.
 | Responsabilité | `responsibility` | Ce que fait un domaine, en une phrase sans « et ». Déclarée dans la carte. |
 | Flux | `flow` | Données qu'un domaine envoie à un autre. Déclaré dans la carte, pas vérifié dans le code. |
 | Contrat | `contract` | Accord sur les échanges entre deux domaines ou conteneurs. |
-| Carte | `map` | Fichier `domains.yml`, validé par le développeur, qui relie dossiers, domaines et composants. |
+| Carte | `map` | Fichier `domains.yml`, validé par le développeur, qui relie dossiers, domaines et composants. Pour un petit projet, elle peut ranger chaque fonction : `facture.py#total`. |
 
 ## La comparaison
 
