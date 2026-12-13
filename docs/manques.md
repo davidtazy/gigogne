@@ -19,3 +19,4 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Vérifier qu'une valeur nommée d'un scénario est bien celle que son test utilise | Valeurs nommées | À planifier |
 | Signaler une valeur nommée dont le nom est introuvable dans le code | Valeurs nommées | Après le guide |
 | Lister les domaines sans aucun scénario, puis les composants | Essai sur un projet existant | Après le guide |
+| Reconnaître un déplacement : des fichiers déplacés apparaissent supprimés d'un composant et ajoutés à un autre | Domaine Accompagnement | À planifier |
