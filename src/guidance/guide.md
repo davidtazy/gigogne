@@ -150,6 +150,13 @@ Si elle modifie un comportement qui n'a pas de scénario, commence par la sectio
    mental est dépassé, propose un découpage en évolutions plus petites : c'est lui qui choisit. Si sa
    réponse ne dit pas quel découpage il choisit, repose la question : « parfait » ne suffit pas. Une
    fois l'accord donné, l'intention ne change plus.
+
+   Si la même modification se répète à plusieurs endroits, ou si l'évolution mélange du rangement et un
+   nouveau comportement, propose **un refactor à part, puis l'évolution** au développeur, qui choisit :
+   - le refactor ne change aucun scénario, et tous réussissent encore : montre-le avant et après ;
+   - il a sa propre branche, sa propre intention, sans scénario, et il est mergé avant l'évolution ;
+   - dis ce que chaque étape touche. Si l'évolution n'en devient pas plus petite, ne le propose pas ;
+   - si le code à déplacer n'est protégé par aucun scénario, écris d'abord ces scénarios.
 4. **Code, un scénario à la fois.** Chaque scénario a un test dont le nom contient l'identifiant, comme
    `FACTURE-1` ou `test_facture_1`. Ce test échoue avant ton code et réussit après.
 5. **Mets à jour la carte et le langage commun** si un domaine, un composant, un flux ou un mot du

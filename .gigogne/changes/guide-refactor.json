@@ -1,0 +1,7 @@
+{
+  "goal": "Quand une évolution est trop grosse, l'agent propose d'abord un refactor qui la rend plus petite",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-10"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": ["Le test vérifie la consigne du guide, pas qu'un agent la suit"]
+}

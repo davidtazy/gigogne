@@ -67,6 +67,7 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 4h | Montrer que les comportements existants marchent toujours | « Non-régression : 12 comportements existants sur 12 réussis » |
 | 4i | Relier les scénarios aux composants, et montrer ce qui protège un composant modifié | « Modifié sans protection » |
 | 4j | Demander aux agents de relier les scénarios aux composants | Une consigne du guide |
+| 4k | Proposer un refactor à part quand il rend l'évolution plus petite | Une consigne du guide |
 
 ## Mesures
 

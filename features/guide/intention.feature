@@ -25,3 +25,14 @@ Fonctionnalité: Décider avant que le code soit écrit
       Alors le guide demande d'envoyer le fichier de la page, avant et après le code
       Et il n'accepte le chemin seul que si l'agent ne peut pas envoyer de fichier
       Et il précise qu'une image ne remplace pas la page
+
+  Règle: Un refactor prépare l'évolution, sans changer aucun comportement
+
+    @GUIDANCE-10
+    Scénario: Un refactor rendrait l'évolution plus petite
+      Étant donné un projet où Gigogne est installé
+      Et une évolution qui répète la même modification à plusieurs endroits
+      Quand l'agent prépare cette évolution en suivant le guide
+      Alors il propose d'abord un refactor à part, puis l'évolution
+      Et ce refactor ne change aucun scénario, et tous réussissent encore
+      Et c'est le développeur qui choisit
