@@ -1,0 +1,11 @@
+{
+  "goal": "Écrire en anglais le guide que Gigogne installe pour les agents, sans changer ce qu'il demande",
+  "domain": "guidance",
+  "scenarios": [],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": [
+    "Les scénarios du guide ne changent pas : les mêmes consignes, dans une autre langue",
+    "Les tests qui cherchent une phrase française dans le guide chercheront la même consigne en anglais",
+    "La langue des échanges reste le choix de l'utilisateur : le guide n'en dit rien"
+  ]
+}
