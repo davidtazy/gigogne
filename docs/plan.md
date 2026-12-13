@@ -64,6 +64,9 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 4e2 | Afficher le nom de la branche, au lieu de `HEAD` | « Branche feat/x, comparée à main » |
 | 4f | Demander à l'agent d'envoyer la page elle-même, et de ne pas deviner le découpage | Deux consignes du guide |
 | 4g | Garder le schéma sur un téléphone, réduit puis agrandissable | Le schéma, au lieu d'une liste de cadres |
+| 4h | Montrer que les comportements existants marchent toujours | « Non-régression : 12 comportements existants sur 12 réussis » |
+| 4i | Relier les scénarios aux composants, et montrer ce qui protège un composant modifié | « Modifié sans protection » |
+| 4j | Demander aux agents de relier les scénarios aux composants | Une consigne du guide |
 
 ## Mesures
 
