@@ -116,6 +116,8 @@ function onlyComponent(domain: PageDomain) {
 <style scoped>
 main {
   display: grid;
+  /* Sans minimum, un contenu large élargirait toute la page. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.75rem;
   max-width: 60rem;
   margin: 0 auto;
