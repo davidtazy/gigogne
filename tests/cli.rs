@@ -427,6 +427,48 @@ fn the_page_carries_the_test_results() {
     assert!(page.contains(stdout(&json).trim_end()));
 }
 
+/// `PAY-1` et `PAY-2` existent dans `v1`, `PAY-3` est ajouté par `v2`. `v2` change le test de
+/// `PAY-2` et laisse celui de `PAY-1` tel quel.
+#[test]
+fn the_page_tells_what_still_works_and_which_existing_tests_changed() {
+    let scenario = |n| format!("  @PAY-{n}\n  Scenario: Case {n}\n    Then I pay {n}\n");
+    let features = |last| (1..=last).map(scenario).collect::<String>();
+    let test = |n, price| format!("def test_pay_{n}():\n    assert pay() == {price}\n\n");
+    let (_dir, root) = project(&[
+        ("pay.feature", &format!("Feature: Pay\n{}", features(2))),
+        ("test_pay.py", &(test(1, 10) + &test(2, 20))),
+        (".gitignore", "*.xml"),
+    ]);
+    commit_all(&root, "v1");
+    write(
+        &root,
+        "pay.feature",
+        &format!("Feature: Pay\n{}", features(3)),
+    );
+    let tests = test(1, 10) + &test(3, 30) + &test(2, 99);
+    write(&root, "test_pay.py", &tests);
+    commit_all(&root, "v2");
+    let report =
+        "<testsuite><testcase name='test_pay_2'/><testcase name='test_pay_3'/></testsuite>";
+    write(&root, "report.xml", report);
+
+    let json = stdout(&gigogne(
+        &root,
+        &["diff", "v1", "--json", "--tests", "report.xml"],
+    ));
+
+    let data: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(
+        data["results"]["existing"],
+        serde_json::json!({
+            "total": 2,
+            "passed": 1,
+            "untested": [{ "id": "PAY-1", "title": "Case 1" }],
+            "test_changed": [{ "id": "PAY-2", "title": "Case 2", "shared": false }],
+        })
+    );
+}
+
 /// `v1` puis `v2` : un flux ajouté, un modifié et un supprimé.
 fn project_with_changed_flows() -> (TempDir, PathBuf) {
     let map = |a: &str, b: &str| {

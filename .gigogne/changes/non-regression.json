@@ -1,0 +1,14 @@
+{
+  "goal": "Voir d'un coup d'œil que les comportements existants marchent toujours",
+  "scenarios": ["RENDERING-54", "RENDERING-55", "RENDERING-56"],
+  "expected": [
+    "framing.results",
+    "rendering.page_data", "rendering.page", "rendering.generation",
+    "shared.cli", "shared.project"
+  ],
+  "notes": [
+    "Première de trois évolutions : le développeur a choisi ce découpage en sachant qu'il dépasse le budget mental",
+    "Génération change seulement parce que la page compilée est commitée",
+    "Les étapes cucumber ne portent pas d'identifiant : la modification de leur test ne sera pas détectée"
+  ]
+}
