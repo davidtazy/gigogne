@@ -1,0 +1,10 @@
+{
+  "goal": "Dire aux agents des autres projets comment garder la carte à jour et faire évoluer l'architecture",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-1", "GUIDANCE-2", "GUIDANCE-3", "GUIDANCE-4"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": [
+    "Seul le texte du guide change, aucune commande",
+    "La branche part de fix/domain-box, pas encore mergée : c'est son point de comparaison"
+  ]
+}
