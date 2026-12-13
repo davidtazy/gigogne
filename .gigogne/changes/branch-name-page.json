@@ -1,0 +1,10 @@
+{
+  "goal": "Lire en haut de la page le nom de la branche, au lieu de HEAD",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-50", "RENDERING-51"],
+  "expected": ["rendering.page", "rendering.generation", "shared.project"],
+  "notes": [
+    "Génération change seulement parce que la page compilée est commitée",
+    "La branche part de feat/branch-name-data : c'est son point de comparaison"
+  ]
+}
