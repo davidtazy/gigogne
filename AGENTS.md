@@ -35,7 +35,8 @@ marque-la « fait à la main » et ajoute le manque à `docs/manques.md`.
 
 ## Commandes
 
-- `cargo install --path .` : installe la commande `gigogne`, pour s'en servir dans un autre projet
+- `cargo build --release`, puis `install -D -m 755 target/release/gigogne ~/.local/bin/gigogne` :
+  installe la commande `gigogne`, pour s'en servir dans un autre projet
 - `gigogne init`, dans cet autre projet : y installe le guide pour son agent (`src/guidance/guide.md`) et trois skills de `.agents/`
 - `cargo run -q -- map` : domaines, composants, flux déclarés, et ce que la carte oublie
 - `cargo run -q -- check` : ce qui, dans la carte et les scénarios, ne suit plus le code ; échoue s'il faut corriger

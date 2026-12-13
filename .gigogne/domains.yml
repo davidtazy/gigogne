@@ -81,6 +81,7 @@ domains:
           - .gitignore
           - AGENTS.md
           - CLAUDE.md
+          - README.md
           - Cargo.lock
           - Cargo.toml
           - clippy.toml

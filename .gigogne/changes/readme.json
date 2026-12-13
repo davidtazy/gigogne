@@ -1,0 +1,6 @@
+{
+  "goal": "Présenter Gigogne à quelqu'un qui le découvre",
+  "work": ["Écrire un README : l'objectif, l'installation et les premiers pas."],
+  "scenarios": [],
+  "expected": ["shared.project"]
+}
