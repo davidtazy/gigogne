@@ -1,0 +1,10 @@
+{
+  "goal": "La carte range chaque fonction d'un script dans son composant : Gigogne montre laquelle a changé et signale celles qui ne sont pas rangées",
+  "scenarios": ["EXTRACTION-15", "EXTRACTION-16", "COMPARISON-25", "COMPARISON-26", "COMPARISON-27"],
+  "expected": ["extraction.map", "extraction.functions", "comparison.delta", "comparison.check", "shared.project"],
+  "notes": [
+    "Trois évolutions réunies à la demande du développeur : lire les fonctions, les ranger, signaler les oublis",
+    "comparison.delta : seulement ses scénarios et leurs tests",
+    "Les noms restent libres, la carte cite chaque fonction : « fichier#fonction »"
+  ]
+}

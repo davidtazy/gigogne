@@ -32,6 +32,22 @@ Fonctionnalité: Contrôler que la carte et les scénarios suivent le code
       Quand je lance « gigogne check »
       Alors il échoue et cite ce scénario
 
+  Règle: La carte suit les fonctions d'un script
+
+    @COMPARISON-26
+    Scénario: Une nouvelle fonction n'est pas rangée
+      Étant donné un script « facture.py » dont la carte range chaque fonction
+      Et une nouvelle fonction « refund », absente de la carte
+      Quand je lance « gigogne check »
+      Alors il échoue et cite « facture.py#refund » comme non rangé
+
+    @COMPARISON-27
+    Scénario: Une fonction rangée a disparu
+      Étant donné un script « facture.py » dont la carte range chaque fonction
+      Et la fonction « total » renommée en « compute_total »
+      Quand je lance « gigogne check »
+      Alors il échoue et cite « facture.py#total » comme introuvable
+
   Règle: Un manque accepté est seulement signalé
 
     @COMPARISON-13

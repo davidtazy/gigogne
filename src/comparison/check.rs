@@ -13,9 +13,9 @@ pub const SHARED: &str = "shared";
 
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Drift {
-    /// Fichiers qu'aucun composant ne couvre.
+    /// Fichiers qu'aucun composant ne couvre, et fonctions que la carte devrait citer.
     pub unmapped: Vec<String>,
-    /// Chemins de la carte où il n'y a aucun fichier, avec le nom de leur composant.
+    /// Chemins de la carte où il n'y a aucun fichier ni fonction, avec le nom de leur composant.
     pub missing_paths: Vec<(String, String)>,
     /// Noms de valeurs introuvables dans le code, avec les scénarios qui les citent.
     pub unknown_names: BTreeMap<String, Vec<String>>,
@@ -52,7 +52,8 @@ pub fn read(path: &Path) -> Result<Drift, Box<dyn Error>> {
     // Un fichier qui n'est pas du texte ne contient pas de nom.
     let code = inventory.files.iter().filter(|file| is_code(file));
     let code = code.filter_map(|file| fs::read_to_string(inventory.root.join(file)).ok());
-    Ok(detect(&map, &inventory.files, &features, code))
+    let files = extraction::list(&inventory, &map)?;
+    Ok(detect(&map, &files, &features, code))
 }
 
 fn detect(

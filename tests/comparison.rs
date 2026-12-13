@@ -416,6 +416,78 @@ fn gaps_are_unknown(p: &mut Project) {
     );
 }
 
+/// Deux fonctions du même script, dans deux domaines.
+const SCRIPT_MAP: &str = "\
+domains:
+  billing:
+    name: Facturation
+    components:
+      invoice: { name: Facture, paths: [facture.py, 'facture.py#total'] }
+  mailing:
+    name: Courrier
+    components:
+      mailer: { name: Envoi, paths: ['facture.py#send'] }
+  shared:
+    name: Socle
+    components:
+      project: { name: Projet, paths: [.gigogne] }
+";
+
+fn script(total: &str) -> String {
+    format!("import os\n\ndef total():\n    return {total}\n\ndef send():\n    return 2\n")
+}
+
+#[given("un script « facture.py » où « Facture » couvre « total » et « Envoi » couvre « send »")]
+fn script_in_two_domains(p: &mut Project) {
+    p.covered = vec![("facture.py".into(), script("1"))];
+}
+
+#[given("un commit suivant qui ne change que le contenu de « total »")]
+fn only_total_changes(p: &mut Project) {
+    // Plus long qu'avant : « send » n'est plus aux mêmes lignes.
+    let longer = script("1").replace("return 1", "price = 1\n    return price");
+    p.covered.push(("facture.py".into(), longer));
+}
+
+#[when("je compare les deux commits")]
+fn compare_commits(p: &mut Project) {
+    let dir = tempfile::TempDir::new().unwrap();
+    let root = dir.path();
+    git(root, &["init", "-q"]);
+    fs::create_dir(root.join(".gigogne")).unwrap();
+    fs::write(root.join(".gigogne/domains.yml"), SCRIPT_MAP).unwrap();
+    for (position, (file, content)) in p.covered.iter().enumerate() {
+        fs::write(root.join(file), content).unwrap();
+        commit(root, &format!("v{}", position + 1));
+    }
+    let output = Command::new(env!("CARGO_BIN_EXE_gigogne"))
+        .args(["diff", "v1"])
+        .current_dir(root)
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    p.answer = String::from_utf8(output.stdout).unwrap();
+}
+
+#[then("« Facture » est modifié")]
+fn invoice_is_modified(p: &mut Project) {
+    let answer = &p.answer;
+    let line = answer.lines().find(|line| line.contains("Facture "));
+    assert!(
+        line.is_some_and(|l| l.contains("modifié") && l.contains("1 modifié")),
+        "{answer}"
+    );
+}
+
+#[then("« Envoi » n'a pas changé")]
+fn mailer_is_unchanged(p: &mut Project) {
+    let answer = &p.answer;
+    assert!(
+        !answer.contains("Courrier") && !answer.contains("Envoi"),
+        "{answer}"
+    );
+}
+
 #[tokio::main]
 async fn main() {
     support::run::<Project>("features/comparison").await;

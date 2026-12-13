@@ -26,6 +26,9 @@ domains:
       inventory:
         name: Inventaire
         paths: [src/extraction/inventory.rs, tests/inventory.rs]
+      functions:
+        name: Fonctions
+        paths: [src/extraction/functions.rs]
   framing:
     name: Cadrage
     responsibility: Suivre ce que le développeur attend
