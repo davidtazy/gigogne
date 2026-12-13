@@ -11,6 +11,7 @@ use crate::comparison::flows::FlowChanges;
 use crate::comparison::gaps::{Component, Gaps};
 use crate::comparison::paths::{PathChanges, PathDelta};
 use crate::comparison::{ComponentDelta, Delta, FileChanges, Status};
+use crate::extraction::inventory::Revision;
 use crate::extraction::map::Classification;
 use crate::framing::intent::{Budget, Intent, Share};
 use crate::framing::results::{Outcome, Results};
@@ -24,6 +25,9 @@ pub struct PageData {
     /// Noms des commits comparés, tels que demandés.
     pub before: String,
     pub after: String,
+    /// La branche montrée. Absente pour un simple commit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
     pub domains: Vec<PageDomain>,
     /// Déclarés dans la carte, pas vérifiés dans le code.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -297,6 +301,7 @@ impl PageData {
             version: VERSION,
             before: before.to_owned(),
             after: after.to_owned(),
+            branch: None,
             flows,
             unreadable_map: None,
             plan: None,
@@ -331,6 +336,19 @@ impl PageData {
         self.flows
             .sort_by(|a, b| (&a.from, &a.to).cmp(&(&b.from, &b.to)));
         self.unreadable_map.clone_from(&changes.unreadable);
+        self
+    }
+
+    /// Nomme ce que la page montre : une branche, sinon un commit.
+    #[must_use]
+    pub fn with_name(mut self, name: Revision) -> Self {
+        match name {
+            Revision::Branch(branch) => {
+                self.after.clone_from(&branch);
+                self.branch = Some(branch);
+            }
+            Revision::Commit(commit) => self.after = commit,
+        }
         self
     }
 
@@ -876,6 +894,17 @@ domains:
             components: paths::compare(&map(before), &map(after)),
             unreadable: None,
         })
+    }
+
+    #[test]
+    fn a_branch_is_named_in_the_published_format() {
+        let empty = PageData {
+            version: VERSION,
+            ..PageData::default()
+        };
+        let page = empty.with_name(Revision::Branch("docs/texte".into()));
+        assert_eq!(page.branch.as_deref(), Some("docs/texte"));
+        assert_follows_schema(&page);
     }
 
     #[test]

@@ -251,13 +251,14 @@ fn a_diff_with_an_unknown_commit_fails() {
 fn a_diff_can_be_read_by_a_program() {
     let (_dir, root) = project(&[("backup.sh", "1")]);
     commit_all(&root, "v1");
+    git(&root, &["switch", "-q", "-c", "essai"]);
 
     let output = gigogne(&root, &["diff", "v1", "--json"]);
 
     let json: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
     assert_eq!(json["version"], 1);
     assert_eq!(json["before"], "v1");
-    assert_eq!(json["after"], "HEAD");
+    assert_eq!(json["after"], "essai");
     assert_eq!(json["domains"][0]["name"], "sauvegarde");
     assert_eq!(json["domains"][0]["status"], "unchanged");
     assert!(output.status.success());
@@ -559,6 +560,35 @@ CHEMINS DE LA CARTE
     commit_all(&root, "v3");
     let text = stdout(&gigogne(&root, &["diff", "v2"]));
     assert!(!text.contains("CHEMINS"), "{text}");
+}
+
+#[test]
+fn the_page_names_the_branch_or_the_commit() {
+    let (_dir, root) = project(&[("src/a", "")]);
+    commit_all(&root, "v1");
+    git(&root, &["switch", "-q", "-c", "docs/texte"]);
+    let start = |args: &[&str]| {
+        assert!(gigogne(&root, args).status.success());
+        let page = fs::read_to_string(root.join(".gigogne/page.html")).unwrap();
+        let (_, data) = page.split_once(r#""before":"v1","#).unwrap();
+        data.split(r#","domains""#).next().unwrap().to_owned()
+    };
+
+    let branch = r#""after":"docs/texte","branch":"docs/texte""#;
+    assert_eq!(start(&["build", "v1"]), branch);
+    assert_eq!(start(&["build", "v1", "docs/texte"]), branch);
+    // Une étiquette n'est pas une branche : elle reste telle que demandée.
+    assert_eq!(start(&["build", "v1", "v1"]), r#""after":"v1""#);
+
+    git(&root, &["switch", "-q", "--detach"]);
+    let commit = Command::new("git")
+        .args(["rev-parse", "--short", "HEAD"])
+        .current_dir(&root)
+        .output()
+        .unwrap();
+    let commit = String::from_utf8(commit.stdout).unwrap();
+    let commit = format!(r#""after":"{}""#, commit.trim());
+    assert_eq!(start(&["build", "v1"]), commit);
 }
 
 #[test]
