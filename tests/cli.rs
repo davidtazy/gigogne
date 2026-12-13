@@ -784,8 +784,8 @@ Gigogne est installé.
   CLAUDE.md                                             complété
   .gitignore                                            créé
 
-Relis ces fichiers et commite-les, puis demande à ton agent :
-  « Lis AGENTS.md et propose la carte du projet. »
+Relis ces fichiers et commite-les.
+AGENTS.md dit à ton agent de lire le guide : demande-lui directement une évolution, avec tes mots.
 "
     );
     let again = gigogne(&root, &["init"]);

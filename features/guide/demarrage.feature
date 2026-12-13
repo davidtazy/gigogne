@@ -9,7 +9,7 @@ Fonctionnalité: Démarrer sans connaître Gigogne
       Étant donné un projet sans carte où Gigogne vient d'être installé
       Quand l'agent reçoit une demande d'évolution et suit le guide
       Alors il propose d'abord la carte et le langage commun
-      Et, une fois qu'ils sont validés, il reprend la demande sans attendre qu'on la répète
+      Et une fois qu'ils sont validés, il reprend la demande sans attendre qu'on la répète
 
     @GUIDANCE-22 @shared.cli
     Scénario: L'installation dit quoi faire ensuite

@@ -144,6 +144,10 @@ doubt, do not link. If a modified component has no scenario, tell the developer 
 
 ## For each evolution
 
+If the map or the common language is missing, propose them first, even if the developer only asked for an
+evolution. Once they are validated, commit them and go on with the developer's request: do not wait for
+it to be repeated.
+
 If it modifies a behaviour that has no scenario, start with "Behaviours without a scenario".
 
 1. **Write the scenarios** on a new branch, in a `.feature` file, without coding, and link them to the

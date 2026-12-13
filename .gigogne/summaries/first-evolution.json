@@ -1,0 +1,9 @@
+{
+  "done": [
+    "Après l'installation, le message invite à demander directement une évolution à l'agent.",
+    "Le guide demande à l'agent de proposer la carte et le langage commun s'ils manquent, puis de reprendre la demande.",
+    "Le README passe de quatre étapes à trois et présente les commandes comme celles de l'agent.",
+    "Le test du message d'installation a été mis à jour, car ce message a changé."
+  ],
+  "not_done": ["Aucun agent n'a encore essayé ce démarrage sur un vrai projet."]
+}

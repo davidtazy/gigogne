@@ -153,16 +153,15 @@ fn init() -> Result<String, Box<dyn Error>> {
         "Gigogne est installé."
     };
     let root = inventory::project_root(Path::new("."))?;
-    let request = if root.join(extraction::MAP_FILE).exists() {
-        "Relis .gigogne/guide.md."
+    // Sans carte, l'agent la proposera de lui-même à la première évolution.
+    let next = if root.join(extraction::MAP_FILE).exists() {
+        "Relis ces fichiers et commite-les, puis demande à ton agent :\n  \
+         « Relis .gigogne/guide.md. »"
     } else {
-        "Lis AGENTS.md et propose la carte du projet."
+        "Relis ces fichiers et commite-les.\n\
+         AGENTS.md dit à ton agent de lire le guide : demande-lui directement une évolution, avec tes mots."
     };
-    Ok(format!(
-        "{title}\n{rows}\n\
-         Relis ces fichiers et commite-les, puis demande à ton agent :\n  \
-         « {request} »\n"
-    ))
+    Ok(format!("{title}\n{rows}\n{next}\n"))
 }
 fn render_drift(drift: &Drift) -> String {
     let mut blocks = Vec::new();
