@@ -1,0 +1,10 @@
+{
+  "goal": "Installer trois skills avec Gigogne, depuis le binaire, et dire à l'agent quand ouvrir chacun",
+  "domain": "guidance",
+  "scenarios": ["GUIDANCE-11", "GUIDANCE-12", "GUIDANCE-13"],
+  "expected": ["guidance.guide", "shared.project"],
+  "notes": [
+    "Skills choisis avec le développeur : domain-analysis, coupling-analysis et review-fidelity",
+    "Copiés sans modification, avec leur origine et leurs licences"
+  ]
+}

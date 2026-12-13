@@ -12,6 +12,38 @@ pub const GUIDE_FILE: &str = ".gigogne/guide.md";
 
 const GUIDE: &str = include_str!("guide.md");
 
+/// Le contenu d'un fichier de `.agents`, là où Gigogne range les skills qu'il utilise lui-même.
+macro_rules! agents_file {
+    ($path:literal) => {
+        include_str!(concat!("../../.agents/", $path))
+    };
+}
+
+/// Les skills, avec leur origine et leurs licences. Le guide dit quand ouvrir chacun.
+const SKILLS: [(&str, &str); 6] = [
+    (".gigogne/skills/README.md", include_str!("skills.md")),
+    (
+        ".gigogne/skills/domain-analysis/SKILL.md",
+        agents_file!("skills/domain-analysis/SKILL.md"),
+    ),
+    (
+        ".gigogne/skills/coupling-analysis/SKILL.md",
+        agents_file!("skills/coupling-analysis/SKILL.md"),
+    ),
+    (
+        ".gigogne/skills/review-fidelity/SKILL.md",
+        agents_file!("skills/review-fidelity/SKILL.md"),
+    ),
+    (
+        ".gigogne/skills/licenses/tech-leads-club-LICENSE.txt",
+        agents_file!("licenses/tech-leads-club-LICENSE.txt"),
+    ),
+    (
+        ".gigogne/skills/licenses/agentic-atdd-MIT.txt",
+        agents_file!("licenses/agentic-atdd-MIT.txt"),
+    ),
+];
+
 /// Lu par la plupart des agents au début de chaque session.
 const AGENTS_FILE: &str = "AGENTS.md";
 const AGENTS_TEXT: &str = "\
@@ -32,18 +64,30 @@ const IGNORE_TEXT: &str = "/.gigogne/page.html\n";
 #[derive(Debug, PartialEq, Eq)]
 pub struct Written {
     pub file: &'static str,
-    /// Faux si le fichier existait déjà.
-    pub created: bool,
+    pub change: Change,
 }
 
-/// Installe le guide dans le projet qui contient `path`, sans toucher au texte déjà présent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Change {
+    Created,
+    /// Le fichier vient de Gigogne : son texte est remplacé.
+    Updated,
+    /// Le fichier est celui du projet : son texte est gardé.
+    Completed,
+}
+
+/// Installe le guide et les skills dans le projet qui contient `path`, sans toucher au texte déjà présent.
 pub fn install(path: &Path) -> Result<Vec<Written>, Box<dyn Error>> {
     let root = inventory::project_root(path)?;
     let agents = read(&root, AGENTS_FILE)?;
     let claude = read(&root, CLAUDE_FILE)?;
     let ignore = read(&root, IGNORE_FILE)?;
 
-    let mut files = vec![(GUIDE_FILE, read(&root, GUIDE_FILE)?, GUIDE.to_owned())];
+    let mut files = Vec::new();
+    for (file, text) in [(GUIDE_FILE, GUIDE)].into_iter().chain(SKILLS) {
+        files.push((file, read(&root, file)?, text.to_owned()));
+    }
+    let from_gigogne = files.len();
     if !mentions(&agents, GUIDE_FILE) {
         let text = append(agents.as_deref(), AGENTS_TEXT, true);
         files.push((AGENTS_FILE, agents, text));
@@ -60,7 +104,7 @@ pub fn install(path: &Path) -> Result<Vec<Written>, Box<dyn Error>> {
 
     // Tout est lu avant d'écrire : un fichier illisible n'interrompt pas l'installation au milieu.
     let mut written = Vec::new();
-    for (file, former, text) in files {
+    for (position, (file, former, text)) in files.into_iter().enumerate() {
         if former.as_ref() == Some(&text) {
             continue;
         }
@@ -69,8 +113,12 @@ pub fn install(path: &Path) -> Result<Vec<Written>, Box<dyn Error>> {
             .map_or(Ok(()), fs::create_dir_all)
             .and_then(|()| fs::write(&full, text))
             .map_err(|e| format!("{file} : {e}"))?;
-        let created = former.is_none();
-        written.push(Written { file, created });
+        let change = match former {
+            None => Change::Created,
+            Some(_) if position < from_gigogne => Change::Updated,
+            Some(_) => Change::Completed,
+        };
+        written.push(Written { file, change });
     }
     Ok(written)
 }

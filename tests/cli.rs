@@ -771,10 +771,16 @@ fn init_says_what_it_wrote_and_what_to_do_next() {
         stdout(&output),
         "\
 Gigogne est installé.
-  .gigogne/guide.md  créé
-  AGENTS.md          créé
-  CLAUDE.md          complété
-  .gitignore         créé
+  .gigogne/guide.md                                     créé
+  .gigogne/skills/README.md                             créé
+  .gigogne/skills/domain-analysis/SKILL.md              créé
+  .gigogne/skills/coupling-analysis/SKILL.md            créé
+  .gigogne/skills/review-fidelity/SKILL.md              créé
+  .gigogne/skills/licenses/tech-leads-club-LICENSE.txt  créé
+  .gigogne/skills/licenses/agentic-atdd-MIT.txt         créé
+  AGENTS.md                                             créé
+  CLAUDE.md                                             complété
+  .gitignore                                            créé
 
 Relis ces fichiers et commite-les, puis demande à ton agent :
   « Lis AGENTS.md et propose la carte du projet. »
@@ -783,7 +789,7 @@ Relis ces fichiers et commite-les, puis demande à ton agent :
     let again = gigogne(&root, &["init"]);
     assert_eq!(
         stdout(&again),
-        "Gigogne est déjà installé, et son guide est à jour.\n"
+        "Gigogne est déjà installé, et son guide et ses skills sont à jour.\n"
     );
 }
 
@@ -791,7 +797,8 @@ Relis ces fichiers et commite-les, puis demande à ton agent :
 fn init_updates_an_old_guide() {
     let (_dir, root) = project(&[(".gigogne/guide.md", "vieux")]);
     let text = stdout(&gigogne(&root, &["init"]));
-    assert!(text.contains(".gigogne/guide.md  mis à jour"), "{text}");
+    let line = text.lines().find(|line| line.contains("guide.md"));
+    assert!(line.unwrap().ends_with("  mis à jour"), "{text}");
     assert_ne!(
         fs::read_to_string(root.join(".gigogne/guide.md")).unwrap(),
         "vieux"

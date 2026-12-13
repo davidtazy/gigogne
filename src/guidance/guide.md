@@ -5,10 +5,19 @@
 The developer follows your work on a page, without reading the code. You declare and you code,
 Gigogne compares, the developer decides.
 
+## Skills
+
+`.gigogne/skills` holds analysis methods. Open one only at the step of this guide that asks for it.
+
+- If a skill contradicts this guide, this guide wins.
+- What a skill calls a subdomain or a bounded context is a domain here.
+- Ignore the skills they mention that are not in this folder.
+
 ## Once: the map
 
-If there is no `.gigogne/domains.yml`, propose this map and have it validated. It links the
-project's folders to its domains (the parts of the business) and to their components.
+If there is no `.gigogne/domains.yml`, open `.gigogne/skills/domain-analysis/SKILL.md` to find the
+domains, then propose this map and have it validated. It links the project's folders to its domains
+(the parts of the business) and to their components.
 
 ```yaml
 domains:
@@ -157,7 +166,9 @@ If it modifies a behaviour that has no scenario, start with "Behaviours without 
    - say what each step touches. If the evolution does not become smaller, do not propose it;
    - if no scenario protects the code to move, write those scenarios first.
 4. **Code, one scenario at a time.** Each scenario has a test whose name contains the identifier, such as
-   `INVOICE-1` or `test_invoice_1`. This test fails before your code and passes after.
+   `INVOICE-1` or `test_invoice_1`. This test fails before your code and passes after. Once this test is
+   written, open `.gigogne/skills/review-fidelity/SKILL.md` and compare it with its scenario: if they
+   differ, correct the test, not the scenario.
 5. **Update the map and the common language** if a domain, a component, a flow or a business word
    changes. Have any new word validated.
 6. **Commit, then run the tests** with a JUnit report. Do not add this report to Git.
@@ -191,6 +202,9 @@ No tool knows whether a split is still right. Doubt a boundary when:
 - two domains always change together;
 - a word has two meanings in the same domain;
 - Shared grows, or a file belongs nowhere.
+
+To find out why, open `.gigogne/skills/coupling-analysis/SKILL.md` and apply it to the domains in doubt
+only.
 
 1. **Propose** the change to the developer: the sign you saw, the current split, the one you propose, and
    what it costs. Then wait for approval. Not changing is a valid answer.
