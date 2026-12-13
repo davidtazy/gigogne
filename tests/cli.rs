@@ -562,6 +562,31 @@ CHEMINS DE LA CARTE
 }
 
 #[test]
+fn the_page_shows_the_plan_before_the_code() {
+    let (_dir, root) = project(&[(".gigogne/domains.yml", MAP), ("src/billing/a", "")]);
+    commit_all(&root, "v1");
+
+    let missing = gigogne(&root, &["build", "v1", "--plan"]);
+    let error = String::from_utf8(missing.stderr).unwrap();
+    assert!(error.starts_with("Aucune intention"), "{error}");
+    assert_eq!(missing.status.code(), Some(1));
+
+    let intent = r#"{ "goal": "Calculer la remise", "expected": ["billing.invoice"] }"#;
+    write(&root, ".gigogne/changes/discount.json", intent);
+    commit_all(&root, "v2");
+    let page = |args: &[&str]| {
+        assert!(gigogne(&root, args).status.success());
+        fs::read_to_string(root.join(".gigogne/page.html")).unwrap()
+    };
+
+    let plan = page(&["build", "v1", "--plan"]);
+    assert!(plan.contains(r#""goals":["Calculer la remise"]"#));
+    assert!(plan.contains(r#""status":"planned""#));
+    // Après le code, la page montre ce qui a changé.
+    assert!(!page(&["build", "v1"]).contains("Calculer la remise"));
+}
+
+#[test]
 fn a_new_map_moves_no_path() {
     let (_dir, root) = project(&[("billing/a", "")]);
     commit_all(&root, "v1");

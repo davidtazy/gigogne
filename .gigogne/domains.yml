@@ -31,7 +31,7 @@ domains:
     responsibility: Suivre ce que le développeur attend
     sends:
       comparison: scénarios et intention
-      rendering: scénarios et résultats
+      rendering: scénarios, résultats et intention
     components:
       scenarios:
         name: Scénarios

@@ -14,7 +14,7 @@ use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
 use gigogne::extraction::map::Classification;
-use gigogne::framing::intent::{self, Declared};
+use gigogne::framing::intent::{self, Declared, Intent};
 use gigogne::framing::results::{self, Outcome, Results};
 use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
 use gigogne::guidance::guide;
@@ -75,6 +75,9 @@ enum Command {
         /// Commit d'arrivée.
         #[arg(default_value = "HEAD")]
         after: String,
+        /// Présente ce que l'agent compte faire, avant le code.
+        #[arg(long, conflicts_with = "tests")]
+        plan: bool,
         /// Rapport JUnit des tests, pour dire si les scénarios réussissent. Peut être répété.
         #[arg(long, value_name = "RAPPORT")]
         tests: Vec<PathBuf>,
@@ -107,8 +110,9 @@ pub fn run() -> ExitCode {
         Command::Build {
             before,
             after,
+            plan,
             tests,
-        } => build(&before, &after, &tests),
+        } => build(&before, &after, plan, &tests),
     };
     match result {
         Ok(text) => {
@@ -387,9 +391,20 @@ fn outcome_label(outcome: Outcome) -> &'static str {
         Outcome::Outdated => "à relancer",
     }
 }
-fn build(before: &str, after: &str, tests: &[PathBuf]) -> Result<String, Box<dyn Error>> {
+
+fn build(
+    before: &str,
+    after: &str,
+    plan: bool,
+    tests: &[PathBuf],
+) -> Result<String, Box<dyn Error>> {
     let root = inventory::project_root(Path::new("."))?;
-    let html = page::render(&page_data(&root, before, after, tests)?)?;
+    let mut data = page_data(&root, before, after, tests)?;
+    if plan {
+        let map = extraction::snapshot(&root, after)?.classification;
+        data = data.with_plan(&read_intent(&root, before, after)?, &map);
+    }
+    let html = page::render(&data)?;
     // L'écriture vient en dernier : une erreur laisse la page précédente intacte.
     let file = root.join(PAGE_FILE);
     file.parent()
@@ -397,6 +412,19 @@ fn build(before: &str, after: &str, tests: &[PathBuf]) -> Result<String, Box<dyn
         .and_then(|()| fs::write(&file, html))
         .map_err(|e| format!("{PAGE_FILE} : {e}"))?;
     Ok(format!("Page écrite : {PAGE_FILE}\n"))
+}
+
+/// L'intention de la branche, sans laquelle il n'y a rien à présenter.
+fn read_intent(root: &Path, before: &str, after: &str) -> Result<Intent, Box<dyn Error>> {
+    match intent::read(root, before, after)? {
+        Declared::Intent(intent) => Ok(intent),
+        Declared::Nothing => Err(format!(
+            "Aucune intention entre {before} et {after}. \
+             Écris-la dans .gigogne/changes/, puis commite-la."
+        )
+        .into()),
+        Declared::Unreadable(u) => Err(format!("{} : {}", u.file, u.reason).into()),
+    }
 }
 
 fn render_delta(delta: &Delta) -> String {

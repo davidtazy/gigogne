@@ -11,6 +11,7 @@ use crate::comparison::flows::FlowChanges;
 use crate::comparison::paths::{PathChanges, PathDelta};
 use crate::comparison::{ComponentDelta, Delta, FileChanges, Status};
 use crate::extraction::map::Classification;
+use crate::framing::intent::{Budget, Intent, Share};
 use crate::framing::results::{Outcome, Results};
 use crate::framing::scenarios::{Line, LineStatus, Scenario, ScenarioChanges, ScenarioDelta};
 
@@ -26,6 +27,9 @@ pub struct PageData {
     /// Déclarés dans la carte, pas vérifiés dans le code.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub flows: Vec<PageFlow>,
+    /// Ce que l'agent compte faire. Absent après le code.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub plan: Option<PagePlan>,
     /// Commit dont la carte est illisible : les flux n'ont pas pu être comparés.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unreadable_map: Option<String>,
@@ -35,6 +39,26 @@ pub struct PageData {
     /// Absent sans rapport de tests.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub results: Option<PageResults>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PagePlan {
+    pub goals: Vec<String>,
+    pub budget: PageBudget,
+}
+
+/// Ce que l'évolution annonce, et la limite pour rester compréhensible.
+#[derive(Debug, Serialize)]
+pub struct PageBudget {
+    pub domains: PageShare,
+    pub components: PageShare,
+    pub scenarios: PageShare,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PageShare {
+    pub used: usize,
+    pub limit: usize,
 }
 
 /// Ce que disent les rapports de tests, en plus du résultat de chaque scénario changé.
@@ -167,12 +191,16 @@ pub struct PageFiles {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "lowercase")]
+#[serde(rename_all = "snake_case")]
 pub enum PageStatus {
     Added,
     Modified,
     Deleted,
     Unchanged,
+    /// Annoncé, avant le code.
+    Planned,
+    /// Annoncé, et encore sans aucun fichier.
+    PlannedNew,
 }
 
 impl PageData {
@@ -243,6 +271,7 @@ impl PageData {
             after: after.to_owned(),
             flows,
             unreadable_map: None,
+            plan: None,
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
             scenarios: PageScenarios::default(),
@@ -273,6 +302,48 @@ impl PageData {
         self.flows
             .sort_by(|a, b| (&a.from, &a.to).cmp(&(&b.from, &b.to)));
         self.unreadable_map.clone_from(&changes.unreadable);
+        self
+    }
+
+    /// Présente l'évolution avant le code : signale les composants annoncés, et ajoute ceux
+    /// que la page ne connaît pas encore.
+    #[must_use]
+    pub fn with_plan(mut self, intent: &Intent, map: &Classification) -> Self {
+        for id in &intent.expected {
+            let (domain_id, component_id) = id.split_once('.').unwrap_or((id, id));
+            let described = map.domains.iter().find(|domain| domain.id == domain_id);
+            let position = self
+                .domains
+                .binary_search_by(|d| d.id.as_str().cmp(domain_id))
+                .unwrap_or_else(|position| {
+                    let domain = PageDomain {
+                        id: domain_id.to_owned(),
+                        name: described.map_or(domain_id, |d| &d.name).to_owned(),
+                        responsibility: described.and_then(|d| d.responsibility.clone()),
+                        status: PageStatus::PlannedNew,
+                        components: Vec::new(),
+                    };
+                    self.domains.insert(position, domain);
+                    position
+                });
+            let components = described.map_or(&[][..], |d| &d.components);
+            let component = components.iter().find(|c| c.id == component_id);
+            let name = component.map_or(component_id, |c| &c.name);
+            self.domains[position].plan(component_id, name);
+        }
+        let Budget {
+            domains,
+            components,
+            scenarios,
+        } = intent.budget();
+        self.plan = Some(PagePlan {
+            goals: intent.goals.clone(),
+            budget: PageBudget {
+                domains: domains.into(),
+                components: components.into(),
+                scenarios: scenarios.into(),
+            },
+        });
         self
     }
 
@@ -355,7 +426,37 @@ impl PageDomain {
     }
 }
 
+impl From<Share> for PageShare {
+    fn from(Share { used, limit }: Share) -> Self {
+        Self { used, limit }
+    }
+}
+
 impl PageDomain {
+    /// Signale un composant annoncé. Sans aucun fichier, il reste à créer.
+    fn plan(&mut self, id: &str, name: &str) {
+        match self.components.binary_search_by(|c| c.id.as_str().cmp(id)) {
+            Ok(i) if self.components[i].file_count > 0 => {
+                self.components[i].status = PageStatus::Planned;
+            }
+            Ok(i) => self.components[i].status = PageStatus::PlannedNew,
+            Err(i) => {
+                let component = PageComponent {
+                    id: id.to_owned(),
+                    name: name.to_owned(),
+                    status: PageStatus::PlannedNew,
+                    file_count: 0,
+                    files: PageFiles::default(),
+                    paths: None,
+                };
+                self.components.insert(i, component);
+            }
+        }
+        if self.status != PageStatus::PlannedNew {
+            self.status = PageStatus::Planned;
+        }
+    }
+
     /// Reporte des chemins changés. Le statut que donnent les fichiers l'emporte.
     fn apply_paths(&mut self, delta: &PathDelta) {
         let id = &delta.id.1;
@@ -693,6 +794,39 @@ domains:
             components: paths::compare(&map(before), &map(after)),
             unreadable: None,
         })
+    }
+
+    #[test]
+    fn a_plan_shows_what_will_change_and_what_will_be_created() {
+        use PageStatus::{Planned, PlannedNew, Unchanged};
+        let files = [("src/invoice/a", "1"), ("src/mail/a", "1")];
+        let now = snapshot(MAP, &files);
+        // « Taxe » est dans la carte, mais n'a encore aucun fichier.
+        let expected = ["billing.invoice", "billing.tax", "fax.send"];
+        let intent = Intent {
+            goals: vec!["Essayer".into()],
+            expected: expected.iter().map(|id| id.to_string()).collect(),
+            ..Intent::default()
+        };
+
+        let page = page(&now, &now).with_plan(&intent, &now.classification);
+
+        assert_eq!(
+            outline(&page),
+            [
+                ("Facturation", Planned, "Facture", Planned, 1),
+                ("Facturation", Planned, "Taxe", PlannedNew, 0),
+                ("fax", PlannedNew, "send", PlannedNew, 0),
+                ("Courrier", Unchanged, "Envoi", Unchanged, 1),
+            ]
+        );
+        let plan = page.plan.as_ref().unwrap();
+        assert_eq!(plan.goals, ["Essayer"]);
+        assert_eq!(
+            (plan.budget.domains.used, plan.budget.domains.limit),
+            (2, 1)
+        );
+        assert_follows_schema(&page);
     }
 
     #[test]
