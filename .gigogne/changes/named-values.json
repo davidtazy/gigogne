@@ -1,0 +1,12 @@
+{
+  "goal": "Voir d'un coup d'œil les valeurs d'un scénario et leur nom, sur la page",
+  "domain": "rendering",
+  "scenarios": ["RENDERING-38", "RENDERING-39", "RENDERING-40"],
+  "expected": ["rendering.generation", "rendering.page", "shared.project"],
+  "notes": [
+    "Notation : [nom = valeur], avec une espace de chaque côté du signe égal",
+    "Génération change seulement parce que la page compilée est commitée",
+    "Le guide pour les agents est modifié dans l'évolution suivante",
+    "Ajouté pendant l'évolution, à la demande du développeur : RENDERING-39 modifié et RENDERING-41, pour ne colorer que les valeurs qui changent"
+  ]
+}
