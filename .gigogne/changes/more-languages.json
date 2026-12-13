@@ -1,0 +1,11 @@
+{
+  "goal": "Ranger les fonctions d'un script dans 15 langages, au lieu de 6",
+  "domain": "extraction",
+  "scenarios": ["EXTRACTION-17", "EXTRACTION-18"],
+  "expected": ["extraction.functions", "extraction.map", "shared.project"],
+  "notes": [
+    "extraction.map : seulement les scénarios et leurs tests",
+    "Même moteur qu'aujourd'hui, avec 9 grammaires de plus. Le binaire passerait de 11 à environ 21 Mo",
+    "Choix du développeur : sans C#, Kotlin, Scala ni Swift, dont les grammaires sont les plus lourdes"
+  ]
+}

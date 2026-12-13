@@ -20,3 +20,20 @@ Fonctionnalité: Ranger les fonctions d'un script par domaine
       Et une carte où « Envoi » couvre « facture.py#Mailer »
       Quand je demande la carte du projet
       Alors « Envoi » contient « Mailer/send » et « Mailer/retry »
+
+  Règle: Gigogne lit les fonctions des langages courants, ou dit qu'il ne sait pas
+
+    @EXTRACTION-17
+    Scénario: Le script est écrit dans un autre langage courant
+      Étant donné le même script écrit en Java, PHP, Ruby, C, C++, Lua, Dart, Zig et Solidity
+      Et pour chacun, une carte où « Facture » couvre sa fonction « total »
+      Quand je demande la carte de chaque projet
+      Alors « Facture » contient chaque fois la fonction « total »
+
+    @EXTRACTION-18
+    Scénario: Gigogne ne sait pas lire le langage du script
+      Étant donné un script « facture.hs » écrit en Haskell
+      Et une carte où « Facture » couvre « facture.hs#total »
+      Quand je demande la carte du projet
+      Alors elle est refusée, en citant « facture.hs » et les langages connus
+      Et le message conseille de ranger le fichier entier
