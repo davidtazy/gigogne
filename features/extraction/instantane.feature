@@ -1,4 +1,5 @@
 # language: fr
+@extraction.map @extraction.inventory
 Fonctionnalité: Prendre l'instantané d'un commit
 
   Règle: L'instantané montre le commit, pas le travail en cours

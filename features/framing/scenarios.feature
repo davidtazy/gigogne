@@ -1,4 +1,5 @@
 # language: fr
+@framing.scenarios
 Fonctionnalité: Voir les scénarios d'une évolution
 
   Règle: On voit les scénarios qui ont changé

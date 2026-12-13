@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page_data
 Fonctionnalité: Donner les résultats de tests à la page
 
   Règle: Chaque scénario changé porte son résultat

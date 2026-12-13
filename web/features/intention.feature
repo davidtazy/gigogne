@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Présenter l'évolution avant de coder
 
   Règle: On voit ce que l'agent compte faire

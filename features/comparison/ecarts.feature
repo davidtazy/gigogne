@@ -1,4 +1,5 @@
 # language: fr
+@comparison.delta @framing.intent
 Fonctionnalité: Comparer l'intention au constat
 
   Règle: Ce qui a changé sans être annoncé est signalé

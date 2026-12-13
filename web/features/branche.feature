@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Savoir ce que la page montre
 
   Règle: La page nomme la branche

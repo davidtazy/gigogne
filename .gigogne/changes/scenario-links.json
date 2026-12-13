@@ -1,0 +1,16 @@
+{
+  "goal": "Relier les 129 scénarios de Gigogne aux composants qu'ils protègent, sans changer leur texte ni les tests",
+  "scenarios": [],
+  "expected": [
+    "comparison.delta", "comparison.check",
+    "extraction.map",
+    "framing.scenarios", "framing.results",
+    "guidance.guide",
+    "rendering.generation", "rendering.page_data", "rendering.page",
+    "shared.cli", "shared.project"
+  ],
+  "notes": [
+    "Liens validés par le développeur, en une seule évolution, en sachant qu'elle dépasse le budget mental",
+    "Seuls des fichiers de scénarios changent : une ligne d'étiquettes en haut de chacun"
+  ]
+}

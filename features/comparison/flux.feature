@@ -1,4 +1,5 @@
 # language: fr
+@comparison.delta
 Fonctionnalité: Comparer les flux entre domaines
 
   Règle: Un flux est ajouté, supprimé ou modifié

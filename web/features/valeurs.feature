@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Repérer les valeurs d'un scénario
 
   Règle: Une valeur nommée se distingue de la phrase

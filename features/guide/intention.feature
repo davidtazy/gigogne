@@ -1,4 +1,5 @@
 # language: fr
+@guidance.guide
 Fonctionnalité: Décider avant que le code soit écrit
 
   Règle: L'agent annonce ce qu'il compte faire

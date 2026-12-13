@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Voir les frontières qui bougent
 
   Règle: Un chemin changé dans la carte se voit sans cliquer

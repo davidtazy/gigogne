@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Lire une évolution sur la page
 
   Règle: Ce qui a changé ressort de ce qui n'a pas changé

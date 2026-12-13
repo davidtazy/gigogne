@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page
 Fonctionnalité: Lire les scénarios sur la page
 
   Règle: Ce que j'avais validé et qui a changé se voit sans cliquer

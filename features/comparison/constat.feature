@@ -1,4 +1,5 @@
 # language: fr
+@comparison.delta
 Fonctionnalité: Comparer deux commits
 
   Règle: Un composant est ajouté, supprimé ou modifié

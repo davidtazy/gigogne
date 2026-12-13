@@ -1,4 +1,5 @@
 # language: fr
+@comparison.delta
 Fonctionnalité: Comparer les chemins de la carte
 
   Règle: Déplacer une frontière se voit

@@ -1,4 +1,5 @@
 # language: fr
+@extraction.map
 Fonctionnalité: Retrouver les composants retirés de la carte
 
   Règle: Un fichier disparu garde le composant que lui donnait la carte de son époque

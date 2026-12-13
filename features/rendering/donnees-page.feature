@@ -1,4 +1,5 @@
 # language: fr
+@rendering.page_data
 Fonctionnalité: Produire les données de la page
 
   Règle: La page reçoit le détail de ce qui a changé

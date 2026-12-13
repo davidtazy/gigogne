@@ -19,3 +19,4 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Signaler un test sans scénario qui échoue, ou un test existant dont l'attendu a changé | Essai sur soft_solar_router | Étape 3 |
 | Montrer qu'une évolution a changé le lien entre un scénario et un composant | Étape 4i | À planifier |
 | Lire un fichier de scénarios dont l'étiquette de fonctionnalité est en retrait ; il est signalé illisible | Étape 4j | À planifier |
+| Écrire des scénarios pour le calcul des tests modifiés et pour le nom de la branche, vérifiés par des tests techniques seulement | Liens des scénarios | À planifier |
