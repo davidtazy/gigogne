@@ -19,3 +19,4 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Lister les composants sans aucun scénario ; `gigogne check` ne le dit que des domaines | Essai sur un projet existant | À planifier |
 | Signaler un test sans scénario qui échoue, ou un test existant dont l'attendu a changé | Essai sur soft_solar_router | Étape 3 |
 | Montrer qu'une évolution a changé le lien entre un scénario et un composant | Étape 4i | À planifier |
+| Lire un fichier de scénarios dont l'étiquette de fonctionnalité est en retrait ; il est signalé illisible | Étape 4j | À planifier |
