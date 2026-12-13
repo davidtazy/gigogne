@@ -6,6 +6,7 @@ use std::collections::BTreeMap;
 
 use cucumber::{World, given, then, when};
 use gigogne::comparison::flows::{self, FlowDelta};
+use gigogne::comparison::paths::{self, PathDelta};
 use gigogne::comparison::{ComponentDelta, Delta, Status, compare};
 use gigogne::extraction::Snapshot;
 use gigogne::extraction::map::{Classification, ProjectMap};
@@ -22,6 +23,10 @@ struct Project {
     flows_v1: Vec<(String, String, Option<String>)>,
     flows_v2: Vec<(String, String, Option<String>)>,
     changes: Vec<FlowDelta>,
+    /// Composant et chemin, dans la carte de départ et dans celle de la branche.
+    map_v1: Vec<(String, String)>,
+    map_v2: Vec<(String, String)>,
+    moved: Vec<PathDelta>,
 }
 
 impl Project {
@@ -179,6 +184,82 @@ fn flow_changed(
 fn no_flow_changed(p: &mut Project) {
     assert!(p.changes.is_empty(), "{:?}", p.changes);
 }
+
+#[given(regex = r"^un composant (\S+) qui couvre « ([^»]+) »$")]
+fn a_component_covers(p: &mut Project, component: String, path: String) {
+    p.map_v1.push((component, path));
+}
+
+#[given(regex = r"^un chemin « ([^»]+) » rangé dans (\S+)$")]
+fn a_path_belongs(p: &mut Project, path: String, component: String) {
+    p.map_v1.push((component, path));
+}
+
+#[given("une branche qui modifie seulement du code")]
+fn only_code_changes(p: &mut Project) {
+    p.map_v1.push(("Facture".into(), "src/billing".into()));
+    p.map_v2 = p.map_v1.clone();
+}
+
+#[when(regex = r"^la branche le remplace par « ([^»]+) »$")]
+fn branch_replaces_path(p: &mut Project, path: String) {
+    p.map_v2.push((p.map_v1[0].0.clone(), path));
+    compare_paths(p);
+}
+
+#[when(regex = r"^la branche le range dans (\S+)$")]
+fn branch_moves_path(p: &mut Project, component: String) {
+    p.map_v2.push((component, p.map_v1[0].1.clone()));
+    compare_paths(p);
+}
+
+#[when("je demande le constat")]
+fn compare_paths(p: &mut Project) {
+    // Les deux cartes ont les mêmes composants, avec ou sans chemin.
+    let map = |paths: &[(String, String)]| {
+        let mut yaml = String::from("domains:\n  d:\n    name: D\n    components:\n");
+        for name in ["Projet", "Facture", "Envoi"] {
+            let own = paths.iter().filter(|(component, _)| component == name);
+            let own: Vec<_> = own.map(|(_, path)| path.as_str()).collect();
+            let own = own.join(", ");
+            yaml += &format!("      {name}: {{ name: {name}, paths: [{own}] }}\n");
+        }
+        ProjectMap::parse(&yaml).unwrap()
+    };
+    p.moved = paths::compare(&map(&p.map_v1), &map(&p.map_v2));
+}
+
+/// Les changements de chaque composant : nom, chemins retirés, chemins ajoutés.
+fn moves(p: &Project) -> Vec<(&str, String, String)> {
+    let moves = p.moved.iter();
+    let moves = moves.map(|m| (&*m.component, m.removed.join(", "), m.added.join(", ")));
+    moves.collect()
+}
+
+#[then(regex = r"^le constat montre « ([^»]+) » retiré et « ([^»]+) » ajouté à (\S+)$")]
+fn paths_replaced(p: &mut Project, removed: String, added: String, component: String) {
+    assert_eq!(moves(p), [(component.as_str(), removed, added)]);
+}
+
+#[then(regex = r"^le constat montre « ([^»]+) » retiré de (\S+) et ajouté à (\S+)$")]
+fn path_moved(p: &mut Project, path: String, from: String, to: String) {
+    let mut moves = moves(p);
+    moves.sort_by_key(|(name, ..)| *name != from);
+    let nothing = String::new;
+    assert_eq!(
+        moves,
+        [
+            (from.as_str(), path.clone(), nothing()),
+            (to.as_str(), nothing(), path)
+        ]
+    );
+}
+
+#[then("il ne parle pas des chemins de la carte")]
+fn no_path_changed(p: &mut Project) {
+    assert!(p.moved.is_empty(), "{:?}", p.moved);
+}
+
 #[tokio::main]
 async fn main() {
     Project::cucumber()

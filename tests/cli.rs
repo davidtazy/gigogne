@@ -508,6 +508,58 @@ fn an_unreadable_former_map_is_said() {
 }
 
 #[test]
+fn a_diff_shows_the_paths_moved_in_the_map() {
+    let map = |billing: &str, mail: &str, project: &str| {
+        format!(
+            "domains:
+  billing: {{ name: Facturation, components: {{ x: {{ name: Facture, paths: [{billing}] }} }} }}
+  mail: {{ name: Courrier, components: {{ x: {{ name: Envoi, paths: [{mail}] }} }} }}
+  shared: {{ name: Socle, components: {{ x: {{ name: Projet, paths: [{project}] }} }} }}
+"
+        )
+    };
+    let before = map("src/billing, src/fax", "src/mail", ".");
+    let (_dir, root) = project(&[(".gigogne/domains.yml", &before), ("src/fax/a", "")]);
+    commit_all(&root, "v1");
+    // Un changement de forme n'est pas un changement de chemin.
+    let after = map("./src/billing/", "src/mail, src/fax", ".gigogne, README.md");
+    write(&root, ".gigogne/domains.yml", &after);
+    commit_all(&root, "v2");
+
+    let text = stdout(&gigogne(&root, &["diff", "v1"]));
+
+    let expected = "
+CHEMINS DE LA CARTE
+  Facturation / Facture
+      - src/fax
+  Courrier / Envoi
+      + src/fax
+  Socle / Projet
+      - .
+      + .gigogne
+      + README.md
+";
+    assert!(text.ends_with(expected), "{text}");
+
+    write(&root, "src/fax/a", "2");
+    commit_all(&root, "v3");
+    let text = stdout(&gigogne(&root, &["diff", "v2"]));
+    assert!(!text.contains("CHEMINS"), "{text}");
+}
+
+#[test]
+fn a_new_map_moves_no_path() {
+    let (_dir, root) = project(&[("billing/a", "")]);
+    commit_all(&root, "v1");
+    write(&root, ".gigogne/domains.yml", DESCRIBED_MAP);
+    commit_all(&root, "v2");
+
+    let text = stdout(&gigogne(&root, &["diff", "v1"]));
+
+    assert!(!text.contains("CHEMINS"), "{text}");
+}
+
+#[test]
 fn flows_are_new_when_the_map_is_new() {
     let (_dir, root) = project(&[("billing/a", "")]);
     commit_all(&root, "v1");

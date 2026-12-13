@@ -3,10 +3,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use super::Status;
-use crate::extraction::MAP_FILE;
-use crate::extraction::inventory::{self, InventoryError};
-use crate::extraction::map::{Classification, ProjectMap};
+use super::{Status, read_maps};
+use crate::extraction::inventory::InventoryError;
+use crate::extraction::map::Classification;
 
 /// Ne contient que les flux qui ont changé, dans l'ordre des domaines.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -76,32 +75,22 @@ pub fn compare(before: &Classification, after: &Classification) -> Vec<FlowDelta
 
 /// Compare les flux que déclarent les cartes de deux commits du projet qui contient `path`.
 pub fn read_changes(path: &Path, before: &str, after: &str) -> Result<FlowChanges, InventoryError> {
-    let root = inventory::project_root(path)?;
-    let mut maps = Vec::new();
-    for revision in [before, after] {
-        let Some(hash) = inventory::read_commit(&root, revision)?.remove(MAP_FILE) else {
+    let mut changes = FlowChanges::default();
+    match read_maps(path, before, after)? {
+        Ok(maps) => {
             // Un projet sans carte ne déclare aucun flux.
-            maps.push(Classification::default());
-            continue;
-        };
-        match ProjectMap::parse(&inventory::read_blob(&root, &hash)?) {
-            Ok(map) => maps.push(map.classify(&[])),
-            Err(_) => {
-                return Ok(FlowChanges {
-                    flows: Vec::new(),
-                    unreadable: Some(revision.to_owned()),
-                });
-            }
+            let [before, after] =
+                maps.map(|map| map.map_or_else(Classification::default, |m| m.classify(&[])));
+            changes.flows = compare(&before, &after);
         }
+        Err(revision) => changes.unreadable = Some(revision),
     }
-    Ok(FlowChanges {
-        flows: compare(&maps[0], &maps[1]),
-        unreadable: None,
-    })
+    Ok(changes)
 }
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::extraction::map::ProjectMap;
 
     fn map(yaml: &str) -> Classification {
         ProjectMap::parse(yaml).unwrap().classify(&[])
