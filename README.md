@@ -78,7 +78,7 @@ gigogne init
 Cette commande :
 
 - écrit dans `.gigogne/` un guide et des méthodes d'analyse pour l'agent ;
-- ajoute à la fin de `AGENTS.md` l'instruction de lire ce guide avant de coder, et crée ce fichier s'il
+- ajoute d'elle-même à la fin de `AGENTS.md` l'instruction de lire ce guide avant de coder, et crée ce fichier s'il
   n'existe pas ;
 - ajoute à `CLAUDE.md`, s'il existe, un renvoi vers `AGENTS.md` ;
 - ajoute la page générée à `.gitignore`.
@@ -86,45 +86,33 @@ Cette commande :
 Ton texte déjà présent dans ces fichiers est gardé. Relis-les, puis commite-les. Après une mise à jour de
 Gigogne, relance `gigogne init` : seuls le guide et les méthodes sont remplacés.
 
-**2. Faire la carte du projet.** Demande à ton agent :
+**2. Demander une évolution** à ton agent, avec tes mots :
 
-> Lis .gigogne/guide.md, puis propose-moi la carte du projet.
+> Accorde une remise aux grosses commandes.
 
-La carte, `.gigogne/domains.yml`, range les fichiers dans des domaines et des composants. L'agent la
-propose, tu la valides. Pour la voir, avec les fichiers oubliés :
+`AGENTS.md` lui dit de lire le guide, qui s'occupe de la suite. La première fois, l'agent te propose la
+carte du projet, qui range les fichiers dans des domaines, et le vocabulaire du métier. Une fois que tu
+les as validés, il reprend ta demande : il te propose des scénarios, puis te donne la page du plan. Il ne
+code qu'après ton accord.
 
-```sh
-gigogne map
-```
+**3. Lire le résultat.** Une fois le code écrit, l'agent te donne la page de l'évolution. Tu acceptes, ou
+tu demandes une correction.
 
-**3. Demander une évolution**, avec tes mots :
+## Les commandes de l'agent
 
-> En suivant .gigogne/guide.md, prépare cette évolution : accorder une remise aux grosses commandes.
-
-L'agent te propose des scénarios, puis te donne la page du plan. Il ne code qu'après ton accord.
-
-**4. Lire le résultat.** Une fois le code écrit, l'agent te donne la page de l'évolution. Pour la
-refaire toi-même, dans `.gigogne/page.html` :
-
-```sh
-gigogne build main
-```
-
-Remplace `main` par la branche de départ. Avec `--tests rapport.xml`, un rapport JUnit, la page dit
-aussi si les scénarios réussissent.
-
-## Les commandes
+Tu n'as que `gigogne init` à lancer. Le guide dit à l'agent quand utiliser les autres :
 
 | Commande | Ce qu'elle fait |
 |---|---|
-| `gigogne init` | Installe ou met à jour le guide de l'agent |
 | `gigogne map` | Montre les domaines, les composants et les fichiers non rangés |
 | `gigogne check` | Signale ce qui, dans la carte ou les scénarios, ne suit plus le code |
+| `gigogne build main --plan` | Écrit la page du plan, avant le code, dans `.gigogne/page.html` |
+| `gigogne build main --tests rapport.xml` | Écrit la page du résultat, avec celui des tests (rapport JUnit) |
 | `gigogne diff main` | Montre dans le terminal ce qui a changé depuis `main` |
-| `gigogne scenarios main` | Montre les scénarios changés depuis `main` |
-| `gigogne build main` | Écrit la page ; avec `--plan`, celle d'avant le code |
+| `gigogne scenarios main` | Montre dans le terminal les scénarios changés depuis `main` |
 
-Seul le travail commité est comparé. `gigogne <commande> --help` donne le détail.
+`main` est la branche de départ, et seul le travail commité est comparé. Tu peux aussi lancer ces
+commandes toi-même : `gigogne <commande> --help` donne le détail.
 
 ## Contribuer
 

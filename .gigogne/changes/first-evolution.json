@@ -1,0 +1,10 @@
+{
+  "goal": "Démarrer avec Gigogne en demandant simplement une évolution",
+  "work": [
+    "Après l'installation, le message invite à demander directement une évolution à l'agent.",
+    "S'il n'y a pas de carte, l'agent la propose d'abord, puis reprend la demande tout seul.",
+    "Dans le README, l'étape de la carte disparaît, et les commandes sont présentées comme celles de l'agent."
+  ],
+  "scenarios": ["GUIDANCE-21", "GUIDANCE-22"],
+  "expected": ["guidance.guide", "shared.cli", "shared.project"]
+}

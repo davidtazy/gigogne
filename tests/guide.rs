@@ -606,6 +606,50 @@ fn larger_project_splits_the_file(p: &mut Project) {
     );
 }
 
+#[given("un projet sans carte où Gigogne vient d'être installé")]
+fn just_installed(p: &mut Project) {
+    install(p);
+    project_without_map(p);
+}
+
+#[given("un projet sans carte")]
+fn project_without_map(p: &mut Project) {
+    assert!(!p.root().join(".gigogne/domains.yml").exists());
+}
+
+#[when("l'agent reçoit une demande d'évolution et suit le guide")]
+fn agent_receives_a_request(p: &mut Project) {
+    let section = p.section("For each evolution");
+    p.answer = section.split("1. **").next().unwrap().to_owned();
+}
+
+#[then("il propose d'abord la carte et le langage commun")]
+fn map_comes_first(p: &mut Project) {
+    let words = ["If the map or the common language is missing, propose them first"];
+    assert_contains(&p.answer, &words);
+}
+
+#[then("une fois qu'ils sont validés, il reprend la demande sans attendre qu'on la répète")]
+fn request_goes_on(p: &mut Project) {
+    let words = [
+        "Once they are validated",
+        "go on with the developer's request",
+        "do not wait for it to be repeated",
+    ];
+    assert_contains(&p.answer, &words);
+}
+
+#[then("la réponse dit que l'agent lira le guide grâce à AGENTS.md")]
+fn answer_says_the_agent_is_told(p: &mut Project) {
+    assert_contains(&p.answer, &["AGENTS.md dit à ton agent de lire le guide"]);
+}
+
+#[then("elle invite à demander directement une évolution, sans parler de la carte")]
+fn answer_asks_for_an_evolution(p: &mut Project) {
+    assert_contains(&p.answer, &["demande-lui directement une évolution"]);
+    assert!(!p.answer.contains("carte"), "{}", p.answer);
+}
+
 #[when("l'agent prépare une évolution en suivant le guide")]
 fn agent_writes_the_intent(p: &mut Project) {
     let section = p.section("For each evolution");
