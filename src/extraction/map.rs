@@ -178,6 +178,21 @@ impl ProjectMap {
         }
     }
 
+    /// Vrai si le projet n'a pas de carte, et que Gigogne en a supposé une.
+    pub fn is_automatic(&self) -> bool {
+        self.automatic
+    }
+
+    /// Les chemins de la carte où ne se trouve aucun de ces fichiers, avec le nom du composant.
+    pub fn missing_paths(&self, files: &[String]) -> Vec<(String, String)> {
+        let components = self.domains.values().flat_map(|d| d.components.values());
+        let paths = components.flat_map(|c| c.paths.iter().map(move |path| (path, &c.name)));
+        paths
+            .filter(|(path, _)| *path != PROJECT_ROOT && !files.iter().any(|f| covers(path, f)))
+            .map(|(path, name)| (path.clone(), name.clone()))
+            .collect()
+    }
+
     /// Range chaque fichier dans le composant qui le couvre de plus près.
     pub fn classify(&self, files: &[String]) -> Classification {
         let mut result = Classification {
@@ -422,6 +437,14 @@ mod tests {
     #[test]
     fn a_path_covers_whole_folder_names_only() {
         assert_eq!(owner_of(&[("a", "src/bill")], "src/billing/x.rs"), None);
+    }
+
+    #[test]
+    fn a_path_without_any_file_is_missing() {
+        let map = map(&[("a", "src, src/fax, README.md"), ("b", ".")]).unwrap();
+        let missing = map.missing_paths(&files(&["src/main.rs", "src/faxes/x.rs"]));
+        let paths: Vec<_> = missing.iter().map(|(path, _)| path.as_str()).collect();
+        assert_eq!(paths, ["src/fax", "README.md"]);
     }
 
     #[test]
