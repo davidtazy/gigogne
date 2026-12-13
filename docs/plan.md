@@ -57,7 +57,8 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | 4a | Lire l'intention, calculer les écarts | `gigogne diff` : changements non annoncés |
 | 4b1 | Mettre l'intention et le budget mental dans les données de la page | Rien de visible |
 | 4b2 | Présenter l'évolution sur la page avant de coder : objectif, composants annoncés, budget mental | « 5 composants sur 3 », avant le code |
-| 4c | Montrer les écarts en haut de la page | Non annoncé, ou annoncé mais absent |
+| 4c1 | Mettre les écarts dans les données de la page | Rien de visible |
+| 4c2 | Montrer les écarts en haut de la page | Non annoncé, ou annoncé mais absent |
 | 4d | Demander aux agents d'écrire l'intention et de présenter la page avant de coder | Une consigne du guide |
 
 ## Mesures

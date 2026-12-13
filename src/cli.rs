@@ -12,7 +12,7 @@ use gigogne::comparison::gaps::{self, Component, Gaps};
 use gigogne::comparison::paths::{self, PathChanges};
 use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
-use gigogne::extraction::inventory;
+use gigogne::extraction::inventory::{self, InventoryError};
 use gigogne::extraction::map::Classification;
 use gigogne::framing::intent::{self, Declared, Intent};
 use gigogne::framing::results::{self, Outcome, Results};
@@ -222,17 +222,17 @@ fn diff(
     if blocks.is_empty() {
         return Ok(format!("Aucun changement entre {before} et {after}.\n"));
     }
-    let gaps = match intent::read(path, before, after)? {
-        Declared::Intent(intent) => {
-            let scenarios = scenarios::read_changes(path, before, after)?;
-            let map = &arrival.classification;
-            let gaps = gaps::compare(&intent, &delta, &paths.components, &scenarios, map);
-            render_gaps(&gaps)
-        }
-        Declared::Nothing => unknown_gaps("la branche n'a pas d'intention"),
-        Declared::Unreadable(u) => {
-            unknown_gaps(&format!("{} est illisible ({})", u.file, u.reason))
-        }
+    let scenarios = scenarios::read_changes(path, before, after)?;
+    let map = &arrival.classification;
+    let gaps = match read_intent(path, before, after)? {
+        Ok(intent) => render_gaps(&gaps::compare(
+            &intent,
+            &delta,
+            &paths.components,
+            &scenarios,
+            map,
+        )),
+        Err(reason) => format!("{GAPS_TITLE}  non calculés : {reason}\n"),
     };
     blocks.insert(0, gaps);
     Ok(blocks.join("\n"))
@@ -252,10 +252,14 @@ fn page_data(
     let paths = paths::read_changes(path, before, after)?;
     let scenarios = scenarios::read_changes(path, before, after)?;
     let results = read_results(path, after, tests)?;
+    let map = &arrival.classification;
+    let gaps = read_intent(path, before, after)?
+        .map(|intent| gaps::compare(&intent, &delta, &paths.components, &scenarios, map));
     Ok(
         PageData::new(before, after, &delta, &arrival.classification)
             .with_paths(&paths)
             .with_flows(&flows)
+            .with_gaps(&gaps)
             .with_scenarios(&scenarios, results.as_ref()),
     )
 }
@@ -401,8 +405,13 @@ fn build(
     let root = inventory::project_root(Path::new("."))?;
     let mut data = page_data(&root, before, after, tests)?;
     if plan {
+        let intent = read_intent(&root, before, after)?.map_err(|reason| {
+            format!(
+                "Rien à présenter : {reason}. Écris-la dans .gigogne/changes/, puis commite-la."
+            )
+        })?;
         let map = extraction::snapshot(&root, after)?.classification;
-        data = data.with_plan(&read_intent(&root, before, after)?, &map);
+        data = data.with_plan(&intent, &map);
     }
     let html = page::render(&data)?;
     // L'écriture vient en dernier : une erreur laisse la page précédente intacte.
@@ -414,19 +423,18 @@ fn build(
     Ok(format!("Page écrite : {PAGE_FILE}\n"))
 }
 
-/// L'intention de la branche, sans laquelle il n'y a rien à présenter.
-fn read_intent(root: &Path, before: &str, after: &str) -> Result<Intent, Box<dyn Error>> {
-    match intent::read(root, before, after)? {
+/// L'intention de la branche, ou la raison pour laquelle on ne la connaît pas.
+fn read_intent(
+    path: &Path,
+    before: &str,
+    after: &str,
+) -> Result<Result<Intent, String>, InventoryError> {
+    Ok(match intent::read(path, before, after)? {
         Declared::Intent(intent) => Ok(intent),
-        Declared::Nothing => Err(format!(
-            "Aucune intention entre {before} et {after}. \
-             Écris-la dans .gigogne/changes/, puis commite-la."
-        )
-        .into()),
-        Declared::Unreadable(u) => Err(format!("{} : {}", u.file, u.reason).into()),
-    }
+        Declared::Nothing => Err("la branche n'a pas d'intention".to_owned()),
+        Declared::Unreadable(u) => Err(format!("{} est illisible ({})", u.file, u.reason)),
+    })
 }
-
 fn render_delta(delta: &Delta) -> String {
     let mut rows = Vec::new();
     for domain in &delta.domains {
@@ -481,10 +489,6 @@ fn render_delta(delta: &Delta) -> String {
 }
 
 const GAPS_TITLE: &str = "ÉCARTS AVEC L'INTENTION";
-
-fn unknown_gaps(reason: &str) -> String {
-    format!("{GAPS_TITLE}  non calculés : {reason}\n")
-}
 
 /// Ce qui a changé sans être annoncé, et ce qui est annoncé mais absent.
 fn render_gaps(gaps: &Gaps) -> String {

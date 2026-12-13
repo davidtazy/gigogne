@@ -8,6 +8,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::comparison::flows::FlowChanges;
+use crate::comparison::gaps::{Component, Gaps};
 use crate::comparison::paths::{PathChanges, PathDelta};
 use crate::comparison::{ComponentDelta, Delta, FileChanges, Status};
 use crate::extraction::map::Classification;
@@ -30,6 +31,9 @@ pub struct PageData {
     /// Ce que l'agent compte faire. Absent après le code.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub plan: Option<PagePlan>,
+    /// Ce qui diffère de l'intention. Absent avant le code.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gaps: Option<PageGaps>,
     /// Commit dont la carte est illisible : les flux n'ont pas pu être comparés.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub unreadable_map: Option<String>,
@@ -39,6 +43,30 @@ pub struct PageData {
     /// Absent sans rapport de tests.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub results: Option<PageResults>,
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct PageGaps {
+    /// Pourquoi les écarts ne sont pas connus. La liste est alors vide.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub unknown: Option<String>,
+    pub found: Vec<PageGap>,
+}
+
+#[derive(Debug, PartialEq, Eq, Serialize)]
+pub struct PageGap {
+    pub kind: PageGapKind,
+    /// Le composant ou le scénario concerné, tel que le développeur le lit.
+    pub name: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PageGapKind {
+    UnannouncedComponent,
+    UnchangedComponent,
+    UnannouncedScenario,
+    MissingScenario,
 }
 
 #[derive(Debug, Serialize)]
@@ -272,6 +300,7 @@ impl PageData {
             flows,
             unreadable_map: None,
             plan: None,
+            gaps: None,
             domains: domains.into_values().collect(),
             unmapped: (&delta.unmapped).into(),
             scenarios: PageScenarios::default(),
@@ -302,6 +331,19 @@ impl PageData {
         self.flows
             .sort_by(|a, b| (&a.from, &a.to).cmp(&(&b.from, &b.to)));
         self.unreadable_map.clone_from(&changes.unreadable);
+        self
+    }
+
+    /// Ajoute les écarts avec l'intention, ou la raison pour laquelle on ne les connaît pas.
+    #[must_use]
+    pub fn with_gaps(mut self, gaps: &Result<Gaps, String>) -> Self {
+        self.gaps = Some(match gaps {
+            Ok(gaps) => gaps.into(),
+            Err(reason) => PageGaps {
+                unknown: Some(reason.clone()),
+                found: Vec::new(),
+            },
+        });
         self
     }
 
@@ -336,6 +378,8 @@ impl PageData {
             components,
             scenarios,
         } = intent.budget();
+        // Avant le code, tout ce qui est annoncé manque encore : ce ne sont pas des écarts.
+        self.gaps = None;
         self.plan = Some(PagePlan {
             goals: intent.goals.clone(),
             budget: PageBudget {
@@ -422,6 +466,44 @@ impl PageDomain {
                     paths: None,
                 },
             ),
+        }
+    }
+}
+
+impl From<&Gaps> for PageGaps {
+    fn from(gaps: &Gaps) -> Self {
+        use PageGapKind::{
+            MissingScenario, UnannouncedComponent, UnannouncedScenario, UnchangedComponent,
+        };
+        let name = |component: &Component| match component {
+            Component::Known { domain, name } => format!("{domain} / {name}"),
+            Component::Unknown(id) => format!("{id}, absent de la carte"),
+        };
+        let scenario = |(id, title): &(Option<String>, String)| match id {
+            Some(id) => format!("{id} {title}"),
+            None => title.clone(),
+        };
+        let names = [
+            (
+                UnannouncedComponent,
+                gaps.unannounced.iter().map(name).collect::<Vec<_>>(),
+            ),
+            (
+                UnchangedComponent,
+                gaps.unchanged.iter().map(name).collect(),
+            ),
+            (
+                UnannouncedScenario,
+                gaps.unannounced_scenarios.iter().map(scenario).collect(),
+            ),
+            (MissingScenario, gaps.missing_scenarios.clone()),
+        ];
+        let found = names.into_iter();
+        let found = found
+            .flat_map(|(kind, names)| names.into_iter().map(move |name| PageGap { kind, name }));
+        Self {
+            unknown: None,
+            found: found.collect(),
         }
     }
 }
@@ -794,6 +876,49 @@ domains:
             components: paths::compare(&map(before), &map(after)),
             unreadable: None,
         })
+    }
+
+    #[test]
+    fn gaps_are_listed_or_said_unknown() {
+        use PageGapKind::*;
+        let known = Component::Known {
+            domain: "Suivi".into(),
+            name: "Historique".into(),
+        };
+        let gaps = Gaps {
+            unannounced: vec![known],
+            unchanged: vec![Component::Unknown("a.typo".into())],
+            unannounced_scenarios: vec![
+                (Some("A-2".into()), "Payer".into()),
+                (None, "Lire".into()),
+            ],
+            missing_scenarios: vec!["A-1".into()],
+        };
+        let empty = || PageData {
+            version: VERSION,
+            ..PageData::default()
+        };
+
+        let page = empty().with_gaps(&Ok(gaps));
+
+        let found = page.gaps.as_ref().unwrap().found.iter();
+        let found: Vec<_> = found.map(|gap| (gap.kind, gap.name.as_str())).collect();
+        assert_eq!(
+            found,
+            [
+                (UnannouncedComponent, "Suivi / Historique"),
+                (UnchangedComponent, "a.typo, absent de la carte"),
+                (UnannouncedScenario, "A-2 Payer"),
+                (UnannouncedScenario, "Lire"),
+                (MissingScenario, "A-1"),
+            ]
+        );
+        assert_follows_schema(&page);
+
+        let page = empty().with_gaps(&Err("pas d'intention".into()));
+        let gaps = page.gaps.as_ref().unwrap();
+        assert_eq!(gaps.unknown.as_deref(), Some("pas d'intention"));
+        assert_follows_schema(&page);
     }
 
     #[test]
