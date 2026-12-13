@@ -11,9 +11,9 @@ use gigogne::comparison::{self, Delta, FileChanges, Status};
 use gigogne::extraction;
 use gigogne::extraction::inventory;
 use gigogne::extraction::map::Classification;
-use gigogne::framing::guide;
 use gigogne::framing::results::{self, Outcome, Results};
 use gigogne::framing::scenarios::{self, LineStatus, ScenarioChanges};
+use gigogne::guidance::guide;
 use gigogne::rendering::page;
 use gigogne::rendering::page_data::PageData;
 
