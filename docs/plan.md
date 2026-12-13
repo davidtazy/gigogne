@@ -49,6 +49,8 @@ Avant de conclure l'étape 0, essayer Gigogne sur un projet existant et sur un s
 | I | Installer les consignes pour les agents d'un autre projet | `gigogne init` |
 | D1 | Signaler ce qui ne correspond plus au code | `gigogne check` |
 | D3 | Dire à l'agent comment faire évoluer l'architecture, avant D2 : sans cela, il ne lance pas `gigogne check` | Une section du guide |
+| D4a | Montrer dans le terminal les chemins changés dans la carte | `gigogne diff` |
+| D4b | Les montrer sur la page ; le guide demande de résumer tout changement de la carte | Un composant dont les chemins ont changé |
 | D2 | Montrer les domaines qui changent toujours ensemble | À définir |
 | 4 | Lire l'intention, calculer les écarts | Changements non annoncés |
 | 5 | Afficher le budget mental | « 4 composants sur 3 » |

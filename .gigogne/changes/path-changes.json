@@ -1,0 +1,10 @@
+{
+  "goal": "Montrer dans gigogne diff les chemins que la branche ajoute ou retire dans la carte, pour qu'aucune frontière ne bouge sans être vue",
+  "domain": "comparison",
+  "scenarios": ["COMPARISON-15", "COMPARISON-16", "COMPARISON-17"],
+  "expected": ["comparison.delta", "extraction.map", "shared.cli", "shared.project"],
+  "notes": [
+    "L'affichage sur la page et la consigne du guide viennent dans l'évolution suivante",
+    "Budget mental dépassé d'un domaine et d'un composant : la carte doit donner ses chemins à la comparaison"
+  ]
+}
