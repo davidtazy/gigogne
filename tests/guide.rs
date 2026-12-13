@@ -245,6 +245,37 @@ fn guide_splits_what_is_too_big(p: &mut Project) {
     );
 }
 
+#[given("une évolution qui répète la même modification à plusieurs endroits")]
+fn repeated_change(_: &mut Project) {}
+
+/// Aucun agent n'est lancé : on lit ce que le guide lui demande avant de coder.
+#[when("l'agent prépare cette évolution en suivant le guide")]
+fn agent_prepares(p: &mut Project) {
+    let section = p.section("À chaque évolution");
+    let (_, preparation) = section.split_once("**Présente l'évolution").unwrap();
+    p.answer = preparation.split("**Code").next().unwrap().to_owned();
+}
+
+#[then("il propose d'abord un refactor à part, puis l'évolution")]
+fn refactor_comes_first(p: &mut Project) {
+    let words = [
+        "la même modification se répète",
+        "**un refactor à part, puis l'évolution**",
+    ];
+    assert_contains(&p.answer, &words);
+}
+
+#[then("ce refactor ne change aucun scénario, et tous réussissent encore")]
+fn refactor_changes_no_behaviour(p: &mut Project) {
+    let words = ["ne change aucun scénario, et tous réussissent encore"];
+    assert_contains(&p.answer, &words);
+}
+
+#[then("c'est le développeur qui choisit")]
+fn developer_chooses(p: &mut Project) {
+    assert_contains(&p.answer, &["c'est lui qui choisit"]);
+}
+
 const SEND_PAGE: &str = "Donner la page au développeur";
 
 #[then("le guide demande d'envoyer le fichier de la page, avant et après le code")]
