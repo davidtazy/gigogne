@@ -568,7 +568,10 @@ fn the_page_shows_the_plan_before_the_code() {
 
     let missing = gigogne(&root, &["build", "v1", "--plan"]);
     let error = String::from_utf8(missing.stderr).unwrap();
-    assert!(error.starts_with("Aucune intention"), "{error}");
+    assert!(
+        error.starts_with("Rien à présenter : la branche n'a pas d'intention."),
+        "{error}"
+    );
     assert_eq!(missing.status.code(), Some(1));
 
     let intent = r#"{ "goal": "Calculer la remise", "expected": ["billing.invoice"] }"#;
@@ -580,10 +583,14 @@ fn the_page_shows_the_plan_before_the_code() {
     };
 
     let plan = page(&["build", "v1", "--plan"]);
+    assert!(!plan.contains(r#""gaps":"#));
     assert!(plan.contains(r#""goals":["Calculer la remise"]"#));
     assert!(plan.contains(r#""status":"planned""#));
-    // Après le code, la page montre ce qui a changé.
-    assert!(!page(&["build", "v1"]).contains("Calculer la remise"));
+    // Après le code, la page montre ce qui a changé, et les écarts.
+    let after = page(&["build", "v1"]);
+    assert!(!after.contains("Calculer la remise"));
+    let gap = r#""gaps":{"found":[{"kind":"unchanged_component","name":"Facturation / Facture"}]}"#;
+    assert!(after.contains(gap));
 }
 
 #[test]
