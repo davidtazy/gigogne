@@ -20,7 +20,7 @@ domains:
     components:
       invoice:
         name: Facture
-        paths: [src/billing, tests/billing]
+        paths: [src/billing, tests/billing, features/billing]
   mailing:
     name: Courrier
     responsibility: Prévenir les clients
@@ -46,51 +46,80 @@ domains:
 
 Lance `gigogne map` pour vérifier la carte. Commite-la avant la première évolution.
 
-## Une fois : les tests existants
+## Une fois : le langage commun
 
-Gigogne ne signale l'échec d'un test que s'il est relié à un scénario. Si le projet a déjà des
-tests, propose au développeur de les relier, **un domaine à la fois**, en commençant par celui qui
-va changer. Au plus 5 scénarios par évolution.
+S'il n'y a pas de `.gigogne/vocabulary.md`, propose-le en même temps que la carte et fais-le
+valider. Il réunit les mots du métier, pour que le développeur et toi disiez la même chose.
 
-1. **Choisis** les tests qui vérifient ce que l'utilisateur constate. Les autres restent de simples
-   tests techniques, sans scénario.
-2. **Écris** un scénario par comportement, avec les valeurs du test. Fais-les valider : un test dit
-   ce que le code fait, pas ce que le développeur veut. Si un comportement te surprend, ou si le
-   test échoue déjà, pose la question au lieu d'en faire une règle.
-3. **Ajoute l'identifiant au nom du test**, sans toucher à son contenu : pour `@FACTURE-1`,
-   `test_remise` devient `test_facture_1_remise`. Si un test vérifie plusieurs scénarios, demande
-   avant de le couper.
-4. **Livre ces scénarios seuls**, dans leur propre évolution, sans changer le code. Sinon, la page
-   de l'évolution suivante les montrerait comme des nouveautés.
+```markdown
+## Facturation
+
+| Terme | Nom dans le code | Définition |
+|---|---|---|
+| Remise | `discount` | Baisse du prix accordée à partir d'un certain montant. |
+| Client fidèle | | Client qui a déjà commandé au moins trois fois. |
+```
+
+- Un titre par domaine. Un concept = un seul mot, celui du développeur.
+- Le nom dans le code est facultatif. N'y recopie pas les variables : ce n'est pas un inventaire
+  du code.
+- Utilise ces mots partout : échanges, carte, scénarios et page. Si un mot manque ou a deux sens,
+  pose la question.
+
+## Les comportements sans scénario
+
+Gigogne ne signale l'échec d'un test que s'il est relié à un scénario. Sur un projet existant, les
+scénarios s'écrivent au fil des évolutions, **avant de changer le code**. Seulement ce que
+l'évolution va modifier : au plus 5 scénarios. Ne reprends un domaine entier que si le développeur
+le demande, et alors en plusieurs évolutions.
+
+1. **Écris** les scénarios du comportement actuel, sans ce que l'évolution va y changer. Fais-les
+   valider : le code dit ce qui se passe, pas ce que le développeur veut. Si un comportement te
+   surprend, ou si son test échoue déjà, pose la question au lieu d'en faire une règle.
+2. **Relie les tests existants** qui vérifient ces scénarios : ajoute l'identifiant à leur nom,
+   sans toucher à leur contenu. Pour `@FACTURE-1`, `test_remise` devient `test_facture_1_remise`.
+   Si un test vérifie plusieurs scénarios, demande avant de le couper.
+3. **Écris les tests qui manquent.** Ils doivent réussir sans changer le code.
+4. **Livre ces scénarios seuls**, dans leur propre évolution, mergée avant celle qui change le
+   code. La page de la suivante montrera alors ce qui change vraiment.
+
+Les tests purement techniques restent sans scénario.
 
 ## À chaque évolution
 
+Si elle modifie un comportement qui n'a pas de scénario, commence par la section précédente.
+
 1. **Écris les scénarios** dans un fichier `.feature`, puis attends que le développeur les valide.
-   Un scénario décrit ce que l'utilisateur constate, jamais le code. Il porte un identifiant
-   unique : des majuscules, un tiret, un numéro.
+   Range-le dans `features/<domaine>/` à la racine, sauf si le projet a déjà un dossier pour ses
+   scénarios, et ajoute ce dossier à la carte. Un scénario décrit ce que l'utilisateur constate. Il
+   porte un identifiant unique : des majuscules, un tiret, un numéro.
 
    ```gherkin
    # language: fr
    Fonctionnalité: Calculer une facture
 
-     Règle: La remise s'applique à partir de 100 €
+     Règle: La remise s'applique à partir d'un certain montant
 
        @FACTURE-1
-       Scénario: Une commande de 100 €
-         Étant donné une commande de 100 €
-         Quand je demande la facture
+       Scénario: La commande atteint le montant
+         Étant donné une remise de [discount_rate = 10 %] à partir de [discount_threshold = 100 €]
+         Quand je facture une commande de 100 €
          Alors le total est de 90 €
    ```
 
+   Une valeur qui vient d'une variable s'écrit `[nom = valeur]`, avec une espace de chaque côté du
+   signe égal et le nom exact de la variable dans le code. La page met ces valeurs en couleur quand
+   elles changent. Les autres valeurs restent du texte simple. N'invente pas de nom ; si la
+   variable n'existe pas encore, crée-la avec ce nom.
 2. **Code sur une branche.** Chaque scénario a un test dont le nom contient l'identifiant, comme
    `FACTURE-1` ou `test_facture_1`. Ce test échoue avant ton code et réussit après.
-3. **Mets la carte à jour** si un domaine, un composant ou un flux change.
+3. **Mets à jour la carte et le langage commun** si un domaine, un composant, un flux ou un mot du
+   métier change. Fais valider tout nouveau mot.
 4. **Commite, puis lance les tests** avec un rapport JUnit. N'ajoute pas ce rapport à Git.
 5. **Génère la page** : `gigogne build main --tests rapport.xml`. Remplace `main` par la branche
    de départ. Sans rapport JUnit, retire `--tests` et dis au développeur que la page ne montre
    pas les résultats.
 6. **Donne au développeur** le chemin de `.gigogne/page.html`. C'est lui qui décide de merger.
-
 Avant de donner la page, `gigogne diff main` et `gigogne scenarios main` montrent dans le terminal
 ce qu'elle contient. Explique en une phrase tout changement que le développeur n'attend pas.
 

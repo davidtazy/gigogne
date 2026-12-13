@@ -18,6 +18,8 @@ struct Project {
     dir: TempDir,
     /// Contenu des fichiers avant la dernière installation.
     previous: BTreeMap<String, String>,
+    /// Ce que la dernière installation a répondu.
+    answer: String,
 }
 
 impl Project {
@@ -25,6 +27,7 @@ impl Project {
         let project = Self {
             dir: TempDir::new().unwrap(),
             previous: BTreeMap::new(),
+            answer: String::new(),
         };
         assert!(project.git(&["init", "-q"]));
         project
@@ -46,6 +49,16 @@ impl Project {
 
     fn read(&self, file: &str) -> String {
         fs::read_to_string(self.root().join(file)).unwrap_or_else(|e| panic!("{file} : {e}"))
+    }
+
+    /// Une partie du guide, sans ses retours à la ligne.
+    fn section(&self, title: &str) -> String {
+        let guide = self.read(GUIDE);
+        let (_, section) = guide
+            .split_once(&format!("\n## {title}\n"))
+            .unwrap_or_else(|| panic!("section « {title} » absente"));
+        let section = section.split("\n## ").next().unwrap();
+        section.split_whitespace().collect::<Vec<_>>().join(" ")
     }
 
     /// Tous les fichiers du projet, sauf ceux de Git.
@@ -101,6 +114,7 @@ fn install(p: &mut Project) {
         .unwrap();
     let error = String::from_utf8_lossy(&output.stderr);
     assert!(output.status.success(), "{error}");
+    p.answer = String::from_utf8(output.stdout).unwrap();
 }
 
 #[then(regex = r"^(?:AGENTS.md|il) demande de lire (\S+)$")]
@@ -120,15 +134,98 @@ fn guide_explains(p: &mut Project) {
 
 #[then("le guide explique comment relier les tests existants à des scénarios")]
 fn guide_explains_existing_tests(p: &mut Project) {
-    let guide = p.read(GUIDE);
-    let (_, section) = guide
-        .split_once("## Une fois : les tests existants")
-        .expect("section absente");
-    let section = section.split("\n## ").next().unwrap();
+    let section = p.section("Les comportements sans scénario");
     // Le nom d'un test, avant et après avoir reçu l'identifiant de son scénario.
     for text in ["@FACTURE-1", "`test_remise`", "`test_facture_1_remise`"] {
         assert!(section.contains(text), "{text}");
     }
+}
+
+#[track_caller]
+fn assert_contains(text: &str, words: &[&str]) {
+    for word in words {
+        assert!(text.contains(word), "« {word} » absent de : {text}");
+    }
+}
+
+#[then("l'exemple de scénario du guide contient une valeur nommée")]
+fn example_has_a_named_value(p: &mut Project) {
+    let guide = p.read(GUIDE);
+    let (_, example) = guide.split_once("```gherkin").unwrap();
+    let example = example.split("```").next().unwrap();
+    assert_contains(example, &["[discount_rate = 10 %]"]);
+}
+
+#[then("le guide demande de reprendre le nom utilisé dans le code")]
+fn guide_wants_names_of_the_code(p: &mut Project) {
+    let section = p.section("À chaque évolution");
+    assert_contains(
+        &section,
+        &[
+            "`[nom = valeur]`",
+            "le nom exact de la variable dans le code",
+        ],
+    );
+}
+
+#[then("le guide demande de ranger les scénarios dans « features/ », par domaine")]
+fn guide_says_where_scenarios_go(p: &mut Project) {
+    let section = p.section("À chaque évolution");
+    assert_contains(&section, &["`features/<domaine>/`"]);
+}
+
+#[then("le guide demande de créer « .gigogne/vocabulary.md » avec le développeur")]
+fn guide_wants_a_vocabulary(p: &mut Project) {
+    let section = p.section("Une fois : le langage commun");
+    assert_contains(&section, &["`.gigogne/vocabulary.md`", "fais-le valider"]);
+}
+
+#[then("il demande de le mettre à jour à chaque évolution")]
+fn guide_keeps_the_vocabulary_current(p: &mut Project) {
+    let section = p.section("À chaque évolution");
+    assert_contains(&section, &["**Mets à jour la carte et le langage commun**"]);
+}
+
+#[then("le guide demande d'écrire d'abord les scénarios du comportement actuel")]
+fn guide_starts_with_current_behaviour(p: &mut Project) {
+    let section = p.section("Les comportements sans scénario");
+    assert_contains(
+        &section,
+        &["**avant de changer le code**", "comportement actuel"],
+    );
+}
+
+#[then("il les limite à ce que l'évolution va modifier")]
+fn guide_limits_the_scenarios(p: &mut Project) {
+    let section = p.section("Les comportements sans scénario");
+    assert_contains(&section, &["Seulement ce que l'évolution va modifier"]);
+}
+
+#[then("il réserve la reprise d'un domaine entier à une demande du développeur")]
+fn guide_needs_a_request_for_a_whole_domain(p: &mut Project) {
+    let section = p.section("Les comportements sans scénario");
+    assert_contains(
+        &section,
+        &["un domaine entier que si le développeur le demande"],
+    );
+}
+
+#[given("un projet avec une carte et un ancien guide")]
+fn project_with_map_and_old_guide(p: &mut Project) {
+    fs::create_dir(p.root().join(".gigogne")).unwrap();
+    fs::write(p.root().join(".gigogne/domains.yml"), "domains:\n").unwrap();
+    fs::write(p.root().join(GUIDE), "ancien guide\n").unwrap();
+}
+
+#[then("la réponse dit que le guide est mis à jour")]
+fn answer_says_updated(p: &mut Project) {
+    assert_ne!(p.read(GUIDE), p.previous[GUIDE]);
+    assert_contains(&p.answer, &["Le guide de Gigogne est mis à jour."]);
+}
+
+#[then("elle ne demande pas de proposer une carte")]
+fn answer_does_not_ask_for_a_map(p: &mut Project) {
+    assert!(!p.answer.contains("carte"), "{}", p.answer);
 }
 
 #[then(regex = r"^(\S+) dit toujours « ([^»]+) »$")]

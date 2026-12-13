@@ -12,6 +12,7 @@ Un concept = un seul mot, dans les échanges, l'interface et le code.
 | Budget mental | `budget` | Taille maximale d'une évolution pour rester compréhensible par l'humain. Sans rapport avec les tokens. |
 | Axe de découpage | `split_axis` | Critère utilisé pour répartir une évolution trop grosse. |
 | Calibration | `calibration` | Ajustement du budget mental, à la baisse ou à la hausse. L'agent propose, le développeur décide. |
+| Langage commun | `vocabulary` | Mots du métier partagés par le développeur et l'agent, dans `.gigogne/vocabulary.md`. Équivaut à l'ubiquitous language du DDD. |
 | Guide | `guide` | Fichier `.gigogne/guide.md` : dit à l'agent d'un projet comment travailler avec Gigogne. |
 
 ## Le découpage

@@ -23,6 +23,34 @@ Fonctionnalité: Installer Gigogne dans un projet
       Quand j'installe Gigogne
       Alors le guide explique comment relier les tests existants à des scénarios
 
+    @FRAMING-20
+    Scénario: Les valeurs portent le nom du code
+      Étant donné un projet
+      Quand j'installe Gigogne
+      Alors l'exemple de scénario du guide contient une valeur nommée
+      Et le guide demande de reprendre le nom utilisé dans le code
+
+    @FRAMING-21
+    Scénario: Les scénarios ont un emplacement
+      Étant donné un projet
+      Quand j'installe Gigogne
+      Alors le guide demande de ranger les scénarios dans « features/ », par domaine
+
+    @FRAMING-23
+    Scénario: Le projet a un langage commun
+      Étant donné un projet
+      Quand j'installe Gigogne
+      Alors le guide demande de créer « .gigogne/vocabulary.md » avec le développeur
+      Et il demande de le mettre à jour à chaque évolution
+
+    @FRAMING-24
+    Scénario: L'évolution touche un comportement sans scénario
+      Étant donné un projet
+      Quand j'installe Gigogne
+      Alors le guide demande d'écrire d'abord les scénarios du comportement actuel
+      Et il les limite à ce que l'évolution va modifier
+      Et il réserve la reprise d'un domaine entier à une demande du développeur
+
   Règle: L'installation n'abîme pas le projet
 
     @FRAMING-15
@@ -37,6 +65,13 @@ Fonctionnalité: Installer Gigogne dans un projet
       Étant donné un projet où Gigogne est installé
       Quand j'installe Gigogne de nouveau
       Alors aucun fichier du projet n'a changé
+
+    @FRAMING-22
+    Scénario: Le projet a déjà une carte
+      Étant donné un projet avec une carte et un ancien guide
+      Quand j'installe Gigogne de nouveau
+      Alors la réponse dit que le guide est mis à jour
+      Et elle ne demande pas de proposer une carte
 
     @FRAMING-18
     Scénario: La page reste hors de Git

@@ -114,23 +114,34 @@ fn init() -> Result<String, Box<dyn Error>> {
     if written.is_empty() {
         return Ok("Gigogne est déjà installé, et son guide est à jour.\n".to_owned());
     }
+    let updated = |w: &guide::Written| w.file == guide::GUIDE_FILE && !w.created;
     let rows = written.iter().map(|w| {
-        let action = if w.created { "créé" } else { "complété" };
-        // Le guide est remplacé, les autres fichiers gardent leur texte.
-        let action = match w.file {
-            guide::GUIDE_FILE if !w.created => "mis à jour",
-            _ => action,
+        let action = match w {
+            // Le guide est remplacé, les autres fichiers gardent leur texte.
+            w if updated(w) => "mis à jour",
+            w if w.created => "créé",
+            _ => "complété",
         };
         vec![w.file.to_owned(), action.to_owned()]
     });
     let rows = align(&rows.collect::<Vec<_>>()).concat();
+    let title = if written.iter().any(updated) {
+        "Le guide de Gigogne est mis à jour."
+    } else {
+        "Gigogne est installé."
+    };
+    let root = inventory::project_root(Path::new("."))?;
+    let request = if root.join(extraction::MAP_FILE).exists() {
+        "Relis .gigogne/guide.md."
+    } else {
+        "Lis AGENTS.md et propose la carte du projet."
+    };
     Ok(format!(
-        "Gigogne est installé.\n{rows}\n\
+        "{title}\n{rows}\n\
          Relis ces fichiers et commite-les, puis demande à ton agent :\n  \
-         « Lis AGENTS.md et propose la carte du projet. »\n"
+         « {request} »\n"
     ))
 }
-
 fn map() -> Result<String, Box<dyn Error>> {
     Ok(render(&extraction::read_project(Path::new("."))?))
 }
