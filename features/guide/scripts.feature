@@ -1,22 +1,39 @@
 # language: fr
 @guidance.guide
-Fonctionnalité: Garder une carte précise pour un script
+Fonctionnalité: Choisir entre ranger des fichiers et ranger des fonctions
 
-  Règle: Quand un fichier sert à plusieurs domaines, la carte range ses fonctions
+  Règle: L'agent conseille, le développeur choisit
 
     @GUIDANCE-14
-    Scénario: L'agent propose la carte d'un script
+    Scénario: Un fichier d'un petit projet sert à deux domaines
       Étant donné un projet où Gigogne est installé
-      Et un script dont un seul fichier sert à deux domaines
-      Quand l'agent propose la carte en suivant le guide
-      Alors il range chaque fonction du fichier dans un composant
-      Et il ne renomme aucune fonction pour Gigogne
-      Et il fait valider ce rangement par le développeur
+      Et un projet de quelques fichiers sources, dont un sert à deux domaines
+      Quand l'agent prépare la carte en suivant le guide
+      Alors il conseille de ranger les fonctions de ce fichier, et dit pourquoi
+      Et il présente aussi le rangement par fichier
+      Et c'est le développeur qui choisit
 
     @GUIDANCE-15
+    Scénario: Un fichier d'un plus gros projet sert à deux domaines
+      Étant donné un projet où Gigogne est installé
+      Et un projet de nombreux fichiers sources, dont un sert à deux domaines
+      Quand l'agent prépare la carte en suivant le guide
+      Alors il garde le rangement par fichier
+      Et il propose de séparer ce fichier en deux
+
+  Règle: Le rangement par fonction suit le code
+
+    @GUIDANCE-16
     Scénario: L'agent ajoute une fonction au script
       Étant donné un projet où Gigogne est installé
       Et un script dont la carte range les fonctions
       Quand l'agent code une nouvelle fonction en suivant le guide
-      Alors il la range dans la carte
+      Alors il la range dans la carte, sans renommer les autres
       Et il le dit au développeur
+
+    @GUIDANCE-17
+    Scénario: Le script devient un plus gros projet
+      Étant donné un projet où Gigogne est installé
+      Et un script dont la carte range les fonctions, qui a maintenant de nombreux fichiers
+      Quand l'agent fait évoluer l'architecture en suivant le guide
+      Alors il propose de revenir au rangement par fichier
