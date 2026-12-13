@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import MapBox from './MapBox.vue'
 import type { PageResults, PageScenario, PageScenarios } from './page-data'
+import { joinValueChanges } from './step-text'
 import StepText from './StepText.vue'
 
 defineProps<{ scenarios?: PageScenarios; results?: PageResults }>()
@@ -71,8 +72,8 @@ function tagOf(scenario: PageScenario, line: PageScenario['lines'][number]) {
         :openable="scenario.lines.length > 0"
       >
         <div class="lines">
-          <component :is="tagOf(scenario, line)" v-for="(line, i) in scenario.lines" :key="i"
-            ><StepText :text="line.text"
+          <component :is="tagOf(scenario, line)" v-for="(line, i) in joinValueChanges(scenario.lines)" :key="i" data-step
+            ><StepText :text="line.text" :former="line.former"
           /></component>
         </div>
       </MapBox>
