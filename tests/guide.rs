@@ -210,6 +210,70 @@ fn guide_needs_a_request_for_a_whole_domain(p: &mut Project) {
     );
 }
 
+#[then("le guide demande de lancer « gigogne check » avant de donner la page")]
+fn guide_checks_before_the_page(p: &mut Project) {
+    let section = p.section("À chaque évolution");
+    let check = section.find("`gigogne check`").expect("gigogne check");
+    let page = section.find("**Donne au développeur**").unwrap();
+    assert!(check < page, "{section}");
+}
+
+#[then("l'exemple de carte du guide cite les fichiers du Socle un par un")]
+fn example_map_lists_shared_files(p: &mut Project) {
+    let guide = p.read(GUIDE);
+    let (_, example) = guide.split_once("```yaml\ndomains:").unwrap();
+    let (_, shared) = example
+        .split("```")
+        .next()
+        .unwrap()
+        .split_once("shared:")
+        .unwrap();
+    let (_, paths) = shared.split_once("paths: [").unwrap();
+    let paths: Vec<_> = paths.split(']').next().unwrap().split(", ").collect();
+    assert!(paths.len() > 1 && !paths.contains(&"."), "{paths:?}");
+}
+
+#[then("le guide réserve le chemin « . » aux petits scripts")]
+fn guide_keeps_the_root_for_scripts(p: &mut Project) {
+    let section = p.section("Une fois : la carte");
+    assert_contains(&section, &["Réserve `.` à un petit script"]);
+}
+
+const ARCHITECTURE: &str = "Faire évoluer l'architecture";
+
+#[then("le guide dit quels signes doivent faire douter d'une frontière")]
+fn guide_lists_the_signs(p: &mut Project) {
+    let signs = [
+        "un « et »",
+        "changent toujours ensemble",
+        "deux sens",
+        "le Socle grossit",
+    ];
+    assert_contains(&p.section(ARCHITECTURE), &signs);
+}
+
+#[then("il demande de proposer le changement au développeur")]
+fn guide_lets_the_developer_decide(p: &mut Project) {
+    assert_contains(
+        &p.section(ARCHITECTURE),
+        &["**Propose**", "attends son accord"],
+    );
+}
+
+#[then("le guide demande de ne changer aucun comportement en même temps")]
+fn guide_separates_architecture_changes(p: &mut Project) {
+    let words = ["évolution à part", "sans changer aucun comportement"];
+    assert_contains(&p.section(ARCHITECTURE), &words);
+}
+
+#[then("il demande de noter la décision et sa raison")]
+fn guide_records_the_decision(p: &mut Project) {
+    assert_contains(
+        &p.section(ARCHITECTURE),
+        &["**Note la décision et sa raison**"],
+    );
+}
+
 #[given("un projet avec une carte et un ancien guide")]
 fn project_with_map_and_old_guide(p: &mut Project) {
     fs::create_dir(p.root().join(".gigogne")).unwrap();

@@ -19,5 +19,3 @@ Chaque ligne est candidate à une évolution. Objectif : une liste vide.
 | Vérifier qu'une valeur nommée d'un scénario est bien celle que son test utilise | Valeurs nommées | À planifier |
 | Reconnaître un déplacement : des fichiers déplacés apparaissent supprimés d'un composant et ajoutés à un autre | Domaine Accompagnement | À planifier |
 | Lister les composants sans aucun scénario ; `gigogne check` ne le dit que des domaines | Essai sur un projet existant | À planifier |
-| Signaler un nouveau fichier rangé par défaut dans le Socle : avec `paths: [.]`, conseillé par le guide, aucun fichier n'est jamais « non rangé » | Étape D1 | D3 |
-| Dire aux agents des autres projets de lancer `gigogne check` | Étape D1 | D3 |
