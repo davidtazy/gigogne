@@ -8,6 +8,8 @@ export interface PageData {
   flows?: PageFlow[]
   /** Ce que l'agent compte faire. Présent seulement avant le code. */
   plan?: PagePlan
+  /** Ce qui diffère de l'intention. Absent avant le code. */
+  gaps?: PageGaps
   /** Commit dont la carte est illisible : les flux n'ont pas pu être comparés. */
   unreadable_map?: string
   unmapped: PageFiles
@@ -15,6 +17,18 @@ export interface PageData {
   /** Absent sans rapport de tests. */
   results?: PageResults
 }
+
+export interface PageGaps {
+  /** Pourquoi les écarts ne sont pas connus. */
+  unknown?: string
+  found: { kind: GapKind; name: string }[]
+}
+
+export type GapKind =
+  | 'unannounced_component'
+  | 'unchanged_component'
+  | 'unannounced_scenario'
+  | 'missing_scenario'
 
 export interface PagePlan {
   goals: string[]
